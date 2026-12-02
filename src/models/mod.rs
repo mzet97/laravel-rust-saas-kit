@@ -1,5 +1,10 @@
+mod membership;
+pub mod organization;
 mod project;
 mod user;
 
+pub use membership::{OrganizationMembership, OrganizationMembershipFactory};
+pub use organization::roles;
+pub use organization::{Organization, OrganizationFactory};
 pub use project::{Project, ProjectFactory};
 pub use user::{User, UserFactory};

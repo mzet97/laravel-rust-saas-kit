@@ -6,6 +6,7 @@ use laravel::prelude::*;
 
 use crate::http::handlers::dashboard;
 use crate::models::User;
+use crate::workflows::onboard_user::OnboardUser;
 
 #[laravel::input]
 #[validate(anyone)]
@@ -57,6 +58,13 @@ pub async fn register(auth: Auth<User>, form: Valid<RegisterForm>) -> laravel::R
     .await?;
 
     auth.login(&user).await?;
+
+    // Durable onboarding (SPEC-013): unique per user so duplicate
+    // submissions never start a second run.
+    OnboardUser { user_id: user.id }
+        .start()
+        .unique(format!("onboard.{}", user.id))
+        .await?;
 
     Ok(redirect!(dashboard::show))
 }

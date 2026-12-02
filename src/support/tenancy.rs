@@ -1,0 +1,46 @@
+//! Tenant context (SPEC-004 design, Pro M2).
+//!
+//! The tenant is always resolved from an authenticated user membership —
+//! never trusted from a client-supplied id alone. Handlers and jobs must
+//! carry this context explicitly; cross-tenant existence is hidden (404).
+
+use crate::models::{Organization, OrganizationMembership, User};
+
+#[derive(Debug, Clone)]
+pub struct TenantContext {
+    pub organization: Organization,
+    pub role: String,
+}
+
+impl TenantContext {
+    pub async fn for_user(user: &User, organization_id: i64) -> laravel::Result<Option<Self>> {
+        let membership = OrganizationMembership::first_where(
+            OrganizationMembership::organization_id.eq(organization_id) & OrganizationMembership::user_id.eq(user.id),
+        )
+        .await?;
+
+        let Some(membership) = membership else {
+            return Ok(None);
+        };
+
+        let organization = Organization::find(organization_id).await?;
+
+        Ok(organization.map(|organization| Self {
+            role: membership.role.clone(),
+            organization,
+        }))
+    }
+
+    pub fn can(&self, permission: &str) -> bool {
+        // RBAC matrix expands in SPEC-005; owners/admins hold all current permissions.
+        match self.role.as_str() {
+            "owner" | "admin" => true,
+            "billing" => matches!(permission, "billing.read" | "billing.manage" | "organization.read"),
+            "member" => matches!(
+                permission,
+                "organization.read" | "projects.read" | "projects.write" | "files.read" | "files.write"
+            ),
+            _ => matches!(permission, "organization.read" | "projects.read" | "files.read"),
+        }
+    }
+}

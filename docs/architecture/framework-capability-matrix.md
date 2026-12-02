@@ -11,12 +11,12 @@ States: Implemented / Verified / Optional / Not applicable / Blocked by framewor
 | Validation | `validation.md` | All handlers (`Valid<T>`) | Planned (M1 Projects) |
 | Inertia / View / Head / Embed | `inertia.md`, `views.md`, `head.md` | Frontend | Verified (Welcome page) |
 | Model / Database / Migrations / Pagination / Search | `models.md`, `migrations.md` (forward-only), `pagination.md`, `search.md` | Core + Projects | Planned (M1) |
-| Authentication / Session / Cookies / Hash / Crypt | `authentication.md` (`Auth<User>::attempt`, `Authenticated<User>`) | Identity | Planned (M1) |
+| Authentication / Session / Cookies / Hash / Crypt | `authentication.md` (`Auth<User>::attempt`, `Authenticated<User>`) | Identity | Implemented (register/login/logout/dashboard, `tests/auth.rs`) |
 | Authorization | `authorization.md` (`#[policy]`) | Authorization | Planned (M2) |
 | Verification / Passwords / Social Login | `verification.md`, `passwords.md`, `social-login.md` (Google/GitHub/Microsoft) | Identity | Planned (M1 basic / M2 full) |
 | Cache / Redis | `cache.md`, `redis.md` | Core | Planned |
 | Queue / Schedule / Task / Event | `queues.md`, `scheduling.md`, `tasks.md`, `events.md` | Jobs | Planned (M3; queue tables in skeleton) |
-| Workflow (durable) | `workflows.md` (`#[workflow]`, `Run::step/sleep`, resume tokens) | Workflows | Planned (demo M2, full M3) |
+| Workflow (durable) | `workflows.md` (`#[workflow]`, `Run::step/sleep`, resume tokens) | Workflows | Implemented (OnboardUser demo, `tests/workflows.rs`) |
 | Broadcast / WebSockets (Reverb) | `broadcasting.md`, `websockets.md` | Realtime | Planned (M3) |
 | Storage | `filesystem.md` (local + S3) | Files | Planned (M3; `s3` feature off) |
 | Mail / Notification / Slack / SMS | `mail.md`, `notifications.md`, `slack.md`, `sms.md` | Notifications | Planned (M3) |
