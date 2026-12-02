@@ -41,6 +41,7 @@ pub async fn store(
         laravel::abort!(422, "Invalid role.");
     }
 
+    let input_email = input.email.clone();
     let token = laravel::str::random(40);
     let expires_at = (laravel::now() + 7.days()).timestamp();
 
@@ -60,6 +61,18 @@ pub async fn store(
         "organization_invitation",
         Some(invitation.id),
     )
+    .await?;
+
+    // Deliver by e-mail via the queue (SPEC-011/012). The plain token is
+    // carried transiently in the job payload; only its hash is at rest.
+    let app_url = std::env::var("APP_URL").unwrap_or_else(|_| "http://127.0.0.1:8000".to_string());
+    crate::jobs::send_invitation_email::SendInvitationEmail {
+        email: input_email.clone(),
+        organization_name: organization.name.clone(),
+        role: invitation.role.clone(),
+        accept_url: format!("{app_url}/invitations/{token}/accept"),
+    }
+    .dispatch()
     .await?;
 
     Ok(Json(serde_json::json!({
