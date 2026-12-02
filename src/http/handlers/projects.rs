@@ -119,8 +119,20 @@ pub async fn api_index(user: Authenticated<User>) -> laravel::Result<Json<Vec<Pr
     Ok(Json(projects))
 }
 
-pub async fn api_store(user: Authenticated<User>, Valid(input): Valid<NewProject>) -> laravel::Result<Json<Project>> {
+pub async fn api_store(
+    user: Authenticated<User>,
+    form: laravel::validation::ValidRequest<NewProject>,
+) -> laravel::Result<Json<Project>> {
+    let (input, request) = form.into_parts();
     let tenant = tenant(&user).await?;
+
+    // Metered API usage (SPEC-009): clients may send Idempotency-Key so
+    // retried creates do not double-count.
+    let idempotency_key = request
+        .header("idempotency-key")
+        .map(str::to_string)
+        .unwrap_or_else(|| laravel::str::random(32));
+    crate::actions::metering::consume(tenant.organization.id, "api.requests.monthly", 1, &idempotency_key).await?;
     if !tenant.can("projects.write") {
         laravel::abort!(403, "Your role cannot create projects.");
     }

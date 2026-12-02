@@ -3,8 +3,8 @@ use laravel::prelude::*;
 use laravel::auth::RedirectIfAuthenticated;
 
 use crate::http::handlers::{
-    admin, auth, dashboard, health, invitations, organizations, passwords, profile, projects, showcase, verification,
-    welcome,
+    admin, ai, auth, dashboard, health, invitations, organizations, passwords, profile, projects, showcase,
+    verification, welcome,
 };
 
 pub fn routes(route: &mut Router) {
@@ -30,6 +30,8 @@ pub fn routes(route: &mut Router) {
     });
     route.get("/dashboard", dashboard::show);
     route.get("/profile", profile::show);
+    route.get("/ai", ai::playground);
+    route.post("/ai", ai::playground_chat);
     route.post("/profile", profile::update);
     route.post("/profile/password", profile::update_password);
     route.get("/organizations", organizations::index);

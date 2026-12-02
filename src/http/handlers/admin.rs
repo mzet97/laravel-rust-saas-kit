@@ -77,12 +77,8 @@ pub async fn update_user_flag(
 
     match &input.value {
         // Boolean flags activate directly; richer flags take a JSON value.
-        Some(value) if value.as_bool() == Some(true) => {
-            target.features().activate(flag).await?
-        }
-        Some(value) if value.is_null() || value.as_bool() == Some(false) => {
-            target.features().deactivate(flag).await?
-        }
+        Some(value) if value.as_bool() == Some(true) => target.features().activate(flag).await?,
+        Some(value) if value.is_null() || value.as_bool() == Some(false) => target.features().deactivate(flag).await?,
         Some(value) => target.features().activate_with(flag, value.clone()).await?,
         None => target.features().deactivate(flag).await?,
     }
