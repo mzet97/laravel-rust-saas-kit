@@ -3,7 +3,7 @@ use laravel::container::singleton;
 use laravel::prelude::*;
 use sha2::{Digest, Sha256};
 
-use crate::models::User;
+use crate::models::{ApiKey, User};
 
 /// Stateless bearer-token guard for `/api/*` (SPEC-017 foundation).
 /// Only the SHA-256 hash of a token is stored (`users.api_token`);
@@ -20,6 +20,16 @@ impl RequestGuard for ApiTokens {
         };
 
         let hash = hex::encode(Sha256::digest(token));
+
+        // Dedicated revocable keys (SPEC-017) take precedence; the legacy
+        // per-user token remains accepted for backward compatibility.
+        if let Some(key) = ApiKey::first_where(ApiKey::token_hash.eq(hash.clone())).await? {
+            if key.is_expired() {
+                return Ok(None);
+            }
+
+            return User::find(key.user_id).await;
+        }
 
         User::first_where(User::api_token.eq(hash)).await
     }

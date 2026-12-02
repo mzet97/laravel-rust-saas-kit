@@ -1,3 +1,4 @@
+mod api_key;
 mod audit_log;
 mod invitation;
 mod membership;
@@ -8,6 +9,7 @@ mod subscription;
 mod usage;
 mod user;
 
+pub use api_key::ApiKey;
 pub use audit_log::AuditLog;
 pub use invitation::OrganizationInvitation;
 pub use membership::{OrganizationMembership, OrganizationMembershipFactory};

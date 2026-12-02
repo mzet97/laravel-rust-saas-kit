@@ -144,7 +144,39 @@ paths:
                 '200': { description: New owner id }
                 '403': { description: Only the current owner can transfer }
                 '422': { description: Target is not a member or is already owner }
-    /v1/billing/subscription:
+    /v1/api-keys:
+    get:
+      summary: List the tenant's API keys (hashes never exposed)
+      responses:
+        '200': { description: Key metadata array }
+    post:
+      summary: Create an API key (full token returned exactly once)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string, maxLength: 255 }
+                scopes: { type: string, nullable: true }
+                expires_in_days: { type: integer, nullable: true }
+      responses:
+        '200': { description: Key id plus one-time token }
+        '403': { description: Role cannot manage API keys }
+  /v1/api-keys/{api_key}:
+    delete:
+      summary: Revoke an API key (immediate)
+      parameters:
+        - name: api_key
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        '200': { description: Revoked }
+        '404': { description: Key hidden (foreign tenant) }
+  /v1/billing/subscription:
         get:
             summary: Effective plan and subscription status
             responses:
