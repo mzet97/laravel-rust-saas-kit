@@ -120,6 +120,13 @@ pub async fn accept(
     )
     .await?;
 
+    crate::events::MemberJoined {
+        organization_id: invitation.organization_id,
+        user_id: user.id,
+    }
+    .dispatch()
+    .await?;
+
     // Tell the organization owner in-app (SPEC-011).
     if let Some(organization) = crate::models::Organization::find(invitation.organization_id).await? {
         crate::actions::notify::notify_user(

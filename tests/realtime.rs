@@ -74,3 +74,23 @@ async fn user_channels_are_self_only(app: Application) -> laravel::Result<()> {
 
     Ok(())
 }
+
+#[laravel::test]
+async fn project_creation_broadcasts_to_the_organization_channel(app: Application) -> laravel::Result<()> {
+    let broadcasts = laravel::broadcast::fake();
+    let owner = User::factory().create().await?;
+    let organization = tenancy::ensure_initial_organization(&owner).await?;
+
+    app.post("/api/v1/projects")
+        .acting_as(&owner)
+        .json(json!({ "name": "Broadcasted Project" }))
+        .await
+        .assert_ok();
+
+    broadcasts.assert_broadcasted_where::<app::events::ProjectCreated>(|event| {
+        event.channels == [format!("private-organizations.{}", organization.id)]
+            && event.payload["name"] == "Broadcasted Project"
+    });
+
+    Ok(())
+}

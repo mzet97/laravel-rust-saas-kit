@@ -21,7 +21,10 @@ pub async fn show(user: Authenticated<User>, session: Session) -> laravel::Resul
         .get()
         .await?;
 
-    Ok(inertia::render("Dashboard", props! { "name" => &user.name, projects }))
+    Ok(inertia::render(
+        "Dashboard",
+        props! { "name" => &user.name, projects, "organization_id" => tenant.organization.id },
+    ))
 }
 
 #[laravel::auth::page(home)]

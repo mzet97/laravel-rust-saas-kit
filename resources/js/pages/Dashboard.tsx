@@ -1,4 +1,5 @@
-import { Form, Link } from '@inertiajs/react';
+import { Form, Link, router } from '@inertiajs/react';
+import { useEcho } from '@laravel/echo-react';
 
 interface Project {
     id: number;
@@ -9,9 +10,15 @@ interface Project {
 interface Props {
     name: string;
     projects: Project[];
+    organization_id?: number;
 }
 
-export default function Dashboard({ name, projects }: Props) {
+export default function Dashboard({ name, projects, organization_id }: Props) {
+    // Live updates (SPEC-020): reload when the organization channel
+    // reports a new project or member. Guests never reach this page.
+    useEcho(organization_id ? `organizations.${organization_id}` : 'noop', 'ProjectCreated', () => {
+        if (organization_id) router.reload({ only: ['projects'] });
+    });
     return (
         <div className="mx-auto min-h-screen max-w-3xl px-6 py-10">
             <header className="flex items-center justify-between">

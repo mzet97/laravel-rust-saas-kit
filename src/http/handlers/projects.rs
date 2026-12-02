@@ -227,6 +227,14 @@ pub async fn api_store(
     )
     .await?;
 
+    crate::events::ProjectCreated {
+        organization_id: tenant.organization.id,
+        project_id: project.id,
+        name: project.name.clone(),
+    }
+    .dispatch()
+    .await?;
+
     Ok(Json(project))
 }
 
