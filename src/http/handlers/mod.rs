@@ -7,4 +7,5 @@ pub mod invitations;
 pub mod members;
 pub mod organizations;
 pub mod projects;
+pub mod showcase;
 pub mod welcome;

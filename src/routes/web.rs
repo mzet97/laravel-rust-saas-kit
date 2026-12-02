@@ -1,9 +1,11 @@
 use laravel::prelude::*;
 
-use crate::http::handlers::{admin, auth, dashboard, health, invitations, organizations, projects, welcome};
+use crate::http::handlers::{admin, auth, dashboard, health, invitations, organizations, projects, showcase, welcome};
 
 pub fn routes(route: &mut Router) {
     route.get("/", welcome::show);
+    route.get("/features", showcase::features_page);
+    route.get("/docs", showcase::docs_page);
     route.get("/health/live", health::live);
     route.get("/health/ready", health::ready);
     route.get("/login", auth::show_login);

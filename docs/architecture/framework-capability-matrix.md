@@ -8,19 +8,19 @@ States: Implemented / Verified / Optional / Not applicable / Blocked by framewor
 |---|---|---|---|
 | Foundation / Container / Context / Configuration | `structure.md`, `container.md`, `context.md`, `configuration.md` | Core bootstrap (`src/app.rs`) | Verified (skeleton compiles) |
 | Routing / HTTP / Middleware / Requests / Responses / URL | `routing.md`, `handlers.md`, `middleware.md` | Core + all modules | Verified (skeleton) |
-| Validation | `validation.md` | All handlers (`Valid<T>`) | Planned (M1 Projects) |
+| Validation | `validation.md` | All handlers (`Valid<T>`) | Implemented |
 | Inertia / View / Head / Embed | `inertia.md`, `views.md`, `head.md` | Frontend | Verified (Welcome page) |
-| Model / Database / Migrations / Pagination / Search | `models.md`, `migrations.md` (forward-only), `pagination.md`, `search.md` | Core + Projects | Planned (M1) |
+| Model / Database / Migrations / Pagination / Search | `models.md`, `migrations.md` (forward-only), `pagination.md`, `search.md` | Core + Projects | Implemented (search planned) |
 | Authentication / Session / Cookies / Hash / Crypt | `authentication.md` (`Auth<User>::attempt`, `Authenticated<User>`) | Identity | Implemented (register/login/logout/dashboard, `tests/auth.rs`) |
-| Authorization | `authorization.md` (`#[policy]`) | Authorization | Planned (M2) |
+| Authorization | `authorization.md` (`#[policy]`) | Authorization | Implemented (role matrix in TenantContext, `tests/members.rs`) |
 | Verification / Passwords / Social Login | `verification.md`, `passwords.md`, `social-login.md` (Google/GitHub/Microsoft) | Identity | Planned (M1 basic / M2 full) |
 | Cache / Redis | `cache.md`, `redis.md` | Core | Planned |
-| Queue / Schedule / Task / Event | `queues.md`, `scheduling.md`, `tasks.md`, `events.md` | Jobs | Planned (M3; queue tables in skeleton) |
+| Queue / Schedule / Task / Event | `queues.md`, `scheduling.md`, `tasks.md`, `events.md` | Jobs | Implemented (PruneExpiredInvitations + daily schedule, `tests/jobs.rs`) |
 | Workflow (durable) | `workflows.md` (`#[workflow]`, `Run::step/sleep`, resume tokens) | Workflows | Implemented (OnboardUser demo, `tests/workflows.rs`) |
 | Broadcast / WebSockets (Reverb) | `broadcasting.md`, `websockets.md` | Realtime | Planned (M3) |
 | Storage | `filesystem.md` (local + S3) | Files | Planned (M3; `s3` feature off) |
 | Mail / Notification / Slack / SMS | `mail.md`, `notifications.md`, `slack.md`, `sms.md` | Notifications | Planned (M3) |
-| Feature Flags | `feature-flags.md` | Features | Planned (M2) |
+| Feature Flags | `feature-flags.md` | Features | Implemented (early_access, beta_workflows; live on /features) |
 | HTTP Client / Rate Limit / Stream | `http-client.md`, `rate-limiting.md` | API/Integrations/AI | Planned |
 | Console / Process / Lottery / Time / Str / Errors / Numeric | `console.md`, `processes.md`, `lottery.md`, `time.md`, `strings.md`, `errors.md` | Core/CLI | Planned |
 | Testing | `testing.md` (`#[laravel::test]`, subsystem fakes) | QA | Verified (skeleton tests) |

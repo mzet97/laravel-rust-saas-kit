@@ -52,6 +52,12 @@ export default function Welcome({ laravelVersion }: Props) {
                     <a href="#pricing" className="hover:text-zinc-900 dark:hover:text-white">
                         Pricing
                     </a>
+                    <a href="/features" className="hover:text-zinc-900 dark:hover:text-white">
+                        Features
+                    </a>
+                    <a href="/docs" className="hover:text-zinc-900 dark:hover:text-white">
+                        Docs
+                    </a>
                     <a href="#early-access" className="hover:text-zinc-900 dark:hover:text-white">
                         Early Access
                     </a>

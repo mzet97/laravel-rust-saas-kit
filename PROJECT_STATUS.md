@@ -17,7 +17,7 @@
 - M1 Community functional → M2 Pro core (tenancy, orgs, RBAC, Stripe sandbox, workflow demo) → security gates → Early Access distribution (external publication requires owner authorization).
 
 ## Tests Executed (2026-12-02, real results)
-- `cargo test`: 39 passed (+ member role management with last-owner invariant and ownership transfer, scheduled PruneExpiredInvitations queue job). Postgres/Redis via Compose on host; 12 migrations applied locally.
+- `cargo test`: 41 passed (+ /features capability showcase with live feature flags, /docs page, /api/capabilities). Postgres/Redis via Compose on host; 12 migrations applied locally.
 - `cargo fmt --check` pass; `cargo clippy --all-targets -- -D warnings` pass; `cargo check` pass.
 - `npm run types:check` pass; `npm run check` pass (after `check:fix`); `npm run build` pass.
 - Live smoke (detached local server): `GET /` 200, `GET /health/live` `{"status":"ok"}`, `GET /api/version` `{"laravel":"0.1.4"}`.
