@@ -1,6 +1,6 @@
 # Project Status
 
-- **Current milestone:** M2 — Pro Commercial Core (slice 1: tenancy + workflow demo)
+- **Current milestone:** M2 — Pro Commercial Core (slices: tenancy, workflow demo, billing domain)
 - **Framework:** Laravel CLI 0.3.0, `laravel-rust 0.1.4`, Rust 1.99.1, Node 24.15.0
 - **Environment:** Docker via `distrobox-host-exec` (Docker 29.10.0, Compose v5.7.1); no AWS budget — local only.
 
@@ -11,13 +11,13 @@
 - First increment VERIFIED: Projects module + ownership test, health endpoints, API-token guard, commercial landing/pricing/Early Access, `saas-kit setup/doctor/make:module` (generator smoke-tested), Compose stack (Postgres/Redis healthy), 5 migrations applied locally.
 
 ## In Progress
-- M2 next slices: tenant-scoped Projects + org switcher, RBAC policies, plans/subscriptions + Stripe sandbox, entitlements/usage, feature flags, admin, audit.
+- M2 next slices: tenant-scoped Projects + org switcher, RBAC policies, Stripe sandbox checkout/webhooks (needs owner sandbox credentials), usage metering persistence, admin, audit. Early Access packaging prepared locally; external publication requires owner authorization.
 
 ## Pending / Next Priority
 - M1 Community functional → M2 Pro core (tenancy, orgs, RBAC, Stripe sandbox, workflow demo) → security gates → Early Access distribution (external publication requires owner authorization).
 
 ## Tests Executed (2026-12-02, real results)
-- `cargo test`: 12 passed (api, welcome, health, guest-401, project ownership, register/login/wrong-password/guest-redirect, Community→Pro backfill, cross-tenant hiding, durable onboarding workflow with time travel). Postgres/Redis via Compose on host; 7 migrations applied locally.
+- `cargo test`: 16 passed (previous 12 + billing money/state-machine/entitlements/fake-provider gates). Postgres/Redis via Compose on host; 8 migrations applied locally. Community generator leak scan passes (standalone compile pending physical Pro separation).
 - `cargo fmt --check` pass; `cargo clippy --all-targets -- -D warnings` pass; `cargo check` pass.
 - `npm run types:check` pass; `npm run check` pass (after `check:fix`); `npm run build` pass.
 - Live smoke (detached local server): `GET /` 200, `GET /health/live` `{"status":"ok"}`, `GET /api/version` `{"laravel":"0.1.4"}`.
