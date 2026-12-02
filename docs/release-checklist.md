@@ -16,7 +16,9 @@ evidence stays unchecked and blocks a Production Ready claim.
 - [x] `cargo audit` — 0 vulnerabilities (1 allowed yanked-crate warning, transitive)
 - [x] `npm audit --omit=dev` — 0 vulnerabilities (unused vgpu deps removed)
 - [x] Secret scan on the Community candidate (generator gate)
-- [ ] Full chaos suite (worker interruption, Redis/DB transient failure) — SPEC-025 remainder
+- [x] Chaos (application level): webhook transient-failure recovery with retry (`tests/chaos.rs`), failed metering consumption rolls back fully, workflow sleep/resume across time travel
+- [x] Chaos drill (infra): Redis container stopped live — app stayed healthy (sessions/cache/queue are database-backed in the default config) and recovered on restart
+- [ ] Chaos (worker interruption mid-workflow-step, DB transient failure) — SPEC-025 remainder
 - [ ] Independent penetration review — external, owner decision
 
 ## Data & Operations
@@ -33,6 +35,6 @@ evidence stays unchecked and blocks a Production Ready claim.
 - [ ] External publication — owner authorization required
 
 ## Verdict
-NOT Production Ready yet: chaos suite, Stripe sandbox validation,
+NOT Production Ready yet: worker-interruption chaos, Stripe sandbox validation,
 physical packaging and publication remain open. Everything checked
 above is reproducible from the linked commands.
