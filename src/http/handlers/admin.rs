@@ -33,6 +33,7 @@ pub async fn overview(user: Authenticated<User>) -> laravel::Result<Page> {
             users,
             active_subscriptions,
             recent_audit,
+            "locale" => crate::http::handlers::profile::locale_for(&user).await,
         },
     ))
 }
@@ -42,7 +43,10 @@ pub async fn audit(user: Authenticated<User>) -> laravel::Result<Page> {
 
     let logs = AuditLog::query().order_by(AuditLog::id.desc()).limit(100).get().await?;
 
-    Ok(inertia::render("Admin/Audit", props! { logs }))
+    Ok(inertia::render(
+        "Admin/Audit",
+        props! { logs, "locale" => crate::http::handlers::profile::locale_for(&user).await },
+    ))
 }
 
 #[laravel::input]

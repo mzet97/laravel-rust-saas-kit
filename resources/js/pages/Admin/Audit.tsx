@@ -1,5 +1,7 @@
 import { Link } from '@inertiajs/react';
 
+import { t, type Locale } from '../../i18n';
+
 interface AuditEntry {
     id: number;
     action: string;
@@ -11,20 +13,21 @@ interface AuditEntry {
 
 interface Props {
     logs: AuditEntry[];
+    locale?: Locale;
 }
 
-export default function Audit({ logs }: Props) {
+export default function Audit({ logs, locale = 'en-US' }: Props) {
     return (
         <div className="mx-auto min-h-screen max-w-3xl px-6 py-10">
             <header className="flex items-center justify-between">
-                <h1 className="text-2xl font-semibold tracking-tight">Audit Logs</h1>
+                <h1 className="text-2xl font-semibold tracking-tight">{t(locale, 'auditLogs')}</h1>
                 <Link href="/admin" className="text-sm text-zinc-500 hover:underline">
-                    ← Admin
+                    ← {t(locale, 'platformAdmin')}
                 </Link>
             </header>
 
             {logs.length === 0 ? (
-                <p className="mt-8 text-sm text-zinc-400">No audit entries yet.</p>
+                <p className="mt-8 text-sm text-zinc-400">{t(locale, 'noAudit')}</p>
             ) : (
                 <ul className="mt-8 divide-y divide-zinc-100 text-sm dark:divide-zinc-900">
                     {logs.map((entry) => (

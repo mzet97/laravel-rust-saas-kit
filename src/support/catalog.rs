@@ -281,8 +281,8 @@ pub fn catalog() -> Vec<Capability> {
             "Internationalization",
             "Inertia / Time / Str",
             "Pro",
-            "in_progress",
-            "en-US (primary), pt-BR and es-ES across the landing and authenticated chrome (dashboard, projects, organizations, profile) with a persisted per-user preference and Intl money/date helpers. Remaining: e-mail templates and plural rules.",
+            "available",
+            "en-US (primary), pt-BR and es-ES across the landing, auth pages, authenticated chrome and admin, with a persisted per-user preference, Intl money/date/plural helpers and localized invitation e-mails. Long-form documentation stays in English by editorial decision.",
             "resources/js/i18n.ts",
         ),
     ]
