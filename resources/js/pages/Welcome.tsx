@@ -8,9 +8,9 @@ interface Props {
 
 const plans = [
     {
-        name: 'Community',
+        name: 'Community build',
         price: 'Free',
-        note: 'MIT (original code)',
+        note: 'Open source + donation clause',
         features: [
             'Auth & dashboard',
             'React + Inertia + Tailwind',
@@ -20,9 +20,9 @@ const plans = [
         ],
     },
     {
-        name: 'Developer',
+        name: 'Full build',
         price: 'Free',
-        note: 'Pro — planned',
+        note: 'Same open-source license',
         features: [
             'Everything in Community',
             'Organizations & multi-tenancy',
@@ -31,15 +31,15 @@ const plans = [
         ],
     },
     {
-        name: 'Team',
+        name: 'Startup',
         price: 'Free',
-        note: 'Pro — planned',
+        note: 'Same open-source license',
         features: ['Everything in Developer', 'Team licensing', 'Priority updates'],
     },
     {
-        name: 'Agency',
-        price: 'Free*',
-        note: 'Pro — planned',
+        name: 'Scale',
+        price: 'Free',
+        note: 'Same open-source license',
         features: ['Everything in Team', 'Multi-project licensing', 'Agency support'],
     },
 ];
@@ -148,8 +148,9 @@ export default function Welcome({ laravelVersion }: Props) {
                 <section id="pricing" className="pb-16">
                     <h2 className="text-center text-2xl font-semibold tracking-tight">Pricing</h2>
                     <p className="mt-2 text-center text-sm text-zinc-500">
-                        * Experimental hypotheses, configurable. Pro editions are planned and not yet sold — no charges
-                        are made here.
+                        Open source with one rule: in months where revenue from apps built with the kit exceeds
+                        US$10,000, you donate 1% of that month's gross revenue to the project. Below that, it is simply
+                        free. No charges are made here.
                     </p>
                     <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                         {plans.map((plan) => (
