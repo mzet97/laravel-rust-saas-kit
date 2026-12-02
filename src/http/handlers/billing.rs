@@ -93,3 +93,58 @@ pub async fn cancel(user: Authenticated<User>) -> laravel::Result<Json<serde_jso
 
     Ok(Json(json!({ "status": subscription.status })))
 }
+
+#[laravel::input]
+#[validate(authenticated)]
+pub struct AsaasPixRequest {
+    #[validate(required, max_length(255))]
+    pub customer_name: String,
+    #[validate(required, email)]
+    pub customer_email: String,
+    pub value_cents: i64,
+}
+
+/// Optional Brazilian Pix charge via Asaas (SPEC-007). Refuses with 503
+/// when no Asaas key is configured; never confirms payment locally —
+/// confirmation arrives by webhook (SPEC-018) once keys exist.
+pub async fn asaas_pix(
+    user: Authenticated<User>,
+    Valid(input): Valid<AsaasPixRequest>,
+) -> laravel::Result<Json<serde_json::Value>> {
+    let tenant = TenantContext::initial_for_user(&user).await?;
+    if !tenant.can("billing.manage") {
+        laravel::abort!(403, "Your role cannot manage billing.");
+    }
+
+    let provider = match crate::support::asaas::AsaasProvider::from_env() {
+        Ok(provider) => provider,
+        Err(reason) => laravel::abort!(503, "{}", reason),
+    };
+
+    if input.value_cents <= 0 {
+        laravel::abort!(422, "value_cents must be positive.");
+    }
+
+    let charge = provider
+        .create_pix_charge(
+            &input.customer_name,
+            &input.customer_email,
+            &crate::support::billing::Money::new(input.value_cents, "BRL"),
+        )
+        .await?;
+
+    audit::record(
+        Some(user.id),
+        Some(tenant.organization.id),
+        "payment.pix_created",
+        "asaas_charge",
+        None,
+    )
+    .await?;
+
+    Ok(Json(json!({
+        "id": charge.id,
+        "status": charge.status,
+        "provider": "asaas",
+    })))
+}

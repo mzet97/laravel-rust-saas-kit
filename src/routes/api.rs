@@ -45,6 +45,7 @@ pub fn routes(route: &mut Router) {
         );
         route.post("/v1/billing/subscribe", billing::subscribe);
         route.post("/v1/billing/cancel", billing::cancel);
+        route.post("/v1/billing/asaas/pix", billing::asaas_pix);
         route.patch(
             "/v1/organizations/{organization}/members/{organization_membership}/role",
             members::change_role,
