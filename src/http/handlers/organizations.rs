@@ -4,6 +4,7 @@ use laravel::model::create;
 use laravel::prelude::*;
 
 use crate::actions::audit;
+use crate::http::handlers::dashboard;
 use crate::models::organization::roles;
 use crate::models::{Organization, OrganizationMembership, User};
 
@@ -14,7 +15,36 @@ pub struct NewOrganization {
     pub name: String,
 }
 
-pub async fn index(user: Authenticated<User>) -> laravel::Result<Page> {
+pub const ACTIVE_ORGANIZATION_KEY: &str = "active_organization_id";
+
+pub async fn switch(
+    user: Authenticated<User>,
+    organization: Organization,
+    session: Session,
+) -> laravel::Result<Redirect> {
+    // Membership is the only proof accepted; foreign tenants stay hidden.
+    if crate::support::tenancy::TenantContext::for_user(&user, organization.id)
+        .await?
+        .is_none()
+    {
+        laravel::abort!(404);
+    }
+
+    session.put(ACTIVE_ORGANIZATION_KEY, organization.id);
+
+    audit::record(
+        Some(user.id),
+        Some(organization.id),
+        "organization.switched",
+        "organization",
+        Some(organization.id),
+    )
+    .await?;
+
+    Ok(Redirect::route(dashboard::show, ()))
+}
+
+pub async fn index(user: Authenticated<User>, session: Session) -> laravel::Result<Page> {
     let memberships = OrganizationMembership::query()
         .filter(OrganizationMembership::user_id.eq(user.id))
         .order_by(OrganizationMembership::id.asc())
@@ -29,9 +59,11 @@ pub async fn index(user: Authenticated<User>) -> laravel::Result<Page> {
         .get()
         .await?;
 
+    let active_organization_id: Option<i64> = session.get(ACTIVE_ORGANIZATION_KEY);
+
     Ok(inertia::render(
         "Organizations/Index",
-        props! { memberships, organizations },
+        props! { memberships, organizations, active_organization_id },
     ))
 }
 

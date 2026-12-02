@@ -46,6 +46,19 @@ impl TenantContext {
         })
     }
 
+    /// Tenant stored in the session by the organization switcher.
+    /// A session value is honored only when membership still exists;
+    /// otherwise it falls back to the initial organization.
+    pub async fn active_for_user(user: &User, session_organization_id: Option<i64>) -> laravel::Result<Self> {
+        if let Some(organization_id) = session_organization_id
+            && let Some(context) = Self::for_user(user, organization_id).await?
+        {
+            return Ok(context);
+        }
+
+        Self::initial_for_user(user).await
+    }
+
     pub fn can(&self, permission: &str) -> bool {
         // RBAC matrix expands in SPEC-005; owners/admins hold all current permissions.
         match self.role.as_str() {

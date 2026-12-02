@@ -20,6 +20,11 @@ async fn tenant(user: &User) -> laravel::Result<TenantContext> {
     TenantContext::initial_for_user(user).await
 }
 
+async fn active_tenant(user: &User, session: &Session) -> laravel::Result<TenantContext> {
+    let active: Option<i64> = session.get(crate::http::handlers::organizations::ACTIVE_ORGANIZATION_KEY);
+    TenantContext::active_for_user(user, active).await
+}
+
 /// Plan limits apply until subscriptions are persisted (SPEC-008/009):
 /// organizations without a subscription resolve to the Free plan.
 fn check_project_limit(used: i64) -> laravel::Result<()> {
@@ -34,8 +39,8 @@ fn check_project_limit(used: i64) -> laravel::Result<()> {
     Ok(())
 }
 
-pub async fn index(user: Authenticated<User>) -> laravel::Result<Page> {
-    let tenant = tenant(&user).await?;
+pub async fn index(user: Authenticated<User>, session: Session) -> laravel::Result<Page> {
+    let tenant = active_tenant(&user, &session).await?;
     let projects = Project::query()
         .filter(Project::organization_id.eq(tenant.organization.id))
         .order_by(Project::id.desc())
@@ -80,8 +85,8 @@ pub async fn store(user: Authenticated<User>, Valid(input): Valid<NewProject>) -
     Ok(Redirect::route(index, ()))
 }
 
-pub async fn destroy(user: Authenticated<User>, project: Project) -> laravel::Result<Redirect> {
-    let tenant = tenant(&user).await?;
+pub async fn destroy(user: Authenticated<User>, session: Session, project: Project) -> laravel::Result<Redirect> {
+    let tenant = active_tenant(&user, &session).await?;
     let in_tenant = project.organization_id == Some(tenant.organization.id);
     if !in_tenant && project.user_id != user.id {
         laravel::abort!(404);

@@ -15,9 +15,10 @@ interface Membership {
 interface Props {
     organizations: Organization[];
     memberships: Membership[];
+    active_organization_id: number | null;
 }
 
-export default function Index({ organizations, memberships }: Props) {
+export default function Index({ organizations, memberships, active_organization_id }: Props) {
     const roleFor = (id: number) => memberships.find((m) => m.organization_id === id)?.role ?? 'member';
 
     return (
@@ -69,8 +70,18 @@ export default function Index({ organizations, memberships }: Props) {
                                 <p className="font-medium">{org.name}</p>
                                 <p className="text-sm text-zinc-500">{org.slug}</p>
                             </div>
-                            <span className="rounded-full bg-zinc-100 px-2 py-0.5 text-xs text-zinc-500 dark:bg-zinc-900">
-                                {roleFor(org.id)}
+                            <span className="flex items-center gap-2">
+                                {org.id === active_organization_id && (
+                                    <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-xs text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">
+                                        active
+                                    </span>
+                                )}
+                                <span className="rounded-full bg-zinc-100 px-2 py-0.5 text-xs text-zinc-500 dark:bg-zinc-900">
+                                    {roleFor(org.id)}
+                                </span>
+                                <Form method="post" action={`/organizations/${org.id}/switch`}>
+                                    <button className="text-xs text-zinc-500 underline">Switch</button>
+                                </Form>
                             </span>
                         </li>
                     ))}
