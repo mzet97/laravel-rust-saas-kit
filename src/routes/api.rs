@@ -3,7 +3,7 @@ use laravel::prelude::*;
 use serde_json::json;
 
 use crate::http::guards::ApiTokens;
-use crate::http::handlers::projects;
+use crate::http::handlers::{invitations, projects};
 
 pub fn routes(route: &mut Router) {
     route.get("/version", async || Json(json!({ "laravel": laravel::VERSION })));
@@ -11,5 +11,6 @@ pub fn routes(route: &mut Router) {
     route.middleware(Authenticate::via::<ApiTokens>()).group(|route| {
         route.get("/v1/projects", projects::api_index);
         route.post("/v1/projects", projects::api_store);
+        route.post("/v1/organizations/{organization}/invitations", invitations::store);
     });
 }
