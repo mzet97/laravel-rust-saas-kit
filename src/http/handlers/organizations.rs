@@ -7,6 +7,7 @@ use crate::actions::audit;
 use crate::http::handlers::dashboard;
 use crate::models::organization::roles;
 use crate::models::{Organization, OrganizationMembership, User};
+use crate::support::tenancy::TenantContext;
 
 #[laravel::input]
 #[validate(authenticated)]
@@ -94,4 +95,63 @@ pub async fn store(user: Authenticated<User>, Valid(input): Valid<NewOrganizatio
     .await?;
 
     Ok(Redirect::route(index, ()))
+}
+
+pub async fn request_deletion(
+    user: Authenticated<User>,
+    organization: Organization,
+) -> laravel::Result<Json<serde_json::Value>> {
+    let Some(tenant) = TenantContext::for_user(&user, organization.id).await? else {
+        laravel::abort!(404);
+    };
+    if tenant.role != crate::models::organization::roles::OWNER {
+        laravel::abort!(403, "Only the owner can delete the organization.");
+    }
+
+    let organization_id = organization.id;
+    let mut organization = organization;
+    laravel::model::update!(organization {
+        deletion_requested_at: Some(laravel::now().timestamp())
+    })
+    .await?;
+
+    audit::record(
+        Some(user.id),
+        Some(organization_id),
+        "organization.deletion_requested",
+        "organization",
+        Some(organization_id),
+    )
+    .await?;
+
+    crate::workflows::delete_organization::DeleteOrganization { organization_id }
+        .start()
+        .unique(format!("delete-org.{organization_id}"))
+        .await?;
+
+    Ok(Json(serde_json::json!({
+        "organization_id": organization_id,
+        "grace_days": 7,
+    })))
+}
+
+pub async fn export_data(
+    user: Authenticated<User>,
+    organization: Organization,
+) -> laravel::Result<Json<serde_json::Value>> {
+    let Some(_tenant) = TenantContext::for_user(&user, organization.id).await? else {
+        laravel::abort!(404);
+    };
+
+    crate::workflows::export_organization_data::ExportOrganizationData {
+        organization_id: organization.id,
+        user_id: user.id,
+    }
+    .start()
+    .await?;
+
+    Ok(Json(serde_json::json!({
+        "organization_id": organization.id,
+        "status": "export_started",
+    })))
 }

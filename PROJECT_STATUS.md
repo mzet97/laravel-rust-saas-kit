@@ -38,3 +38,5 @@
 
 ## Latest Increment
 - SPEC-003 completed slice: native e-mail verification (signed links, resend, notice) and password reset (anti-enumeration), profile + password change. 48 tests passing; SPEC-003 T-003 VERIFIED, T-006 IN_PROGRESS (profile done).
+
+- Workflows 2/4/5 live (trial conversion, data export to private file, org deletion with 7-day grace) and metering quota consumption is atomic under concurrency (57 tests).

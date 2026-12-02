@@ -52,8 +52,10 @@ async fn concurrent_consumption_cannot_jointly_exceed_the_limit(app: Application
 
     // Free plan allows 1000 api.requests.monthly; two concurrent 600-unit
     // consumptions must serialize: exactly one succeeds.
-    let first = laravel::task::spawn(async move { metering::consume(org_id, "api.requests.monthly", 600, "race-1").await });
-    let second = laravel::task::spawn(async move { metering::consume(org_id, "api.requests.monthly", 600, "race-2").await });
+    let first =
+        laravel::task::spawn(async move { metering::consume(org_id, "api.requests.monthly", 600, "race-1").await });
+    let second =
+        laravel::task::spawn(async move { metering::consume(org_id, "api.requests.monthly", 600, "race-2").await });
 
     let results = [first.await.unwrap(), second.await.unwrap()];
     let succeeded = results.iter().filter(|r| matches!(r, Ok(true))).count();

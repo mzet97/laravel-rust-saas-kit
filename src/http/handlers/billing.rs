@@ -6,6 +6,7 @@ use crate::actions::{audit, billing};
 use crate::models::User;
 use crate::support::billing::{FakePaymentProvider, SubscriptionStatus};
 use crate::support::tenancy::TenantContext;
+use crate::workflows::trial_lifecycle::TrialLifecycle;
 
 #[laravel::input]
 #[validate(authenticated)]
@@ -51,6 +52,14 @@ pub async fn subscribe(
         "subscription",
         Some(subscription.id),
     )
+    .await?;
+
+    // Durable trial lifecycle (SPEC-013 Workflow 2), once per subscription.
+    TrialLifecycle {
+        subscription_id: subscription.id,
+    }
+    .start()
+    .unique(format!("trial.{}", subscription.id))
     .await?;
 
     Ok(Json(json!({

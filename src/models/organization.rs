@@ -17,6 +17,7 @@ pub struct Organization {
     pub owner_id: i64,
     pub name: String,
     pub slug: String,
+    pub deletion_requested_at: Option<Timestamp>,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 
