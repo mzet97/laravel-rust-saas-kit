@@ -148,5 +148,12 @@ pub async fn api_store(user: Authenticated<User>, Valid(input): Valid<NewProject
     )
     .await?;
 
+    crate::actions::webhooks::dispatch_event(
+        tenant.organization.id,
+        "project.created",
+        serde_json::json!({ "id": project.id, "name": project.name }),
+    )
+    .await?;
+
     Ok(Json(project))
 }

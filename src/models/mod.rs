@@ -8,6 +8,7 @@ mod stored_file;
 mod subscription;
 mod usage;
 mod user;
+mod webhook;
 
 pub use api_key::ApiKey;
 pub use audit_log::AuditLog;
@@ -20,3 +21,4 @@ pub use stored_file::StoredFile;
 pub use subscription::Subscription;
 pub use usage::{UsageCounter, UsageRecord};
 pub use user::{User, UserFactory};
+pub use webhook::{WebhookDelivery, WebhookEndpoint};

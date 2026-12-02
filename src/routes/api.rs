@@ -3,7 +3,9 @@ use laravel::prelude::*;
 use serde_json::json;
 
 use crate::http::guards::ApiTokens;
-use crate::http::handlers::{api_keys, billing, files, invitations, members, organizations, projects, showcase};
+use crate::http::handlers::{
+    api_keys, billing, files, invitations, members, organizations, projects, showcase, webhooks,
+};
 
 pub fn routes(route: &mut Router) {
     route.get("/version", async || Json(json!({ "laravel": laravel::VERSION })));
@@ -25,6 +27,10 @@ pub fn routes(route: &mut Router) {
         route.get("/v1/api-keys", api_keys::index);
         route.post("/v1/api-keys", api_keys::store);
         route.delete("/v1/api-keys/{api_key}", api_keys::destroy);
+        route.get("/v1/webhooks", webhooks::index);
+        route.post("/v1/webhooks", webhooks::store);
+        route.delete("/v1/webhooks/{webhook_endpoint}", webhooks::destroy);
+        route.get("/v1/webhooks/{webhook_endpoint}/deliveries", webhooks::deliveries);
         route.get("/v1/billing/subscription", billing::show_subscription);
         route.post("/v1/billing/subscribe", billing::subscribe);
         route.post("/v1/billing/cancel", billing::cancel);

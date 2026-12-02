@@ -13,4 +13,5 @@ pub mod profile;
 pub mod projects;
 pub mod showcase;
 pub mod verification;
+pub mod webhooks;
 pub mod welcome;
