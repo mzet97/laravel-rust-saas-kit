@@ -1,15 +1,18 @@
 import { Form } from '@inertiajs/react';
 
+import { t, type Locale } from '../i18n';
+
 interface Props {
     name: string;
     email: string;
+    locale?: Locale;
 }
 
-export default function Profile({ name, email }: Props) {
+export default function Profile({ name, email, locale = 'en-US' }: Props) {
     return (
         <div className="mx-auto min-h-screen max-w-xl px-6 py-10">
-            <h1 className="text-2xl font-semibold tracking-tight">Profile</h1>
-            <p className="text-sm text-zinc-500">Manage your account details and password.</p>
+            <h1 className="text-2xl font-semibold tracking-tight">{t(locale, 'profile')}</h1>
+            <p className="text-sm text-zinc-500">{t(locale, 'profileNote')}</p>
 
             <Form method="post" action="/profile" className="mt-8 space-y-4">
                 {({ errors, processing }) => (
@@ -42,13 +45,13 @@ export default function Profile({ name, email }: Props) {
                             disabled={processing}
                             className="rounded-lg bg-zinc-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-50 dark:bg-white dark:text-zinc-900"
                         >
-                            Save profile
+                            {t(locale, 'saveProfile')}
                         </button>
                     </>
                 )}
             </Form>
 
-            <h2 className="mt-12 font-medium">Change password</h2>
+            <h2 className="mt-12 font-medium">{t(locale, 'changePassword')}</h2>
             <Form method="post" action="/profile/password" className="mt-4 space-y-4">
                 {({ errors, processing }) => (
                     <>
@@ -99,7 +102,7 @@ export default function Profile({ name, email }: Props) {
                             disabled={processing}
                             className="rounded-lg bg-zinc-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-50 dark:bg-white dark:text-zinc-900"
                         >
-                            Update password
+                            {t(locale, 'updatePassword')}
                         </button>
                     </>
                 )}

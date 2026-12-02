@@ -1,5 +1,7 @@
 import { Form } from '@inertiajs/react';
 
+import { t, type Locale } from '../../i18n';
+
 interface Project {
     id: number;
     name: string;
@@ -16,20 +18,21 @@ interface Organization {
 interface Props {
     projects: Project[];
     organization: Organization;
+    locale?: Locale;
 }
 
-export default function Index({ projects, organization }: Props) {
+export default function Index({ projects, organization, locale = 'en-US' }: Props) {
     return (
         <div className="mx-auto min-h-screen max-w-3xl px-6 py-10">
             <header className="flex items-center justify-between">
                 <div>
-                    <h1 className="text-2xl font-semibold tracking-tight">Projects</h1>
+                    <h1 className="text-2xl font-semibold tracking-tight">{t(locale, 'projects')}</h1>
                     <p className="text-sm text-zinc-500">
-                        {organization.name} · Example module — removable without affecting the SaaS foundation.
+                        {organization.name} · {t(locale, 'exampleModule')}
                     </p>
                 </div>
                 <a href="/" className="text-sm text-zinc-500 hover:underline">
-                    ← Home
+                    ← {t(locale, 'backHome')}
                 </a>
             </header>
 
@@ -44,7 +47,7 @@ export default function Index({ projects, organization }: Props) {
                                 id="name"
                                 name="name"
                                 required
-                                placeholder="New project name"
+                                placeholder={t(locale, 'newProjectName')}
                                 className="w-full rounded-lg border border-zinc-200 px-3 py-2 text-sm dark:border-zinc-800"
                             />
                             {errors.name && <p className="mt-1 text-xs text-red-600">{errors.name}</p>}
@@ -58,7 +61,7 @@ export default function Index({ projects, organization }: Props) {
 
             {projects.length === 0 ? (
                 <p className="mt-10 rounded-xl border border-dashed border-zinc-200 p-8 text-center text-sm text-zinc-400 dark:border-zinc-800">
-                    No projects yet. Create your first one above.
+                    {t(locale, 'noProjects')}
                 </p>
             ) : (
                 <ul className="mt-8 divide-y divide-zinc-100 dark:divide-zinc-900">

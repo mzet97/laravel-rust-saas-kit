@@ -51,7 +51,7 @@ pub async fn index(user: Authenticated<User>, session: Session) -> laravel::Resu
 
     Ok(inertia::render(
         "Projects/Index",
-        props! { projects, organization => &tenant.organization },
+        props! { projects, organization => &tenant.organization, "locale" => crate::http::handlers::profile::locale_for(&user).await },
     ))
 }
 
@@ -66,7 +66,7 @@ pub async fn index(user: Authenticated<User>) -> laravel::Result<Page> {
 
     Ok(inertia::render(
         "Projects/Index",
-        props! { projects, organization => serde_json::json!({ "name": "Personal", "slug": "personal" }) },
+        props! { projects, organization => serde_json::json!({ "name": "Personal", "slug": "personal" }), "locale" => crate::http::handlers::profile::locale_for(&user).await },
     ))
 }
 

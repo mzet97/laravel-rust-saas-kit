@@ -64,7 +64,7 @@ pub async fn index(user: Authenticated<User>, session: Session) -> laravel::Resu
 
     Ok(inertia::render(
         "Organizations/Index",
-        props! { memberships, organizations, active_organization_id },
+        props! { memberships, organizations, active_organization_id, "locale" => crate::http::handlers::profile::locale_for(&user).await },
     ))
 }
 

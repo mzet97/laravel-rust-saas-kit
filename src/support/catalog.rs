@@ -282,7 +282,7 @@ pub fn catalog() -> Vec<Capability> {
             "Inertia / Time / Str",
             "Pro",
             "in_progress",
-            "en-US (primary), pt-BR and es-ES on the public landing with persisted preference; app-wide keys and locale formatting next.",
+            "en-US (primary), pt-BR and es-ES across the landing and authenticated chrome (dashboard, projects, organizations, profile) with a persisted per-user preference and Intl money/date helpers. Remaining: e-mail templates and plural rules.",
             "resources/js/i18n.ts",
         ),
     ]
