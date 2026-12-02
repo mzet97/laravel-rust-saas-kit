@@ -5,6 +5,8 @@ pub mod asaas;
 #[cfg(feature = "pro")]
 pub mod billing;
 pub mod catalog;
+pub mod stripe;
+pub mod stripe_webhook;
 #[cfg(feature = "pro")]
 pub mod tenancy;
 #[cfg(feature = "pro")]

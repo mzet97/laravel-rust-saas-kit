@@ -2,6 +2,7 @@
 pub mod delete_organization;
 #[cfg(feature = "pro")]
 pub mod export_organization_data;
+pub mod failed_payment_recovery;
 #[cfg(feature = "pro")]
 pub mod onboard_user;
 #[cfg(feature = "pro")]

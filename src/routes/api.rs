@@ -7,13 +7,14 @@ use crate::http::guards::ApiTokens;
 use crate::http::handlers::{
     ai, api_keys, billing, files, invitations, members, notifications, organizations, search, webhooks,
 };
-use crate::http::handlers::{health, projects, showcase};
+use crate::http::handlers::{health, projects, showcase, stripe_webhooks};
 
 pub fn routes(route: &mut Router) {
     route.get("/version", async || Json(json!({ "laravel": laravel::VERSION })));
     route.get("/capabilities", showcase::api_capabilities);
     route.get("/health/live", health::live);
     route.get("/health/ready", health::ready);
+    route.post("/webhooks/stripe", stripe_webhooks::receive);
 
     route.middleware(Authenticate::via::<ApiTokens>()).group(|route| {
         route.get("/v1/projects", projects::api_index);
@@ -52,6 +53,7 @@ pub fn routes(route: &mut Router) {
             route.post("/v1/billing/subscribe", billing::subscribe);
             route.post("/v1/billing/cancel", billing::cancel);
             route.post("/v1/billing/asaas/pix", billing::asaas_pix);
+            route.post("/v1/billing/portal", billing::portal);
             route.patch(
                 "/v1/organizations/{organization}/members/{organization_membership}/role",
                 members::change_role,

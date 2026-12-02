@@ -148,3 +148,28 @@ pub async fn asaas_pix(
         "provider": "asaas",
     })))
 }
+
+pub async fn portal(user: Authenticated<User>) -> laravel::Result<Json<serde_json::Value>> {
+    let tenant = TenantContext::initial_for_user(&user).await?;
+    if !tenant.can("billing.manage") {
+        laravel::abort!(403, "Your role cannot manage billing.");
+    }
+
+    let stripe = match crate::support::stripe::StripeProvider::from_env() {
+        Ok(stripe) => stripe,
+        Err(reason) => laravel::abort!(503, "{}", reason),
+    };
+
+    let Some(subscription) = billing::current_subscription(tenant.organization.id).await? else {
+        laravel::abort!(404);
+    };
+    let Some(customer_id) = subscription.provider_customer_id.clone() else {
+        laravel::abort!(422, "This subscription has no Stripe customer.");
+    };
+
+    let url = stripe
+        .create_portal_session(&customer_id, &crate::support::stripe::portal_return_url())
+        .await?;
+
+    Ok(Json(json!({ "portal_url": url })))
+}
