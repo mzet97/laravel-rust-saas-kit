@@ -82,16 +82,10 @@ fn plan(
     slug: &'static str,
     name: &'static str,
     monthly_usd: i64,
-    users: Option<i64>,
-    projects: Option<i64>,
-    api_monthly: Option<i64>,
+    limits: &[(&'static str, Option<i64>)],
     analytics: bool,
     branding: bool,
 ) -> Plan {
-    let mut limits = BTreeMap::new();
-    limits.insert("users.max", users);
-    limits.insert("projects.max", projects);
-    limits.insert("api.requests.monthly", api_monthly);
     let mut switches = BTreeMap::new();
     switches.insert("advanced_analytics.enabled", analytics);
     switches.insert("custom_branding.enabled", branding);
@@ -100,7 +94,7 @@ fn plan(
         name,
         monthly: Money::new(monthly_usd, "USD"),
         yearly: Money::new(monthly_usd * 10, "USD"), // 2 months free yearly
-        limits,
+        limits: limits.iter().copied().collect(),
         switches,
     }
 }
@@ -108,14 +102,27 @@ fn plan(
 /// Demo catalog buyers can reconfigure (SPEC-008). Prices in USD cents.
 pub fn catalog() -> Vec<Plan> {
     vec![
-        plan("free", "Free", 0, Some(1), Some(3), Some(1_000), false, false),
+        plan(
+            "free",
+            "Free",
+            0,
+            &[
+                ("users.max", Some(1)),
+                ("projects.max", Some(3)),
+                ("api.requests.monthly", Some(1_000)),
+            ],
+            false,
+            false,
+        ),
         plan(
             "starter",
             "Starter",
             1900,
-            Some(5),
-            Some(20),
-            Some(10_000),
+            &[
+                ("users.max", Some(5)),
+                ("projects.max", Some(20)),
+                ("api.requests.monthly", Some(10_000)),
+            ],
             false,
             false,
         ),
@@ -123,14 +130,38 @@ pub fn catalog() -> Vec<Plan> {
             "professional",
             "Professional",
             4900,
-            Some(25),
-            None,
-            Some(100_000),
+            &[
+                ("users.max", Some(25)),
+                ("projects.max", None),
+                ("api.requests.monthly", Some(100_000)),
+            ],
             true,
             false,
         ),
-        plan("business", "Business", 9900, None, None, None, true, true),
-        plan("enterprise", "Enterprise", 0, None, None, None, true, true),
+        plan(
+            "business",
+            "Business",
+            9900,
+            &[
+                ("users.max", None),
+                ("projects.max", None),
+                ("api.requests.monthly", None),
+            ],
+            true,
+            true,
+        ),
+        plan(
+            "enterprise",
+            "Enterprise",
+            0,
+            &[
+                ("users.max", None),
+                ("projects.max", None),
+                ("api.requests.monthly", None),
+            ],
+            true,
+            true,
+        ),
     ]
 }
 
