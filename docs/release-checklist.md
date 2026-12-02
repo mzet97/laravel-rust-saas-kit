@@ -32,10 +32,10 @@ evidence stays unchecked and blocks a Production Ready claim.
 - [x] Community/Pro separation (Cargo `pro` feature), both editions tested in CI
 - [x] Generator candidate + leak scan green
 - [x] Physical packaging: generated Community ships without Pro migrations and passes its 21 tests standalone after setup (SPEC-027 T-004)
-- [ ] Stripe sandbox validation (checkout, webhooks, reconciliation) — needs owner credentials
+- [x] Stripe sandbox validation: live hosted Checkout paid with a test card, CLI-forwarded signed webhooks verified/deduped/processed, subscription activated from invoice.paid (specs/007-billing/verification.md)
 - [ ] External publication — owner authorization required
 
 ## Verdict
-NOT Production Ready yet: Stripe sandbox validation,
+NOT Production Ready yet: external publication (owner destination + authorization),
 physical packaging and publication remain open. Everything checked
 above is reproducible from the linked commands.
