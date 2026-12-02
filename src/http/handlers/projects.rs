@@ -227,13 +227,19 @@ pub async fn api_store(
     )
     .await?;
 
-    crate::events::ProjectCreated {
+    // Realtime is an enhancement, never a reason to fail the request:
+    // delivery rides the queue and retries there; publish failures are
+    // logged, not propagated.
+    if let Err(error) = crate::events::ProjectCreated {
         organization_id: tenant.organization.id,
         project_id: project.id,
         name: project.name.clone(),
     }
     .dispatch()
-    .await?;
+    .await
+    {
+        tracing::warn!(%error, "ProjectCreated broadcast failed");
+    }
 
     Ok(Json(project))
 }
