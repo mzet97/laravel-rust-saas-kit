@@ -42,7 +42,7 @@ tar -czf "$OUT/laravel-rust-saas-kit-pro-$VERSION.tar.gz" -C "$OUT" pro-src
     echo "- Pro: proprietary draft license (legal review required), full feature set behind the default \`pro\` Cargo feature."
     echo
     echo "## Verification at packaging time"
-    echo "- Pro: 82 Rust tests + Playwright E2E (2 flows) green; Community (generated artifact): 21 tests green standalone."
+    echo "- Pro: 94 Rust tests + Playwright E2E (2 flows) green; Community (generated artifact): 22 tests green standalone."
     echo "- cargo audit / npm audit: 0 vulnerabilities. SBOM: python3 scripts/generate-sbom.py"
     echo "- Benchmarks, backup drill and chaos drills: see docs/release-checklist.md"
     echo

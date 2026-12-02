@@ -4,12 +4,12 @@ use serde_json::json;
 
 use crate::http::guards::ApiTokens;
 #[cfg(feature = "pro")]
+use crate::http::handlers::stripe_webhooks;
+#[cfg(feature = "pro")]
 use crate::http::handlers::{
     ai, api_keys, billing, files, invitations, members, notifications, organizations, search, webhooks,
 };
 use crate::http::handlers::{health, profile, projects, showcase};
-#[cfg(feature = "pro")]
-use crate::http::handlers::stripe_webhooks;
 
 pub fn routes(route: &mut Router) {
     route.get("/version", async || Json(json!({ "laravel": laravel::VERSION })));

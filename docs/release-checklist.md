@@ -5,7 +5,7 @@ evidence stays unchecked and blocks a Production Ready claim.
 
 ## Code & Tests
 - [x] `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings` (both editions)
-- [x] `cargo test --locked` — 79 tests (Pro), `cargo test --no-default-features` — 20 tests (Community)
+- [x] `cargo test --locked` — 94 tests (Pro), `cargo test --no-default-features` — 22 tests (Community)
 - [x] `npm run types:check`, `npm run check`, `npm run build`
 - [x] Playwright E2E (2 flows: public pages; register → dashboard → project) — `npm run test:e2e`
 - [x] CI covers Rust, frontend, both editions and E2E (`.github/workflows/ci.yml`)

@@ -48,3 +48,5 @@
 - Chaos evidence: webhook retry recovery + metering rollback tests pass; live Redis stop/start drill kept the app healthy (database-backed drivers) and recovered.
 
 - Chaos drills executed live: DB outage degraded readiness (503, stateless route after fix), Redis outage tolerated, queue worker SIGKILL mid-webhook-delivery recovered by redelivery after restart.
+
+- Plan completion pass: Stripe implemented (live sandbox run awaits key location), AWS proven on LocalStack, notifications/realtime/AI/observability completed to available, i18n persisted (full string coverage remains). Catalog: 28 available, 3 in progress of 31. Early Access artifacts repackaged locally (unpublished).
