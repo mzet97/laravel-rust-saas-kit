@@ -24,8 +24,43 @@ pub async fn features_page(auth: Auth<User>) -> laravel::Result<Page> {
     Ok(inertia::render("Features", props! { capabilities, flag_states }))
 }
 
-pub async fn docs_page() -> Page {
-    inertia::render("Docs/Index", props! {})
+/// Documentation topics, mirrored by `resources/js/docs/registry.tsx`.
+/// The backend owns slug validation so unknown docs URLs are real 404s,
+/// never empty pages.
+pub fn docs_topics() -> Vec<serde_json::Value> {
+    [
+        ("getting-started", "Getting Started", "Getting Started"),
+        ("architecture", "Core Concepts", "Architecture"),
+        ("identity-and-sessions", "Core Concepts", "Identity & Sessions"),
+        ("tenancy-and-rbac", "Core Concepts", "Tenancy, Organizations & RBAC"),
+        ("data-and-upgrade", "Core Concepts", "Data Model & Upgrade Path"),
+        ("billing-and-plans", "Commerce", "Billing, Plans & Subscriptions"),
+        ("entitlements-and-metering", "Commerce", "Entitlements & Usage Metering"),
+        ("workflows-and-queues", "Operations", "Workflows, Queues & Scheduler"),
+        ("admin-and-audit", "Operations", "Admin Console & Audit Trail"),
+        ("deployment-and-security", "Operations", "Deployment & Security"),
+        ("public-api", "Reference", "Public API"),
+        ("saas-kit-cli", "Reference", "saas-kit CLI"),
+        ("testing", "Reference", "Testing"),
+        ("editions-and-roadmap", "Reference", "Editions, Licensing & Roadmap"),
+    ]
+    .iter()
+    .map(|(slug, group, title)| json!({ "slug": slug, "group": group, "title": title }))
+    .collect()
+}
+
+pub async fn docs_index() -> Page {
+    let topics = docs_topics();
+    inertia::render("Docs/Show", props! { topics, current => "getting-started" })
+}
+
+pub async fn docs_show(Params(slug): Params<String>) -> laravel::Result<Page> {
+    let topics = docs_topics();
+    if !topics.iter().any(|t| t["slug"].as_str() == Some(slug.as_str())) {
+        laravel::abort!(404);
+    }
+
+    Ok(inertia::render("Docs/Show", props! { topics, current => slug }))
 }
 
 pub async fn api_capabilities() -> Json<serde_json::Value> {

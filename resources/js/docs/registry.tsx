@@ -1,0 +1,464 @@
+import { Link } from '@inertiajs/react';
+import type { ReactNode } from 'react';
+
+export interface DocTopic {
+    slug: string;
+    group: string;
+    title: string;
+    description: string;
+    toc: { id: string; label: string }[];
+    body: ReactNode;
+}
+
+export const topics: DocTopic[] = [
+    {
+        slug: 'getting-started',
+        group: 'Getting Started',
+        title: 'Getting Started',
+        description: 'Install the kit, start the local stack, and run your first SaaS in minutes.',
+        toc: [
+            { id: 'prerequisites', label: 'Prerequisites' },
+            { id: 'run-locally', label: 'Run it locally' },
+            { id: 'demo-routes', label: 'Demo routes' },
+        ],
+        body: (
+            <>
+                <h3 id="prerequisites">Prerequisites</h3>
+                <p>
+                    Rust 1.99+, Node 22/24, and Docker. Nothing else — the Community edition runs fully locally with no
+                    commercial credentials.
+                </p>
+                <h3 id="run-locally">Run it locally</h3>
+                <pre>{`docker compose up -d postgres redis minio mailpit
+# In a distrobox, prefix Docker with: distrobox-host-exec
+
+cargo run --bin saas-kit -- setup    # creates .env from .env.example
+cargo run --bin saas-kit -- doctor   # verifies toolchain, config, DB, Redis, storage
+cargo run --bin laravel-rust-saas-kit -- migrate
+cargo run --bin laravel-rust-saas-kit   # http://127.0.0.1:8000
+npm run build`}</pre>
+                <p>
+                    <code>doctor</code> fails with actionable messages when anything is missing — run it first whenever
+                    the app misbehaves.
+                </p>
+                <h3 id="demo-routes">Demo routes</h3>
+                <p>
+                    <code>/</code> landing, <code>/features</code> capability showcase, <code>/docs</code> this
+                    documentation, <code>/register</code> and <code>/login</code> for auth, then <code>/dashboard</code>
+                    , <code>/projects</code> and <code>/organizations</code> when signed in. Health checks live at{' '}
+                    <code>/health/live</code> and <code>/health/ready</code>; the framework also exposes{' '}
+                    <code>/up</code>.
+                </p>
+            </>
+        ),
+    },
+    {
+        slug: 'architecture',
+        group: 'Core Concepts',
+        title: 'Architecture',
+        description: 'A modular monolith on the official Laravel Rust skeleton, with explicit extension boundaries.',
+        toc: [
+            { id: 'modular-monolith', label: 'Modular monolith' },
+            { id: 'boundaries', label: 'Extension boundaries' },
+            { id: 'spec-driven', label: 'Spec-driven development' },
+        ],
+        body: (
+            <>
+                <h3 id="modular-monolith">Modular monolith</h3>
+                <p>
+                    One codebase, one PostgreSQL database, and separate HTTP, queue and scheduler processes started from
+                    the same artifact — no microservices, no service mesh. The layout preserves the official skeleton
+                    conventions (<code>src/app.rs</code>, <code>src/routes/</code>, <code>src/http/handlers/</code>,{' '}
+                    <code>src/models/</code>, <code>database/migrations/</code>) so framework upgrades stay mechanical.
+                </p>
+                <h3 id="boundaries">Extension boundaries</h3>
+                <p>
+                    SaaS Core, Community modules, Pro modules, Customer modules, the removable Projects example, and
+                    framework adapters are kept apart. Buyers add features through documented extension points — models,
+                    handlers, actions, jobs and workflows — without editing the core, so upstream updates keep applying.
+                </p>
+                <h3 id="spec-driven">Spec-driven development</h3>
+                <p>
+                    <code>.specify/memory/constitution.md</code> governs the project; specifications under{' '}
+                    <code>specs/</code> are detailed just-in-time per milestone, and every requirement traces to code
+                    and tests in <code>docs/requirements-traceability.md</code>. A feature is only called done when its
+                    tests pass.
+                </p>
+            </>
+        ),
+    },
+    {
+        slug: 'identity-and-sessions',
+        group: 'Core Concepts',
+        title: 'Identity & Sessions',
+        description: 'Registration, login, logout, session guards and hashed API tokens — all native.',
+        toc: [
+            { id: 'web-auth', label: 'Web authentication' },
+            { id: 'api-tokens', label: 'API tokens' },
+        ],
+        body: (
+            <>
+                <h3 id="web-auth">Web authentication</h3>
+                <p>
+                    Registration validates a unique, lower-cased e-mail; login redirects back to the page you originally
+                    wanted (<code>Redirect::intended</code>); logout invalidates the session and clears Inertia history
+                    so the back button cannot resurrect private pages. Passwords are bcrypt-hashed by{' '}
+                    <code>create!</code> — plain text never reaches the database.
+                </p>
+                <h3 id="api-tokens">API tokens</h3>
+                <p>
+                    API clients authenticate with bearer tokens. Only the SHA-256 hash is stored (
+                    <code>users.api_token</code>); the full token is shown once at creation. The stateless request guard
+                    lives in <code>src/http/guards.rs</code> and protects every <code>/api/v1</code> route.
+                </p>
+            </>
+        ),
+    },
+    {
+        slug: 'tenancy-and-rbac',
+        group: 'Core Concepts',
+        title: 'Tenancy, Organizations & RBAC',
+        description: 'Shared-schema multi-tenancy where membership is the only proof of tenant access.',
+        toc: [
+            { id: 'tenant-resolution', label: 'Tenant resolution' },
+            { id: 'roles', label: 'Roles & permissions' },
+            { id: 'members', label: 'Invitations & member management' },
+        ],
+        body: (
+            <>
+                <h3 id="tenant-resolution">Tenant resolution</h3>
+                <p>
+                    Shared database, shared schema, tenant discriminator. A tenant is resolved only from a proven
+                    membership — never from a client-supplied id — and foreign tenants are answered <code>404</code> so
+                    existence never leaks. The organization switcher stores the active tenant in the session; dashboard
+                    and projects follow it, and the session choice is re-validated against membership on every request.
+                </p>
+                <h3 id="roles">Roles & permissions</h3>
+                <p>
+                    Owner, admin, billing, member and viewer. Every mutation checks permissions in the backend (hiding a
+                    button is not a control): viewers cannot create projects (<code>403</code>), plain members cannot
+                    manage members, and billing actions require <code>billing.manage</code>.
+                </p>
+                <h3 id="members">Invitations & member management</h3>
+                <p>
+                    Owners and admins invite by e-mail with hashed, expiring (7 days), single-use tokens; acceptance
+                    requires the invited e-mail. Role changes and removals require <code>members.manage</code>.
+                    Ownership transfer swaps roles and the owner pointer together, and the last owner can never be
+                    demoted or removed — an organization always keeps exactly one valid owner.
+                </p>
+            </>
+        ),
+    },
+    {
+        slug: 'data-and-upgrade',
+        group: 'Core Concepts',
+        title: 'Data Model & Upgrade Path',
+        description: 'Forward-only migrations and a tested Community → Pro upgrade that never deletes data.',
+        toc: [
+            { id: 'tables', label: 'Tables' },
+            { id: 'upgrade', label: 'Community → Pro upgrade' },
+        ],
+        body: (
+            <>
+                <h3 id="tables">Tables</h3>
+                <p>
+                    <code>users</code>, <code>projects</code> (with nullable <code>organization_id</code> from day one),{' '}
+                    <code>organizations</code>, <code>organization_memberships</code>,{' '}
+                    <code>organization_invitations</code>, <code>subscriptions</code>, <code>usage_records</code>,{' '}
+                    <code>usage_counters</code>, <code>audit_logs</code>, <code>features</code>, plus framework tables
+                    for sessions, cache, jobs and workflows.
+                </p>
+                <h3 id="upgrade">Community → Pro upgrade</h3>
+                <p>
+                    Migrations are forward-only in the framework, so upgrading creates the initial organization, grants
+                    the owner membership and backfills Community projects into it — idempotently, with no data deleted.
+                    Take a backup first; rollback means writing a new forward migration. The path is covered by
+                    automated migration tests (<code>tests/tenancy.rs</code>).
+                </p>
+            </>
+        ),
+    },
+    {
+        slug: 'billing-and-plans',
+        group: 'Commerce',
+        title: 'Billing, Plans & Subscriptions',
+        description: 'Integer money, a typed plan catalog and an explicit subscription state machine.',
+        toc: [
+            { id: 'money-plans', label: 'Money & plans' },
+            { id: 'state-machine', label: 'Subscription state machine' },
+            { id: 'providers', label: 'Payment providers' },
+        ],
+        body: (
+            <>
+                <h3 id="money-plans">Money & plans</h3>
+                <p>
+                    Money is integer minor units with an explicit currency — never floats. The demo catalog (Free,
+                    Starter, Professional, Business, Enterprise) defines quantitative limits (<code>users.max</code>,{' '}
+                    <code>projects.max</code>, <code>api.requests.monthly</code>) and boolean switches (
+                    <code>advanced_analytics.enabled</code>, <code>custom_branding.enabled</code>) in{' '}
+                    <code>src/support/billing.rs</code>.
+                </p>
+                <h3 id="state-machine">Subscription state machine</h3>
+                <pre>{`trialing -> active -> past_due -> active
+   |          |          |
+   v          v          v
+ expired   canceled <- paused
+              |
+              +-> active (grace reactivation)`}</pre>
+                <p>
+                    Subscriptions persist with provider ids kept for reconciliation. Illegal transitions and unknown
+                    plans return <code>422</code>; nothing is silently coerced. Endpoints:{' '}
+                    <code>GET /api/v1/billing/subscription</code>, <code>POST /api/v1/billing/subscribe</code>,{' '}
+                    <code>POST /api/v1/billing/cancel</code> (all require <code>billing.manage</code>).
+                </p>
+                <h3 id="providers">Payment providers</h3>
+                <p>
+                    Payments sit behind a <code>PaymentProvider</code> boundary: Stripe first (hosted checkout — the app
+                    never touches card data), Asaas optional for Brazil, and a fake provider for tests and demos that is
+                    hard-forbidden when <code>APP_ENV=production</code>. Stripe activates when sandbox credentials are
+                    configured; until then billing endpoints run on the fake provider locally.
+                </p>
+            </>
+        ),
+    },
+    {
+        slug: 'entitlements-and-metering',
+        group: 'Commerce',
+        title: 'Entitlements & Usage Metering',
+        description: 'Contracted rights and remaining capacity, enforced in the backend per tenant.',
+        toc: [
+            { id: 'three-questions', label: 'Three different questions' },
+            { id: 'idempotency', label: 'Idempotent consumption' },
+        ],
+        body: (
+            <>
+                <h3 id="three-questions">Three different questions</h3>
+                <p>
+                    RBAC answers “may this user act?”, entitlements answer “did the organization contract it?”, and
+                    metering answers “is capacity left?”. All three are enforced in the backend: project creation checks
+                    the effective plan's <code>projects.max</code> (the subscribed plan, or Free when unsubscribed) and
+                    answers <code>422</code> at the limit.
+                </p>
+                <h3 id="idempotency">Idempotent consumption</h3>
+                <p>
+                    Consumption lands in <code>usage_records</code> with a unique idempotency key and aggregates into{' '}
+                    <code>usage_counters</code> per organization, metric and <code>YYYY-MM</code> period. Creating a
+                    project through the API meters <code>api.requests.monthly</code> and honors the{' '}
+                    <code>Idempotency-Key</code> header, so retried requests never double-count. Counters are strictly
+                    per-tenant.
+                </p>
+            </>
+        ),
+    },
+    {
+        slug: 'workflows-and-queues',
+        group: 'Operations',
+        title: 'Workflows, Queues & Scheduler',
+        description: 'Native durable workflows and queued jobs — no custom engine, no extra infrastructure.',
+        toc: [
+            { id: 'onboarding-workflow', label: 'Onboarding workflow' },
+            { id: 'jobs-scheduler', label: 'Jobs & scheduler' },
+        ],
+        body: (
+            <>
+                <h3 id="onboarding-workflow">Onboarding workflow</h3>
+                <p>
+                    <code>OnboardUser</code> runs on Laravel's native durable workflow engine: it provisions the initial
+                    organization, sleeps three days in persisted state, then counts projects and flags getting-started
+                    tips — surviving deploys and worker restarts. It starts exactly once per user at registration
+                    (unique key), and its steps are idempotent so replays are safe.
+                </p>
+                <h3 id="jobs-scheduler">Jobs & scheduler</h3>
+                <p>
+                    Queue jobs use the native <code>#[job]</code> system on database or Redis drivers. The scheduler
+                    dispatches <code>PruneExpiredInvitations</code> daily to delete expired, never-accepted invitations.
+                    Run the scheduler with <code>schedule:run</code> on a one-minute cron and workers with{' '}
+                    <code>queue:work</code> in production.
+                </p>
+            </>
+        ),
+    },
+    {
+        slug: 'admin-and-audit',
+        group: 'Operations',
+        title: 'Admin Console & Audit Trail',
+        description: 'A global platform surface, strictly separated from organization roles.',
+        toc: [
+            { id: 'platform-admin', label: 'Platform admin' },
+            { id: 'audit', label: 'Audit trail' },
+        ],
+        body: (
+            <>
+                <h3 id="platform-admin">Platform admin</h3>
+                <p>
+                    <code>/admin</code> and <code>/admin/audit</code> require the explicit global{' '}
+                    <code>is_platform_admin</code> flag — distinct from organization owners and admins — and answer{' '}
+                    <code>404</code> to everyone else, so the surface is not disclosed. The overview shows real counts
+                    (organizations, users, active subscriptions); no financial metric is ever fabricated.
+                </p>
+                <h3 id="audit">Audit trail</h3>
+                <p>
+                    Sensitive actions append entries with actor, tenant, resource and outcome: invitations, role
+                    changes, removals, ownership transfers, subscription events and project lifecycle. Secrets,
+                    passwords and tokens are never logged.
+                </p>
+            </>
+        ),
+    },
+    {
+        slug: 'deployment-and-security',
+        group: 'Operations',
+        title: 'Deployment & Security',
+        description: 'Multi-stage Docker image, local Compose stack and the security model behind the kit.',
+        toc: [
+            { id: 'docker', label: 'Docker & Compose' },
+            { id: 'security-model', label: 'Security model' },
+        ],
+        body: (
+            <>
+                <h3 id="docker">Docker & Compose</h3>
+                <p>
+                    The Dockerfile is multi-stage: release build, slim runtime, non-root user, healthcheck on{' '}
+                    <code>/health/live</code>. Compose provides PostgreSQL, Redis, MinIO (S3-compatible) and Mailpit,
+                    plus an optional <code>app</code> profile. Configure everything through environment variables;
+                    secrets never enter the image.
+                </p>
+                <h3 id="security-model">Security model</h3>
+                <p>
+                    Tenant isolation with 404-hiding, backend RBAC on every mutation, hashed tokens (API and
+                    invitations), CSRF and session protections from the framework, redacted logs and dependency auditing
+                    in CI. The STRIDE threat model lives in <code>docs/security/threat-model.md</code>. Legal templates
+                    require legal review; no automatic LGPD/GDPR compliance is claimed.
+                </p>
+            </>
+        ),
+    },
+    {
+        slug: 'public-api',
+        group: 'Reference',
+        title: 'Public API',
+        description: 'Versioned REST API with bearer-token authentication and consistent error semantics.',
+        toc: [
+            { id: 'authentication', label: 'Authentication' },
+            { id: 'endpoints', label: 'Endpoints' },
+            { id: 'errors', label: 'Errors' },
+        ],
+        body: (
+            <>
+                <h3 id="authentication">Authentication</h3>
+                <p>
+                    Send <code>Authorization: Bearer &lt;token&gt;</code>. Tokens are stored only as SHA-256 hashes.
+                    Public, unauthenticated endpoints: <code>GET /api/version</code> and{' '}
+                    <code>GET /api/capabilities</code> (the same catalog that powers{' '}
+                    <Link href="/features">the Features page</Link>).
+                </p>
+                <h3 id="endpoints">Endpoints</h3>
+                <pre>{`GET    /api/v1/projects
+POST   /api/v1/projects                         (Idempotency-Key supported)
+POST   /api/v1/organizations/{org}/invitations
+PATCH  /api/v1/organizations/{org}/members/{membership}/role
+DELETE /api/v1/organizations/{org}/members/{membership}
+POST   /api/v1/organizations/{org}/transfer-ownership
+GET    /api/v1/billing/subscription
+POST   /api/v1/billing/subscribe
+POST   /api/v1/billing/cancel`}</pre>
+                <h3 id="errors">Errors</h3>
+                <p>
+                    <code>401</code> guests, <code>403</code> forbidden roles, <code>404</code> hidden tenants and
+                    unknown resources, <code>422</code> invalid input, illegal state transitions and exhausted plan
+                    limits.
+                </p>
+            </>
+        ),
+    },
+    {
+        slug: 'saas-kit-cli',
+        group: 'Reference',
+        title: 'saas-kit CLI',
+        description: 'Project tooling for setup, diagnosis and architecture-consistent code generation.',
+        toc: [
+            { id: 'commands', label: 'Commands' },
+            { id: 'generators', label: 'Generators' },
+        ],
+        body: (
+            <>
+                <h3 id="commands">Commands</h3>
+                <pre>{`cargo run --bin saas-kit -- setup          # create .env from .env.example
+cargo run --bin saas-kit -- doctor         # toolchain, config, DB, Redis, storage
+cargo run --bin saas-kit -- make:module <Name>`}</pre>
+                <p>
+                    <code>doctor</code> exits non-zero with an actionable fix per failure. <code>new</code>,{' '}
+                    <code>make:crud</code>, <code>make:workflow</code>, <code>make:integration</code> and{' '}
+                    <code>upgrade</code> are specified requirements that report their status honestly until implemented.
+                </p>
+                <h3 id="generators">Generators</h3>
+                <p>
+                    <code>make:module</code> generates a model with factory, a resource handler, an SDD specification
+                    and a test, then prints the explicit wiring steps (module registration, routes, migration) so the
+                    build never breaks silently.
+                </p>
+            </>
+        ),
+    },
+    {
+        slug: 'testing',
+        group: 'Reference',
+        title: 'Testing',
+        description: 'Full-stack HTTP tests with factories, fakes and time travel — 41 tests and counting.',
+        toc: [
+            { id: 'run', label: 'Running the suite' },
+            { id: 'coverage', label: 'What is covered' },
+        ],
+        body: (
+            <>
+                <h3 id="run">Running the suite</h3>
+                <pre>{`cargo fmt --check
+cargo clippy --all-targets -- -D warnings
+cargo test --locked
+npm run types:check && npm run check && npm run build`}</pre>
+                <p>
+                    Tests need the local PostgreSQL and Redis from Compose; the suite refreshes the database per test.
+                </p>
+                <h3 id="coverage">What is covered</h3>
+                <p>
+                    Authentication flows (register, login, wrong password, guest redirects), project ownership,
+                    cross-tenant hiding in lists and member routes, RBAC denials, plan limits, subscription transitions,
+                    idempotent per-tenant metering, invitation lifecycle (accept, reuse, wrong e-mail), member
+                    management with the last-owner invariant, session organization switching, the durable onboarding
+                    workflow with time travel, the scheduled prune job, feature-flag and capability contracts, and the
+                    platform-admin gate.
+                </p>
+            </>
+        ),
+    },
+    {
+        slug: 'editions-and-roadmap',
+        group: 'Reference',
+        title: 'Editions, Licensing & Roadmap',
+        description: 'What each edition includes, how licensing works, and what comes next.',
+        toc: [
+            { id: 'editions', label: 'Editions' },
+            { id: 'roadmap', label: 'Roadmap' },
+        ],
+        body: (
+            <>
+                <h3 id="editions">Editions</h3>
+                <p>
+                    Community is free under MIT for original code and useful on its own: auth, typed models, Inertia
+                    frontend, queue jobs, the saas-kit CLI and Docker. Pro adds organizations and multi-tenancy, RBAC,
+                    billing, entitlements and metering, durable workflows, admin and audit — a planned commercial
+                    edition under a proprietary draft license (subject to legal review), never with invasive DRM or a
+                    mandatory license server. Prices on the landing page are experimental hypotheses; nothing is sold or
+                    charged yet. Compare every capability on the <Link href="/features">Features page</Link>.
+                </p>
+                <h3 id="roadmap">Roadmap</h3>
+                <p>
+                    Next: Stripe sandbox checkout and webhooks, workflows for trial, failed-payment recovery, data
+                    export and organization deletion, notifications, tenant storage, search and realtime, then Asaas,
+                    the AI Gateway, observability and full i18n (en-US, pt-BR, es-ES). Known limitations are published
+                    in <code>docs/known-limitations.md</code> and the public roadmap in <code>ROADMAP.md</code>.
+                </p>
+            </>
+        ),
+    },
+];

@@ -5,7 +5,8 @@ use crate::http::handlers::{admin, auth, dashboard, health, invitations, organiz
 pub fn routes(route: &mut Router) {
     route.get("/", welcome::show);
     route.get("/features", showcase::features_page);
-    route.get("/docs", showcase::docs_page);
+    route.get("/docs", showcase::docs_index);
+    route.get("/docs/{slug}", showcase::docs_show);
     route.get("/health/live", health::live);
     route.get("/health/ready", health::ready);
     route.get("/login", auth::show_login);

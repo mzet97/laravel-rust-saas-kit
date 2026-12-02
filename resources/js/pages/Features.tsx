@@ -57,7 +57,8 @@ export default function Features({ capabilities, flag_states }: Props) {
                         This page is generated from the kit's capability catalog (also at{' '}
                         <code className="text-xs">GET /api/capabilities</code>). A capability is marked{' '}
                         <strong>available</strong> only when it is implemented and covered by automated tests —
-                        everything else is honestly labeled in progress or planned, per edition.
+                        everything else is honestly labeled in progress or planned, per edition. Deep dives live in the
+                        documentation.
                     </p>
                 </div>
                 <Link href="/" className="shrink-0 text-sm text-zinc-500 hover:underline">

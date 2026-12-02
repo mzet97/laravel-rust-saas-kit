@@ -7,6 +7,30 @@ async fn features_and_docs_pages_render_for_guests(app: Application) {
 }
 
 #[laravel::test]
+async fn every_docs_topic_renders_and_unknown_slugs_are_404(app: Application) {
+    for slug in [
+        "getting-started",
+        "architecture",
+        "identity-and-sessions",
+        "tenancy-and-rbac",
+        "data-and-upgrade",
+        "billing-and-plans",
+        "entitlements-and-metering",
+        "workflows-and-queues",
+        "admin-and-audit",
+        "deployment-and-security",
+        "public-api",
+        "saas-kit-cli",
+        "testing",
+        "editions-and-roadmap",
+    ] {
+        app.get(format!("/docs/{slug}")).await.assert_ok();
+    }
+
+    app.get("/docs/no-such-topic").await.assert_not_found();
+}
+
+#[laravel::test]
 async fn capabilities_api_lists_every_capability_with_honest_status(app: Application) {
     app.get("/api/capabilities")
         .await
