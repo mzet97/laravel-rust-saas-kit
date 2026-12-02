@@ -42,3 +42,25 @@ async fn counters_are_isolated_per_tenant(app: Application) -> laravel::Result<(
 
     Ok(())
 }
+
+#[laravel::test]
+async fn concurrent_consumption_cannot_jointly_exceed_the_limit(app: Application) -> laravel::Result<()> {
+    let _ = &app;
+    let owner = User::factory().create().await?;
+    let organization = tenancy::ensure_initial_organization(&owner).await?;
+    let org_id = organization.id;
+
+    // Free plan allows 1000 api.requests.monthly; two concurrent 600-unit
+    // consumptions must serialize: exactly one succeeds.
+    let first = laravel::task::spawn(async move { metering::consume(org_id, "api.requests.monthly", 600, "race-1").await });
+    let second = laravel::task::spawn(async move { metering::consume(org_id, "api.requests.monthly", 600, "race-2").await });
+
+    let results = [first.await.unwrap(), second.await.unwrap()];
+    let succeeded = results.iter().filter(|r| matches!(r, Ok(true))).count();
+    assert_eq!(succeeded, 1);
+
+    let used = metering::used_in_period(org_id, "api.requests.monthly", &metering::current_period()).await?;
+    assert_eq!(used, 600);
+
+    Ok(())
+}

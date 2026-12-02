@@ -6,5 +6,5 @@
 | T-002 | Usage records + counters schema | migration 000011 | suite | VERIFIED |
 | T-003 | Idempotent consume + per-tenant counters | `actions/metering.rs` | `tests/metering.rs` (2) | VERIFIED |
 | T-004 | API metering with Idempotency-Key | `projects::api_store` | API tests green | VERIFIED |
-| T-005 | Atomic concurrent-quota hardening | — | — | PLANNED (SPEC-025) |
+| T-005 | Atomic concurrent-quota hardening (tx + counter lock + retries) | actions/metering.rs | tests/metering.rs concurrent race test | VERIFIED |
 | T-006 | Usage dashboard + near-limit alerts | — | — | PLANNED (SPEC-011/022) |
