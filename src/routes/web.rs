@@ -1,6 +1,6 @@
 use laravel::prelude::*;
 
-use crate::http::handlers::{auth, dashboard, health, projects, welcome};
+use crate::http::handlers::{auth, dashboard, health, organizations, projects, welcome};
 
 pub fn routes(route: &mut Router) {
     route.get("/", welcome::show);
@@ -12,6 +12,8 @@ pub fn routes(route: &mut Router) {
     route.post("/register", auth::register);
     route.post("/logout", auth::logout);
     route.get("/dashboard", dashboard::show);
+    route.get("/organizations", organizations::index);
+    route.post("/organizations", organizations::store);
     route.get("/projects", projects::index);
     route.post("/projects", projects::store);
     route.delete("/projects/{project}", projects::destroy);

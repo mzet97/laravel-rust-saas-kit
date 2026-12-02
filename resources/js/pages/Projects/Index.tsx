@@ -7,18 +7,25 @@ interface Project {
     status: string;
 }
 
-interface Props {
-    projects: Project[];
+interface Organization {
+    id: number;
+    name: string;
+    slug: string;
 }
 
-export default function Index({ projects }: Props) {
+interface Props {
+    projects: Project[];
+    organization: Organization;
+}
+
+export default function Index({ projects, organization }: Props) {
     return (
         <div className="mx-auto min-h-screen max-w-3xl px-6 py-10">
             <header className="flex items-center justify-between">
                 <div>
                     <h1 className="text-2xl font-semibold tracking-tight">Projects</h1>
                     <p className="text-sm text-zinc-500">
-                        Example module — removable without affecting the SaaS foundation.
+                        {organization.name} · Example module — removable without affecting the SaaS foundation.
                     </p>
                 </div>
                 <a href="/" className="text-sm text-zinc-500 hover:underline">

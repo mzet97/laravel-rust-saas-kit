@@ -31,6 +31,21 @@ impl TenantContext {
         }))
     }
 
+    /// The user's first membership organization, provisioning the initial
+    /// organization (Community -> Pro upgrade) when none exists yet.
+    pub async fn initial_for_user(user: &User) -> laravel::Result<Self> {
+        let organization = crate::actions::tenancy::ensure_initial_organization(user).await?;
+        let membership = OrganizationMembership::first_where(
+            OrganizationMembership::organization_id.eq(organization.id) & OrganizationMembership::user_id.eq(user.id),
+        )
+        .await?;
+
+        Ok(Self {
+            role: membership.map(|m| m.role).unwrap_or_else(|| "owner".to_string()),
+            organization,
+        })
+    }
+
     pub fn can(&self, permission: &str) -> bool {
         // RBAC matrix expands in SPEC-005; owners/admins hold all current permissions.
         match self.role.as_str() {

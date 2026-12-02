@@ -1,8 +1,10 @@
+mod audit_log;
 mod membership;
 pub mod organization;
 mod project;
 mod user;
 
+pub use audit_log::AuditLog;
 pub use membership::{OrganizationMembership, OrganizationMembershipFactory};
 pub use organization::roles;
 pub use organization::{Organization, OrganizationFactory};

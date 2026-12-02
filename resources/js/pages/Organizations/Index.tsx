@@ -1,0 +1,81 @@
+import { Form } from '@inertiajs/react';
+
+interface Organization {
+    id: number;
+    name: string;
+    slug: string;
+}
+
+interface Membership {
+    id: number;
+    organization_id: number;
+    role: string;
+}
+
+interface Props {
+    organizations: Organization[];
+    memberships: Membership[];
+}
+
+export default function Index({ organizations, memberships }: Props) {
+    const roleFor = (id: number) => memberships.find((m) => m.organization_id === id)?.role ?? 'member';
+
+    return (
+        <div className="mx-auto min-h-screen max-w-3xl px-6 py-10">
+            <header className="flex items-center justify-between">
+                <div>
+                    <h1 className="text-2xl font-semibold tracking-tight">Organizations</h1>
+                    <p className="text-sm text-zinc-500">
+                        Organizations you belong to. Projects are scoped to your active organization.
+                    </p>
+                </div>
+                <a href="/dashboard" className="text-sm text-zinc-500 hover:underline">
+                    ← Dashboard
+                </a>
+            </header>
+
+            <Form method="post" action="/organizations" className="mt-8 flex gap-2">
+                {({ errors }) => (
+                    <>
+                        <div className="w-full">
+                            <label className="sr-only" htmlFor="org-name">
+                                Organization name
+                            </label>
+                            <input
+                                id="org-name"
+                                name="name"
+                                required
+                                placeholder="New organization name"
+                                className="w-full rounded-lg border border-zinc-200 px-3 py-2 text-sm dark:border-zinc-800"
+                            />
+                            {errors.name && <p className="mt-1 text-xs text-red-600">{errors.name}</p>}
+                        </div>
+                        <button className="shrink-0 rounded-lg bg-zinc-900 px-4 py-2 text-sm font-medium text-white dark:bg-white dark:text-zinc-900">
+                            Create
+                        </button>
+                    </>
+                )}
+            </Form>
+
+            {organizations.length === 0 ? (
+                <p className="mt-10 rounded-xl border border-dashed border-zinc-200 p-8 text-center text-sm text-zinc-400 dark:border-zinc-800">
+                    No organizations yet.
+                </p>
+            ) : (
+                <ul className="mt-8 divide-y divide-zinc-100 dark:divide-zinc-900">
+                    {organizations.map((org) => (
+                        <li key={org.id} className="flex items-center justify-between py-3">
+                            <div>
+                                <p className="font-medium">{org.name}</p>
+                                <p className="text-sm text-zinc-500">{org.slug}</p>
+                            </div>
+                            <span className="rounded-full bg-zinc-100 px-2 py-0.5 text-xs text-zinc-500 dark:bg-zinc-900">
+                                {roleFor(org.id)}
+                            </span>
+                        </li>
+                    ))}
+                </ul>
+            )}
+        </div>
+    );
+}

@@ -3,7 +3,10 @@ use laravel::inertia::{self, Page, props};
 use laravel::model::create;
 use laravel::prelude::*;
 
+use crate::actions::audit;
 use crate::models::{Project, User};
+use crate::support::billing::{catalog, within_limit};
+use crate::support::tenancy::TenantContext;
 
 #[laravel::input(fills = Project)]
 #[validate(authenticated)]
@@ -13,41 +16,100 @@ pub struct NewProject {
     pub description: Option<String>,
 }
 
+async fn tenant(user: &User) -> laravel::Result<TenantContext> {
+    TenantContext::initial_for_user(user).await
+}
+
+/// Plan limits apply until subscriptions are persisted (SPEC-008/009):
+/// organizations without a subscription resolve to the Free plan.
+fn check_project_limit(used: i64) -> laravel::Result<()> {
+    let plans = catalog();
+    let free = plans.iter().find(|p| p.slug == "free");
+    if let Some(plan) = free
+        && !within_limit(plan, "projects.max", used)
+    {
+        laravel::abort!(422, "Project limit reached for the current plan.");
+    }
+
+    Ok(())
+}
+
 pub async fn index(user: Authenticated<User>) -> laravel::Result<Page> {
+    let tenant = tenant(&user).await?;
     let projects = Project::query()
-        .filter(Project::user_id.eq(user.id))
+        .filter(Project::organization_id.eq(tenant.organization.id))
         .order_by(Project::id.desc())
         .get()
         .await?;
 
-    Ok(inertia::render("Projects/Index", props! { projects }))
+    Ok(inertia::render(
+        "Projects/Index",
+        props! { projects, organization => &tenant.organization },
+    ))
 }
 
 pub async fn store(user: Authenticated<User>, Valid(input): Valid<NewProject>) -> laravel::Result<Redirect> {
-    create!(Project {
+    let tenant = tenant(&user).await?;
+    if !tenant.can("projects.write") {
+        laravel::abort!(403, "Your role cannot create projects.");
+    }
+
+    let used = Project::query()
+        .filter(Project::organization_id.eq(tenant.organization.id))
+        .count()
+        .await?;
+    check_project_limit(used as i64)?;
+
+    let project = create!(Project {
         user: &*user,
+        organization_id: Some(tenant.organization.id),
         status: "active",
         ..input
     })
+    .await?;
+
+    audit::record(
+        Some(user.id),
+        Some(tenant.organization.id),
+        "project.created",
+        "project",
+        Some(project.id),
+    )
     .await?;
 
     Ok(Redirect::route(index, ()))
 }
 
 pub async fn destroy(user: Authenticated<User>, project: Project) -> laravel::Result<Redirect> {
-    if project.user_id != user.id {
+    let tenant = tenant(&user).await?;
+    let in_tenant = project.organization_id == Some(tenant.organization.id);
+    if !in_tenant && project.user_id != user.id {
         laravel::abort!(404);
     }
+    if !tenant.can("projects.write") && project.user_id != user.id {
+        laravel::abort!(403, "Your role cannot delete projects.");
+    }
 
+    let project_id = project.id;
     let project = project;
     project.delete().await?;
+
+    audit::record(
+        Some(user.id),
+        Some(tenant.organization.id),
+        "project.deleted",
+        "project",
+        Some(project_id),
+    )
+    .await?;
 
     Ok(Redirect::route(index, ()))
 }
 
 pub async fn api_index(user: Authenticated<User>) -> laravel::Result<Json<Vec<Project>>> {
+    let tenant = tenant(&user).await?;
     let projects = Project::query()
-        .filter(Project::user_id.eq(user.id))
+        .filter(Project::organization_id.eq(tenant.organization.id))
         .order_by(Project::id.desc())
         .get()
         .await?;
@@ -56,11 +118,32 @@ pub async fn api_index(user: Authenticated<User>) -> laravel::Result<Json<Vec<Pr
 }
 
 pub async fn api_store(user: Authenticated<User>, Valid(input): Valid<NewProject>) -> laravel::Result<Json<Project>> {
+    let tenant = tenant(&user).await?;
+    if !tenant.can("projects.write") {
+        laravel::abort!(403, "Your role cannot create projects.");
+    }
+
+    let used = Project::query()
+        .filter(Project::organization_id.eq(tenant.organization.id))
+        .count()
+        .await?;
+    check_project_limit(used as i64)?;
+
     let project = create!(Project {
         user: &*user,
+        organization_id: Some(tenant.organization.id),
         status: "active",
         ..input
     })
+    .await?;
+
+    audit::record(
+        Some(user.id),
+        Some(tenant.organization.id),
+        "project.created",
+        "project",
+        Some(project.id),
+    )
     .await?;
 
     Ok(Json(project))
