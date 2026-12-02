@@ -8,6 +8,7 @@ pub mod files;
 pub mod health;
 pub mod invitations;
 pub mod members;
+pub mod notifications;
 pub mod organizations;
 pub mod passwords;
 pub mod profile;

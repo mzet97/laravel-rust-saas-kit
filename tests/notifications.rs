@@ -44,3 +44,36 @@ async fn creating_an_invitation_dispatches_the_email(app: Application) -> larave
 
     Ok(())
 }
+
+#[laravel::test]
+async fn notification_center_is_per_user_and_marks_read(app: Application) -> laravel::Result<()> {
+    let owner = User::factory().create().await?;
+    let other = User::factory().create().await?;
+
+    app::actions::notify::notify_user(owner.id, None, "Hello", "First notification").await?;
+
+    let listed = app.get("/api/v1/notifications").acting_as(&owner).await;
+    listed.assert_ok();
+    let body = listed.json();
+    assert_eq!(body["unread"], 1);
+    let notification_id = body["notifications"][0]["id"].as_i64().unwrap();
+
+    // Another user sees nothing and cannot mark it read.
+    let foreign = app.get("/api/v1/notifications").acting_as(&other).await;
+    assert_eq!(foreign.json()["unread"], 0);
+
+    app.post(format!("/api/v1/notifications/{notification_id}/read"))
+        .acting_as(&other)
+        .await
+        .assert_not_found();
+
+    app.post(format!("/api/v1/notifications/{notification_id}/read"))
+        .acting_as(&owner)
+        .await
+        .assert_ok();
+
+    let after = app.get("/api/v1/notifications").acting_as(&owner).await;
+    assert_eq!(after.json()["unread"], 0);
+
+    Ok(())
+}

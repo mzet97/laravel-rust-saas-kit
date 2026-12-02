@@ -1,4 +1,5 @@
 mod api_key;
+mod app_notification;
 mod audit_log;
 mod invitation;
 mod membership;
@@ -11,6 +12,7 @@ mod user;
 mod webhook;
 
 pub use api_key::ApiKey;
+pub use app_notification::AppNotification;
 pub use audit_log::AuditLog;
 pub use invitation::OrganizationInvitation;
 pub use membership::{OrganizationMembership, OrganizationMembershipFactory};

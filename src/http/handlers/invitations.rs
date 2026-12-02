@@ -120,6 +120,17 @@ pub async fn accept(
     )
     .await?;
 
+    // Tell the organization owner in-app (SPEC-011).
+    if let Some(organization) = crate::models::Organization::find(invitation.organization_id).await? {
+        crate::actions::notify::notify_user(
+            organization.owner_id,
+            Some(invitation.organization_id),
+            "New member joined",
+            &format!("{} accepted the invitation to {}.", user.email, organization.name),
+        )
+        .await?;
+    }
+
     Ok(Json(serde_json::json!({
         "organization_id": invitation.organization_id,
         "role": membership.role,

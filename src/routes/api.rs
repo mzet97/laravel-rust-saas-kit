@@ -4,7 +4,8 @@ use serde_json::json;
 
 use crate::http::guards::ApiTokens;
 use crate::http::handlers::{
-    ai, api_keys, billing, files, invitations, members, organizations, projects, search, showcase, webhooks,
+    ai, api_keys, billing, files, invitations, members, notifications, organizations, projects, search, showcase,
+    webhooks,
 };
 
 pub fn routes(route: &mut Router) {
@@ -33,6 +34,8 @@ pub fn routes(route: &mut Router) {
         route.get("/v1/webhooks/{webhook_endpoint}/deliveries", webhooks::deliveries);
         route.get("/v1/search", search::api_search);
         route.post("/v1/ai/chat", ai::api_chat);
+        route.get("/v1/notifications", notifications::index);
+        route.post("/v1/notifications/{app_notification}/read", notifications::mark_read);
         route.get("/v1/billing/subscription", billing::show_subscription);
         route.get("/v1/admin/users/{user}/flags", crate::http::handlers::admin::user_flags);
         route.put(
