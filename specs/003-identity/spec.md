@@ -10,7 +10,7 @@ Every SaaS needs accounts before anything else. Implement registration, session 
 Register, login, logout, dashboard entry, session guard, bcrypt password hashing, lower-cased unique e-mails, `api_token` hash column (used by SPEC-017), platform-admin flag column (used by SPEC-016).
 
 ## Out of Scope (deferred)
-E-mail verification enforcement, password reset flows, MFA TOTP, OAuth social login, profile/session management UI — specified as future work in this spec's tasks, not implemented.
+E-mail verification *enforcement* (RequireVerifiedEmail gate), MFA TOTP, OAuth social login, session-device management UI, account deletion/data export — specified as future work in this spec's tasks, not implemented. Verification links, password reset and profile/password change are implemented below.
 
 ## Actors / User Stories
 Guest (registers, logs in), User (reaches dashboard, logs out), API client (bearer token, SPEC-017).

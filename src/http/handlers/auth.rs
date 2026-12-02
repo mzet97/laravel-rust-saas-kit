@@ -1,4 +1,4 @@
-use laravel::auth::Auth;
+use laravel::auth::{Auth, EmailVerification};
 use laravel::hash::Password;
 use laravel::inertia::{self, Inertia, Page, props};
 use laravel::model::create;
@@ -49,7 +49,11 @@ pub async fn show_register() -> Page {
     inertia::render("auth/Register", props! {})
 }
 
-pub async fn register(auth: Auth<User>, form: Valid<RegisterForm>) -> laravel::Result<Redirect> {
+pub async fn register(
+    auth: Auth<User>,
+    verification: EmailVerification<User>,
+    form: Valid<RegisterForm>,
+) -> laravel::Result<Redirect> {
     let user = create!(User {
         name: &form.name,
         email: &form.email,
@@ -58,6 +62,8 @@ pub async fn register(auth: Auth<User>, form: Valid<RegisterForm>) -> laravel::R
     .await?;
 
     auth.login(&user).await?;
+
+    verification.send_link(&user).await?;
 
     // Durable onboarding (SPEC-013): unique per user so duplicate
     // submissions never start a second run.
