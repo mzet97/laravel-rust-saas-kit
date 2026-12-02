@@ -84,12 +84,14 @@ fn plan(
     monthly_usd: i64,
     users: Option<i64>,
     projects: Option<i64>,
+    api_monthly: Option<i64>,
     analytics: bool,
     branding: bool,
 ) -> Plan {
     let mut limits = BTreeMap::new();
     limits.insert("users.max", users);
     limits.insert("projects.max", projects);
+    limits.insert("api.requests.monthly", api_monthly);
     let mut switches = BTreeMap::new();
     switches.insert("advanced_analytics.enabled", analytics);
     switches.insert("custom_branding.enabled", branding);
@@ -106,11 +108,29 @@ fn plan(
 /// Demo catalog buyers can reconfigure (SPEC-008). Prices in USD cents.
 pub fn catalog() -> Vec<Plan> {
     vec![
-        plan("free", "Free", 0, Some(1), Some(3), false, false),
-        plan("starter", "Starter", 1900, Some(5), Some(20), false, false),
-        plan("professional", "Professional", 4900, Some(25), None, true, false),
-        plan("business", "Business", 9900, None, None, true, true),
-        plan("enterprise", "Enterprise", 0, None, None, true, true),
+        plan("free", "Free", 0, Some(1), Some(3), Some(1_000), false, false),
+        plan(
+            "starter",
+            "Starter",
+            1900,
+            Some(5),
+            Some(20),
+            Some(10_000),
+            false,
+            false,
+        ),
+        plan(
+            "professional",
+            "Professional",
+            4900,
+            Some(25),
+            None,
+            Some(100_000),
+            true,
+            false,
+        ),
+        plan("business", "Business", 9900, None, None, None, true, true),
+        plan("enterprise", "Enterprise", 0, None, None, None, true, true),
     ]
 }
 
