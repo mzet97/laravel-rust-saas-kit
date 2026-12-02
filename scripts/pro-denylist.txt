@@ -1,9 +1,8 @@
-# Paths that must NEVER ship in the Community distribution (one per line).
-# The generator copies everything else and then fails if any denylisted
-# path or secret pattern is present in the output.
+# Community distribution is built with --no-default-features (Cargo
+# feature `pro` off). The generator additionally refuses to ship these:
 .env
 .git/
 target/
 node_modules/
 dist/
-LICENSE-PRO-DRAFT
+test-results/

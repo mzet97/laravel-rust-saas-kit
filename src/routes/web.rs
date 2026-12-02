@@ -2,10 +2,9 @@ use laravel::prelude::*;
 
 use laravel::auth::RedirectIfAuthenticated;
 
-use crate::http::handlers::{
-    admin, ai, auth, dashboard, health, invitations, organizations, passwords, profile, projects, showcase,
-    verification, welcome,
-};
+#[cfg(feature = "pro")]
+use crate::http::handlers::{admin, ai, invitations, organizations};
+use crate::http::handlers::{auth, dashboard, health, passwords, profile, projects, showcase, verification, welcome};
 
 pub fn routes(route: &mut Router) {
     route.get("/", welcome::show);
@@ -30,19 +29,23 @@ pub fn routes(route: &mut Router) {
     });
     route.get("/dashboard", dashboard::show);
     route.get("/profile", profile::show);
-    route.get("/ai", ai::playground);
-    route.post("/ai", ai::playground_chat);
     route.post("/profile", profile::update);
     route.post("/profile/password", profile::update_password);
-    route.get("/organizations", organizations::index);
-    route.post("/organizations", organizations::store);
-    route.post("/organizations/{organization}/switch", organizations::switch);
     route.get("/projects", projects::index);
     route.post("/projects", projects::store);
     route.delete("/projects/{project}", projects::destroy);
-    route.post("/invitations/{token}/accept", invitations::accept);
-    route.get("/admin", admin::overview);
-    route.get("/admin/audit", admin::audit);
+
+    #[cfg(feature = "pro")]
+    {
+        route.get("/ai", ai::playground);
+        route.post("/ai", ai::playground_chat);
+        route.get("/organizations", organizations::index);
+        route.post("/organizations", organizations::store);
+        route.post("/organizations/{organization}/switch", organizations::switch);
+        route.post("/invitations/{token}/accept", invitations::accept);
+        route.get("/admin", admin::overview);
+        route.get("/admin/audit", admin::audit);
+    }
 
     route.fallback(async || laravel::abort(404));
 }

@@ -1,3 +1,4 @@
+#![cfg(feature = "pro")]
 use laravel::model::create;
 use laravel::testing::prelude::*;
 use laravel::time::ToSpan;

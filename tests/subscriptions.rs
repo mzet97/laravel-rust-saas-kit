@@ -1,3 +1,4 @@
+#![cfg(feature = "pro")]
 use laravel::testing::prelude::*;
 
 use app::models::User;

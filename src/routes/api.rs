@@ -3,10 +3,11 @@ use laravel::prelude::*;
 use serde_json::json;
 
 use crate::http::guards::ApiTokens;
+#[cfg(feature = "pro")]
 use crate::http::handlers::{
-    ai, api_keys, billing, files, invitations, members, notifications, organizations, projects, search, showcase,
-    webhooks,
+    ai, api_keys, billing, files, invitations, members, notifications, organizations, search, webhooks,
 };
+use crate::http::handlers::{projects, showcase};
 
 pub fn routes(route: &mut Router) {
     route.get("/version", async || Json(json!({ "laravel": laravel::VERSION })));
@@ -15,48 +16,52 @@ pub fn routes(route: &mut Router) {
     route.middleware(Authenticate::via::<ApiTokens>()).group(|route| {
         route.get("/v1/projects", projects::api_index);
         route.post("/v1/projects", projects::api_store);
-        route.post("/v1/organizations/{organization}/invitations", invitations::store);
-        route.get("/v1/files", files::api_index);
-        route.post("/v1/files", files::api_store);
-        route.get("/v1/files/{stored_file}/download", files::api_download);
-        route.delete("/v1/files/{stored_file}", files::api_destroy);
-        route.post(
-            "/v1/organizations/{organization}/deletion",
-            organizations::request_deletion,
-        );
-        route.post("/v1/organizations/{organization}/export", organizations::export_data);
-        route.get("/v1/api-keys", api_keys::index);
-        route.post("/v1/api-keys", api_keys::store);
-        route.delete("/v1/api-keys/{api_key}", api_keys::destroy);
-        route.get("/v1/webhooks", webhooks::index);
-        route.post("/v1/webhooks", webhooks::store);
-        route.delete("/v1/webhooks/{webhook_endpoint}", webhooks::destroy);
-        route.get("/v1/webhooks/{webhook_endpoint}/deliveries", webhooks::deliveries);
-        route.get("/v1/search", search::api_search);
-        route.post("/v1/ai/chat", ai::api_chat);
-        route.get("/v1/notifications", notifications::index);
-        route.post("/v1/notifications/{app_notification}/read", notifications::mark_read);
-        route.get("/v1/billing/subscription", billing::show_subscription);
-        route.get("/v1/admin/users/{user}/flags", crate::http::handlers::admin::user_flags);
-        route.get("/v1/admin/failed-jobs", crate::http::handlers::admin::failed_jobs);
-        route.put(
-            "/v1/admin/users/{user}/flags",
-            crate::http::handlers::admin::update_user_flag,
-        );
-        route.post("/v1/billing/subscribe", billing::subscribe);
-        route.post("/v1/billing/cancel", billing::cancel);
-        route.post("/v1/billing/asaas/pix", billing::asaas_pix);
-        route.patch(
-            "/v1/organizations/{organization}/members/{organization_membership}/role",
-            members::change_role,
-        );
-        route.delete(
-            "/v1/organizations/{organization}/members/{organization_membership}",
-            members::remove,
-        );
-        route.post(
-            "/v1/organizations/{organization}/transfer-ownership",
-            members::transfer_ownership,
-        );
+
+        #[cfg(feature = "pro")]
+        {
+            route.post("/v1/organizations/{organization}/invitations", invitations::store);
+            route.get("/v1/files", files::api_index);
+            route.post("/v1/files", files::api_store);
+            route.get("/v1/files/{stored_file}/download", files::api_download);
+            route.delete("/v1/files/{stored_file}", files::api_destroy);
+            route.post(
+                "/v1/organizations/{organization}/deletion",
+                organizations::request_deletion,
+            );
+            route.post("/v1/organizations/{organization}/export", organizations::export_data);
+            route.get("/v1/api-keys", api_keys::index);
+            route.post("/v1/api-keys", api_keys::store);
+            route.delete("/v1/api-keys/{api_key}", api_keys::destroy);
+            route.get("/v1/webhooks", webhooks::index);
+            route.post("/v1/webhooks", webhooks::store);
+            route.delete("/v1/webhooks/{webhook_endpoint}", webhooks::destroy);
+            route.get("/v1/webhooks/{webhook_endpoint}/deliveries", webhooks::deliveries);
+            route.get("/v1/search", search::api_search);
+            route.post("/v1/ai/chat", ai::api_chat);
+            route.get("/v1/notifications", notifications::index);
+            route.post("/v1/notifications/{app_notification}/read", notifications::mark_read);
+            route.get("/v1/billing/subscription", billing::show_subscription);
+            route.get("/v1/admin/users/{user}/flags", crate::http::handlers::admin::user_flags);
+            route.get("/v1/admin/failed-jobs", crate::http::handlers::admin::failed_jobs);
+            route.put(
+                "/v1/admin/users/{user}/flags",
+                crate::http::handlers::admin::update_user_flag,
+            );
+            route.post("/v1/billing/subscribe", billing::subscribe);
+            route.post("/v1/billing/cancel", billing::cancel);
+            route.post("/v1/billing/asaas/pix", billing::asaas_pix);
+            route.patch(
+                "/v1/organizations/{organization}/members/{organization_membership}/role",
+                members::change_role,
+            );
+            route.delete(
+                "/v1/organizations/{organization}/members/{organization_membership}",
+                members::remove,
+            );
+            route.post(
+                "/v1/organizations/{organization}/transfer-ownership",
+                members::transfer_ownership,
+            );
+        }
     });
 }

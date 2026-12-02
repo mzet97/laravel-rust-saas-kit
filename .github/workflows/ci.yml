@@ -55,6 +55,9 @@ jobs:
             - name: Test
               run: cargo test
 
+            - name: Test Community edition (no Pro features)
+              run: cargo test --no-default-features
+
     frontend:
         name: Frontend
         runs-on: ubuntu-latest

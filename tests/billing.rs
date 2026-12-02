@@ -1,3 +1,4 @@
+#![cfg(feature = "pro")]
 use app::support::billing::{
     FakePaymentProvider, Money, PaymentProvider, SubscriptionStatus, catalog, switch_enabled, within_limit,
 };

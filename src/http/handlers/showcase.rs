@@ -3,6 +3,7 @@ use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
 use serde_json::json;
 
+#[cfg(feature = "pro")]
 use crate::features;
 use crate::models::User;
 use crate::support::catalog;
@@ -13,12 +14,18 @@ pub async fn features_page(auth: Auth<User>) -> laravel::Result<Page> {
     let capabilities = catalog::catalog();
 
     // Live framework demo: resolve native feature flags for the visitor.
+    #[cfg(feature = "pro")]
     let flag_states = match auth.user().await? {
         Some(user) => Some(json!({
             "early_access": user.features().active(features::early_access).await?,
             "beta_workflows": user.features().active(features::beta_workflows).await?,
         })),
         None => None,
+    };
+    #[cfg(not(feature = "pro"))]
+    let flag_states: Option<serde_json::Value> = {
+        let _ = auth.user().await?;
+        None
     };
 
     Ok(inertia::render("Features", props! { capabilities, flag_states }))

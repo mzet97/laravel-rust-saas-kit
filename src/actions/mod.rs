@@ -1,6 +1,12 @@
+#[cfg(feature = "pro")]
 pub mod audit;
+#[cfg(feature = "pro")]
 pub mod billing;
+#[cfg(feature = "pro")]
 pub mod metering;
+#[cfg(feature = "pro")]
 pub mod notify;
+#[cfg(feature = "pro")]
 pub mod tenancy;
+#[cfg(feature = "pro")]
 pub mod webhooks;

@@ -1,3 +1,4 @@
+#![cfg(feature = "pro")]
 use laravel::mail;
 use laravel::testing::prelude::*;
 

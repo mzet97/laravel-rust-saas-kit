@@ -9,6 +9,12 @@ publish = false
 [lib]
 name = "app"
 
+[features]
+default = ["pro"]
+# Pro edition modules (tenancy, billing, workflows, admin, AI...).
+# Build the Community edition with: cargo build --no-default-features
+pro = []
+
 [dependencies]
 laravel-rust = { version = "0.1", features = ["database-postgres", "redis", "sqs", "opentelemetry"] }
 mimalloc = "0.1"

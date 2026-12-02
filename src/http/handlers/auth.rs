@@ -6,6 +6,7 @@ use laravel::prelude::*;
 
 use crate::http::handlers::dashboard;
 use crate::models::User;
+#[cfg(feature = "pro")]
 use crate::workflows::onboard_user::OnboardUser;
 
 #[laravel::input]
@@ -65,8 +66,9 @@ pub async fn register(
 
     verification.send_link(&user).await?;
 
-    // Durable onboarding (SPEC-013): unique per user so duplicate
+    // Durable onboarding (SPEC-013, Pro): unique per user so duplicate
     // submissions never start a second run.
+    #[cfg(feature = "pro")]
     OnboardUser { user_id: user.id }
         .start()
         .unique(format!("onboard.{}", user.id))

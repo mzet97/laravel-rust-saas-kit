@@ -42,3 +42,5 @@
 - Workflows 2/4/5 live (trial conversion, data export to private file, org deletion with 7-day grace) and metering quota consumption is atomic under concurrency (57 tests).
 
 - Backup/restore drill executed: pg_dump (60K) restored into a scratch database (27 public tables) and dropped. k6 local debug benchmark: 900 reqs, 0 failures, p95 8.38ms (benchmarks/results/2026-12-02-local-debug.md; release re-run required before claims).
+
+- Community standalone achieved via Cargo feature separation: Pro build 78 tests, Community (--no-default-features) build 15 tests, both clippy-clean; CI now tests both editions.

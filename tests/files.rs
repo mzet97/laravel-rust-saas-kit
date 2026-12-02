@@ -1,3 +1,4 @@
+#![cfg(feature = "pro")]
 use laravel::storage;
 use laravel::testing::prelude::*;
 

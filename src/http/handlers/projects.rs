@@ -3,9 +3,12 @@ use laravel::inertia::{self, Page, props};
 use laravel::model::create;
 use laravel::prelude::*;
 
+#[cfg(feature = "pro")]
 use crate::actions::audit;
 use crate::models::{Project, User};
+#[cfg(feature = "pro")]
 use crate::support::billing::within_limit;
+#[cfg(feature = "pro")]
 use crate::support::tenancy::TenantContext;
 
 #[laravel::input(fills = Project)]
@@ -16,17 +19,18 @@ pub struct NewProject {
     pub description: Option<String>,
 }
 
+#[cfg(feature = "pro")]
 async fn tenant(user: &User) -> laravel::Result<TenantContext> {
     TenantContext::initial_for_user(user).await
 }
 
+#[cfg(feature = "pro")]
 async fn active_tenant(user: &User, session: &Session) -> laravel::Result<TenantContext> {
     let active: Option<i64> = session.get(crate::http::handlers::organizations::ACTIVE_ORGANIZATION_KEY);
     TenantContext::active_for_user(user, active).await
 }
 
-/// Plan limits apply until subscriptions are persisted (SPEC-008/009):
-/// organizations without a subscription resolve to the Free plan.
+#[cfg(feature = "pro")]
 async fn check_project_limit(organization_id: i64, used: i64) -> laravel::Result<()> {
     let plan = crate::actions::billing::plan_for_organization(organization_id).await?;
     if !within_limit(&plan, "projects.max", used) {
@@ -36,6 +40,7 @@ async fn check_project_limit(organization_id: i64, used: i64) -> laravel::Result
     Ok(())
 }
 
+#[cfg(feature = "pro")]
 pub async fn index(user: Authenticated<User>, session: Session) -> laravel::Result<Page> {
     let tenant = active_tenant(&user, &session).await?;
     let projects = Project::query()
@@ -50,6 +55,22 @@ pub async fn index(user: Authenticated<User>, session: Session) -> laravel::Resu
     ))
 }
 
+#[cfg(not(feature = "pro"))]
+pub async fn index(user: Authenticated<User>) -> laravel::Result<Page> {
+    // Community edition: single-tenant, owner-scoped projects.
+    let projects = Project::query()
+        .filter(Project::user_id.eq(user.id))
+        .order_by(Project::id.desc())
+        .get()
+        .await?;
+
+    Ok(inertia::render(
+        "Projects/Index",
+        props! { projects, organization => serde_json::json!({ "name": "Personal", "slug": "personal" }) },
+    ))
+}
+
+#[cfg(feature = "pro")]
 pub async fn store(user: Authenticated<User>, Valid(input): Valid<NewProject>) -> laravel::Result<Redirect> {
     let tenant = tenant(&user).await?;
     if !tenant.can("projects.write") {
@@ -82,6 +103,19 @@ pub async fn store(user: Authenticated<User>, Valid(input): Valid<NewProject>) -
     Ok(Redirect::route(index, ()))
 }
 
+#[cfg(not(feature = "pro"))]
+pub async fn store(user: Authenticated<User>, Valid(input): Valid<NewProject>) -> laravel::Result<Redirect> {
+    create!(Project {
+        user: &*user,
+        status: "active",
+        ..input
+    })
+    .await?;
+
+    Ok(Redirect::route(index, ()))
+}
+
+#[cfg(feature = "pro")]
 pub async fn destroy(user: Authenticated<User>, session: Session, project: Project) -> laravel::Result<Redirect> {
     let tenant = active_tenant(&user, &session).await?;
     let in_tenant = project.organization_id == Some(tenant.organization.id);
@@ -108,6 +142,19 @@ pub async fn destroy(user: Authenticated<User>, session: Session, project: Proje
     Ok(Redirect::route(index, ()))
 }
 
+#[cfg(not(feature = "pro"))]
+pub async fn destroy(user: Authenticated<User>, project: Project) -> laravel::Result<Redirect> {
+    if project.user_id != user.id {
+        laravel::abort!(404);
+    }
+
+    let project = project;
+    project.delete().await?;
+
+    Ok(Redirect::route(index, ()))
+}
+
+#[cfg(feature = "pro")]
 pub async fn api_index(user: Authenticated<User>) -> laravel::Result<Json<Vec<Project>>> {
     let tenant = tenant(&user).await?;
     let projects = Project::query()
@@ -119,6 +166,18 @@ pub async fn api_index(user: Authenticated<User>) -> laravel::Result<Json<Vec<Pr
     Ok(Json(projects))
 }
 
+#[cfg(not(feature = "pro"))]
+pub async fn api_index(user: Authenticated<User>) -> laravel::Result<Json<Vec<Project>>> {
+    let projects = Project::query()
+        .filter(Project::user_id.eq(user.id))
+        .order_by(Project::id.desc())
+        .get()
+        .await?;
+
+    Ok(Json(projects))
+}
+
+#[cfg(feature = "pro")]
 pub async fn api_store(
     user: Authenticated<User>,
     form: laravel::validation::ValidRequest<NewProject>,
@@ -133,6 +192,7 @@ pub async fn api_store(
         .map(str::to_string)
         .unwrap_or_else(|| laravel::str::random(32));
     crate::actions::metering::consume(tenant.organization.id, "api.requests.monthly", 1, &idempotency_key).await?;
+
     if !tenant.can("projects.write") {
         laravel::abort!(403, "Your role cannot create projects.");
     }
@@ -165,6 +225,18 @@ pub async fn api_store(
         "project.created",
         serde_json::json!({ "id": project.id, "name": project.name }),
     )
+    .await?;
+
+    Ok(Json(project))
+}
+
+#[cfg(not(feature = "pro"))]
+pub async fn api_store(user: Authenticated<User>, Valid(input): Valid<NewProject>) -> laravel::Result<Json<Project>> {
+    let project = create!(Project {
+        user: &*user,
+        status: "active",
+        ..input
+    })
     .await?;
 
     Ok(Json(project))

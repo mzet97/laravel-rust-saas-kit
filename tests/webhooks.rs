@@ -1,3 +1,4 @@
+#![cfg(feature = "pro")]
 use laravel::http::client;
 use laravel::testing::prelude::*;
 

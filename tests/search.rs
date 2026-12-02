@@ -1,3 +1,4 @@
+#![cfg(feature = "pro")]
 use base64::Engine;
 use laravel::storage;
 use laravel::testing::prelude::*;
