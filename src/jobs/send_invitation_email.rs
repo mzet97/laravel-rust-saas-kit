@@ -13,6 +13,7 @@ pub struct SendInvitationEmail {
     pub organization_name: String,
     pub role: String,
     pub accept_url: String,
+    pub locale: String,
 }
 
 #[job(tries = 3, backoff = [10.seconds(), 1.minutes()], timeout = 30.seconds())]
@@ -23,6 +24,7 @@ impl SendInvitationEmail {
                 organization_name: self.organization_name,
                 accept_url: self.accept_url,
                 role: self.role,
+                locale: self.locale,
             })
             .await?;
 

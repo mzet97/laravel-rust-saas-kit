@@ -6,6 +6,8 @@ pub mod asaas;
 pub mod billing;
 pub mod catalog;
 #[cfg(feature = "pro")]
+pub mod i18n;
+#[cfg(feature = "pro")]
 pub mod stripe;
 #[cfg(feature = "pro")]
 pub mod stripe_webhook;

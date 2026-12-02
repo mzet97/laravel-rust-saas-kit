@@ -1,7 +1,7 @@
 import { Form, Link, router } from '@inertiajs/react';
 import { useEcho } from '@laravel/echo-react';
 
-import { t, type Locale } from '../i18n';
+import { plural, t, type Locale } from '../i18n';
 
 interface Project {
     id: number;
@@ -49,7 +49,13 @@ export default function Dashboard({ name, projects, organization_id, locale = 'e
 
             <section className="mt-8">
                 <div className="flex items-center justify-between">
-                    <h2 className="font-medium">{t(locale, 'yourProjects')}</h2>
+                    <h2 className="font-medium">
+                        {t(locale, 'yourProjects')} ·{' '}
+                        {plural(locale, projects.length, {
+                            one: t(locale, 'projectsCountOne'),
+                            other: t(locale, 'projectsCountOther'),
+                        })}
+                    </h2>
                     <Link href="/projects" className="text-sm text-zinc-500 hover:underline">
                         {t(locale, 'manageProjects')} →
                     </Link>

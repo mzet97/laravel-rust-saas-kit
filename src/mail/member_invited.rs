@@ -6,16 +6,21 @@ pub struct MemberInvited {
     pub organization_name: String,
     pub accept_url: String,
     pub role: String,
+    pub locale: String,
 }
 
 impl Mailable for MemberInvited {
     fn build(&self) -> laravel::Result<Message> {
         Ok(Message::new()
-            .subject(format!("You've been invited to {}", self.organization_name))
-            .text(format!(
-                "You've been invited to join {} as {}.\n\nAccept your invitation within 7 days:\n{}\n\nIf you weren't expecting this, you can ignore this email.",
-                self.organization_name, self.role,
-                self.accept_url
+            .subject(crate::support::i18n::invitation_subject(
+                &self.locale,
+                &self.organization_name,
+            ))
+            .text(crate::support::i18n::invitation_body(
+                &self.locale,
+                &self.organization_name,
+                &self.role,
+                &self.accept_url,
             )))
     }
 }

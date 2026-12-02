@@ -71,6 +71,7 @@ pub async fn store(
         organization_name: organization.name.clone(),
         role: invitation.role.clone(),
         accept_url: format!("{app_url}/invitations/{token}/accept"),
+        locale: crate::http::handlers::profile::locale_for(&user).await,
     }
     .dispatch()
     .await?;

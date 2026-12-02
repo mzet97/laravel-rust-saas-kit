@@ -17,6 +17,7 @@ async fn invitation_email_job_sends_the_accept_link(app: Application) -> laravel
         organization_name: "Acme".to_string(),
         role: "member".to_string(),
         accept_url: "http://127.0.0.1:8000/invitations/token123/accept".to_string(),
+        locale: "en-US".to_string(),
     }
     .handle()
     .await?;
@@ -124,6 +125,32 @@ async fn dedupe_keys_record_a_notification_once(app: Application) -> laravel::Re
         !app::actions::notify::notify_categorized(user.id, None, "operational", "Once again", "body", Some("evt-42"),)
             .await?
     );
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn invitation_email_uses_the_inviters_locale(app: Application) -> laravel::Result<()> {
+    let _ = &app;
+    let mail = mail::fake();
+
+    SendInvitationEmail {
+        email: "convidado@example.com".to_string(),
+        organization_name: "Acme".to_string(),
+        role: "member".to_string(),
+        accept_url: "http://127.0.0.1:8000/invitations/tok/accept".to_string(),
+        locale: "pt-BR".to_string(),
+    }
+    .handle()
+    .await?;
+
+    mail.assert_sent_where::<MemberInvited>(|sent| {
+        sent.mailable().locale == "pt-BR"
+            && sent
+                .text()
+                .unwrap_or_default()
+                .contains("Aceite o convite em até 7 dias")
+    });
 
     Ok(())
 }

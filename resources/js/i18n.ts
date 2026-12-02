@@ -23,6 +23,8 @@ const dict = {
         createOne: 'Create one',
         organizations: 'Organizations',
         projects: 'Projects',
+        projectsCountOne: '{count} project',
+        projectsCountOther: '{count} projects',
         create: 'Create',
         newProjectName: 'New project name',
         exampleModule: 'Example module — removable without affecting the SaaS foundation.',
@@ -62,6 +64,8 @@ const dict = {
         createOne: 'Criar um',
         organizations: 'Organizações',
         projects: 'Projetos',
+        projectsCountOne: '{count} projeto',
+        projectsCountOther: '{count} projetos',
         create: 'Criar',
         newProjectName: 'Nome do novo projeto',
         exampleModule: 'Módulo de exemplo — removível sem afetar a fundação SaaS.',
@@ -102,6 +106,8 @@ const dict = {
         createOne: 'Crear uno',
         organizations: 'Organizaciones',
         projects: 'Proyectos',
+        projectsCountOne: '{count} proyecto',
+        projectsCountOther: '{count} proyectos',
         create: 'Crear',
         newProjectName: 'Nombre del nuevo proyecto',
         exampleModule: 'Módulo de ejemplo — extraíble sin afectar la base SaaS.',
@@ -154,4 +160,10 @@ export function formatMoney(locale: Locale, minorUnits: number, currency: string
 
 export function formatDate(locale: Locale, iso: string, timeZone = 'UTC'): string {
     return new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone }).format(new Date(iso));
+}
+
+export function plural(locale: Locale, count: number, forms: { one: string; other: string }): string {
+    const rule = new Intl.PluralRules(locale).select(count);
+    const template = rule === 'one' ? forms.one : forms.other;
+    return template.replace('{count}', String(count));
 }
