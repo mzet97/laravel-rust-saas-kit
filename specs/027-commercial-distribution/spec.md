@@ -1,6 +1,6 @@
 # SPEC-027: Commercial Distribution
 
-- **ID / Status:** SPEC-027 / SPECIFIED
+- **ID / Status:** SPEC-027 / IN_PROGRESS (model changed by ADR-013)
 - **Milestone / Edition:** M6 / Community + Pro
 
 ## Context / Problem / Objectives
@@ -23,3 +23,11 @@ Building a marketplace or license server (explicitly rejected), real charges wit
 
 ## Dependencies
 SPEC-001 upgrade path, SPEC-025 gates, SPEC-029 release readiness. External publication remains owner-gated.
+
+## Model Change (ADR-013, 2026-12-02)
+The Community/Pro edition split is superseded: one public codebase under
+the open-source-with-donation-clause LICENSE. The Cargo `pro` feature
+remains only as a composition switch for minimal builds. Distribution
+requirements FR-001/FR-002 (no secrets, standalone Community tests) still
+apply to the generated artifacts; the license-file requirement is now
+the unified LICENSE + COMMERCIAL-LICENSE-FAQ.md in both artifacts.

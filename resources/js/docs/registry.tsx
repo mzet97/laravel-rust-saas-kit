@@ -514,19 +514,21 @@ npm run types:check && npm run check && npm run build`}</pre>
             <>
                 <h3 id="editions">Editions</h3>
                 <p>
-                    Community is free under MIT for original code and useful on its own: auth, typed models, Inertia
-                    frontend, queue jobs, the saas-kit CLI and Docker. Pro adds organizations and multi-tenancy, RBAC,
-                    billing, entitlements and metering, durable workflows, admin and audit — a planned commercial
-                    edition under a proprietary draft license (subject to legal review), never with invasive DRM or a
-                    mandatory license server. Prices on the landing page are experimental hypotheses; nothing is sold or
-                    charged yet. Compare every capability on the <Link href="/features">Features page</Link>.
+                    The whole kit is open source under one license with a revenue donation clause: free to use, modify
+                    and build commercial products with; in any month where revenue from apps built with the kit exceeds
+                    US$10,000, you donate 10% of that month's gross revenue to the project. The Community build (minimal
+                    composition) and the full build share the same license — no paid edition, no DRM, no license server.
+                    Strictly this is a fair-code/source-available model, not OSI-approved open source, and the license
+                    is a draft pending legal review. Compare every capability on the{' '}
+                    <Link href="/features">Features page</Link>.
                 </p>
                 <h3 id="roadmap">Roadmap</h3>
                 <p>
-                    Next: Stripe sandbox checkout and webhooks, workflows for trial, failed-payment recovery, data
-                    export and organization deletion, notifications, tenant storage, search and realtime, then Asaas,
-                    the AI Gateway, observability and full i18n (en-US, pt-BR, es-ES). Known limitations are published
-                    in <code>docs/known-limitations.md</code> and the public roadmap in <code>ROADMAP.md</code>.
+                    All 31 catalogued capabilities are implemented and test-proven, including live Stripe sandbox
+                    checkout and webhooks. Next: public Early Access publication (owner-gated), Asaas incoming webhooks
+                    with production keys, and revenue analytics once real payment data exists. Known limitations are
+                    published in <code>docs/known-limitations.md</code> and the public roadmap in{' '}
+                    <code>ROADMAP.md</code>.
                 </p>
             </>
         ),

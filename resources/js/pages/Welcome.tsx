@@ -21,7 +21,7 @@ const plans = [
     },
     {
         name: 'Developer',
-        price: 'US$ 99*',
+        price: 'Free',
         note: 'Pro — planned',
         features: [
             'Everything in Community',
@@ -32,13 +32,13 @@ const plans = [
     },
     {
         name: 'Team',
-        price: 'US$ 199*',
+        price: 'Free',
         note: 'Pro — planned',
         features: ['Everything in Developer', 'Team licensing', 'Priority updates'],
     },
     {
         name: 'Agency',
-        price: 'US$ 399*',
+        price: 'Free*',
         note: 'Pro — planned',
         features: ['Everything in Team', 'Multi-project licensing', 'Agency support'],
     },

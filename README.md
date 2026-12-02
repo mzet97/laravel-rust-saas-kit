@@ -6,12 +6,12 @@ A commercial SaaS starter kit built natively on [Laravel for Rust](https://larav
 
 ## Editions
 
-| | Community (Free) | Pro (planned, not yet sold) |
+| | Community build | Full build |
 |---|---|---|
-| License | MIT for original code (`LICENSE-COMMUNITY`) | Proprietary draft, subject to legal review (`LICENSE-PRO-DRAFT`) |
+| License | Open source with revenue donation clause (`LICENSE`) | Same license — no paid edition |
 | Includes | Auth foundation, dashboard shell, React/Inertia/Tailwind, Projects example, Docker local stack, `saas-kit` CLI | Multi-tenancy, organizations, RBAC, Stripe billing, entitlements, durable workflows, admin, audit, API keys, webhooks |
 
-Only verified features are listed as available. Pricing hypotheses (Developer US$ 99, Team US$ 199, Agency US$ 399, Enterprise negotiated) are experimental and configurable; no charges are made by this repository.
+The project is open source with one rule: in months where revenue from apps built with the kit exceeds US$10,000, you donate 10% of that month's gross revenue to the project (see `COMMERCIAL-LICENSE-FAQ.md`; draft license, legal review pending). No charges are made by this repository.
 
 ## Quick Start (Community)
 
@@ -57,4 +57,4 @@ Spec-Driven Development: `.specify/memory/constitution.md` governs; specs in `sp
 
 ## License
 
-Community: MIT for original code — see `LICENSE-COMMUNITY`. Pro: commercial draft — see `LICENSE-PRO-DRAFT` (draft, requires legal review). Third-party notices: `THIRD_PARTY_NOTICES.md`.
+One license for the whole codebase — see `LICENSE` and `COMMERCIAL-LICENSE-FAQ.md` (draft, requires legal review; strictly a fair-code/source-available model, not OSI-approved). Third-party notices: `THIRD_PARTY_NOTICES.md`.
