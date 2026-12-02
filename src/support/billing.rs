@@ -1,0 +1,168 @@
+//! Billing domain (SPEC-007/008/009 foundation).
+//!
+//! Money is integer minor units with an explicit currency — never floats.
+//! Provider-specific states must be mapped into `SubscriptionStatus`
+//! without losing the raw provider payload needed for reconciliation.
+
+use std::collections::BTreeMap;
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Money {
+    pub minor_units: i64,
+    pub currency: String,
+}
+
+impl Money {
+    pub fn new(minor_units: i64, currency: &str) -> Self {
+        Self {
+            minor_units,
+            currency: currency.to_uppercase(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SubscriptionStatus {
+    Trialing,
+    Active,
+    PastDue,
+    Paused,
+    Canceled,
+    Expired,
+}
+
+impl SubscriptionStatus {
+    /// Explicit state machine (SPEC-008). Anything not listed is rejected.
+    pub fn can_transition_to(self, next: Self) -> bool {
+        use SubscriptionStatus::*;
+        matches!(
+            (self, next),
+            (Trialing, Active)
+                | (Trialing, Canceled)
+                | (Trialing, Expired)
+                | (Active, PastDue)
+                | (Active, Paused)
+                | (Active, Canceled)
+                | (PastDue, Active)
+                | (PastDue, Canceled)
+                | (PastDue, Expired)
+                | (Paused, Active)
+                | (Paused, Canceled)
+                | (Canceled, Active) // reactivation within grace
+                | (Canceled, Expired)
+        )
+    }
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Trialing => "trialing",
+            Self::Active => "active",
+            Self::PastDue => "past_due",
+            Self::Paused => "paused",
+            Self::Canceled => "canceled",
+            Self::Expired => "expired",
+        }
+    }
+}
+
+#[derive(Debug, Clone)]
+pub struct Plan {
+    pub slug: &'static str,
+    pub name: &'static str,
+    pub monthly: Money,
+    pub yearly: Money,
+    /// Quantitative limits; `None` means unlimited. Keys: users.max,
+    /// storage.max_bytes, api.requests.monthly, projects.max, webhooks.max.
+    pub limits: BTreeMap<&'static str, Option<i64>>,
+    /// Boolean entitlements: advanced_analytics.enabled, custom_branding.enabled.
+    pub switches: BTreeMap<&'static str, bool>,
+}
+
+fn plan(
+    slug: &'static str,
+    name: &'static str,
+    monthly_usd: i64,
+    users: Option<i64>,
+    projects: Option<i64>,
+    analytics: bool,
+    branding: bool,
+) -> Plan {
+    let mut limits = BTreeMap::new();
+    limits.insert("users.max", users);
+    limits.insert("projects.max", projects);
+    let mut switches = BTreeMap::new();
+    switches.insert("advanced_analytics.enabled", analytics);
+    switches.insert("custom_branding.enabled", branding);
+    Plan {
+        slug,
+        name,
+        monthly: Money::new(monthly_usd, "USD"),
+        yearly: Money::new(monthly_usd * 10, "USD"), // 2 months free yearly
+        limits,
+        switches,
+    }
+}
+
+/// Demo catalog buyers can reconfigure (SPEC-008). Prices in USD cents.
+pub fn catalog() -> Vec<Plan> {
+    vec![
+        plan("free", "Free", 0, Some(1), Some(3), false, false),
+        plan("starter", "Starter", 1900, Some(5), Some(20), false, false),
+        plan("professional", "Professional", 4900, Some(25), None, true, false),
+        plan("business", "Business", 9900, None, None, true, true),
+        plan("enterprise", "Enterprise", 0, None, None, true, true),
+    ]
+}
+
+/// Entitlement check (SPEC-009): has the organization contracted this,
+/// and is there capacity left? Backend enforcement is mandatory.
+pub fn within_limit(plan: &Plan, key: &str, used: i64) -> bool {
+    match plan.limits.get(key) {
+        Some(Some(limit)) => used < *limit,
+        Some(None) => true,
+        None => false,
+    }
+}
+
+pub fn switch_enabled(plan: &Plan, key: &str) -> bool {
+    plan.switches.get(key).copied().unwrap_or(false)
+}
+
+/// Payment provider boundary (SPEC-007). Stripe lands first with hosted
+/// checkout (never raw card data); Asaas is optional (Brazil); the fake
+/// provider exists for tests/demos and must never run in production.
+pub trait PaymentProvider {
+    fn name(&self) -> &'static str;
+    fn is_test_only(&self) -> bool;
+}
+
+pub struct FakePaymentProvider;
+
+impl PaymentProvider for FakePaymentProvider {
+    fn name(&self) -> &'static str {
+        "fake"
+    }
+    fn is_test_only(&self) -> bool {
+        true
+    }
+}
+
+impl FakePaymentProvider {
+    pub fn ensure_allowed(app_env: &str) -> Result<(), String> {
+        if app_env == "production" {
+            return Err("FakePaymentProvider is forbidden in production (SPEC-007)".to_string());
+        }
+        Ok(())
+    }
+}
+
+pub struct StripeProvider;
+
+impl PaymentProvider for StripeProvider {
+    fn name(&self) -> &'static str {
+        "stripe"
+    }
+    fn is_test_only(&self) -> bool {
+        false
+    }
+}
