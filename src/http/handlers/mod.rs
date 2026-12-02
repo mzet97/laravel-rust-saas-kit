@@ -25,6 +25,7 @@ pub mod projects;
 #[cfg(feature = "pro")]
 pub mod search;
 pub mod showcase;
+#[cfg(feature = "pro")]
 pub mod stripe_webhooks;
 pub mod verification;
 #[cfg(feature = "pro")]
