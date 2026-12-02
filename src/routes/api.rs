@@ -42,6 +42,8 @@ pub fn routes(route: &mut Router) {
             route.get("/v1/search", search::api_search);
             route.post("/v1/ai/chat", ai::api_chat);
             route.get("/v1/notifications", notifications::index);
+            route.get("/v1/notifications/preferences", notifications::preferences);
+            route.put("/v1/notifications/preferences", notifications::update_preference);
             route.post("/v1/notifications/{app_notification}/read", notifications::mark_read);
             route.get("/v1/billing/subscription", billing::show_subscription);
             route.get("/v1/admin/users/{user}/flags", crate::http::handlers::admin::user_flags);

@@ -13,6 +13,9 @@ pub struct AppNotification {
     pub title: String,
     pub body: Option<String>,
     pub read_at: Option<Timestamp>,
+    #[default]
+    pub category: String,
+    pub dedupe_key: Option<String>,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 

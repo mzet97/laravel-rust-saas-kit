@@ -3,7 +3,7 @@ use laravel::model::update;
 use laravel::prelude::*;
 use serde_json::json;
 
-use crate::models::{AppNotification, User};
+use crate::models::{AppNotification, NotificationPreference, User};
 
 pub async fn index(user: Authenticated<User>) -> laravel::Result<Json<serde_json::Value>> {
     let notifications = AppNotification::query()
@@ -43,4 +43,63 @@ pub async fn mark_read(
     }
 
     Ok(Json(json!({ "read": notification_id })))
+}
+
+#[laravel::input]
+#[validate(authenticated)]
+pub struct UpdatePreference {
+    #[validate(required)]
+    pub category: String,
+    pub in_app: bool,
+    pub mail: bool,
+}
+
+pub async fn preferences(user: Authenticated<User>) -> laravel::Result<Json<serde_json::Value>> {
+    let prefs = NotificationPreference::query()
+        .filter(NotificationPreference::user_id.eq(user.id))
+        .order_by(NotificationPreference::category.asc())
+        .get()
+        .await?;
+
+    Ok(Json(json!({ "preferences": prefs })))
+}
+
+pub async fn update_preference(
+    user: Authenticated<User>,
+    Valid(input): Valid<UpdatePreference>,
+) -> laravel::Result<Json<serde_json::Value>> {
+    if !matches!(input.category.as_str(), "operational" | "transactional" | "promotional") {
+        laravel::abort!(422, "Unknown notification category.");
+    }
+
+    let existing = NotificationPreference::first_where(
+        NotificationPreference::user_id.eq(user.id) & NotificationPreference::category.eq(input.category.clone()),
+    )
+    .await?;
+
+    let preference = match existing {
+        Some(mut pref) => {
+            laravel::model::update!(pref {
+                in_app: input.in_app,
+                mail: input.mail,
+            })
+            .await?;
+            pref
+        }
+        None => {
+            laravel::model::create!(NotificationPreference {
+                user: &*user,
+                category: &input.category,
+                in_app: input.in_app,
+                mail: input.mail,
+            })
+            .await?
+        }
+    };
+
+    Ok(Json(json!({
+        "category": preference.category,
+        "in_app": preference.in_app,
+        "mail": preference.mail,
+    })))
 }

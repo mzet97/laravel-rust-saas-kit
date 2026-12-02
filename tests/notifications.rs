@@ -78,3 +78,52 @@ async fn notification_center_is_per_user_and_marks_read(app: Application) -> lar
 
     Ok(())
 }
+
+#[laravel::test]
+async fn preferences_mute_operational_but_never_transactional(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+
+    app.put("/api/v1/notifications/preferences")
+        .acting_as(&user)
+        .json(json!({ "category": "operational", "in_app": false, "mail": false }))
+        .await
+        .assert_ok()
+        .assert_json(json!({ "in_app": false }));
+
+    // Operational is muted by preference...
+    assert!(!app::actions::notify::notify_categorized(user.id, None, "operational", "Muted", "body", None,).await?);
+
+    // ...but transactional security notices always land.
+    assert!(
+        app::actions::notify::notify_categorized(
+            user.id,
+            None,
+            app::actions::notify::TRANSACTIONAL,
+            "Security notice",
+            "body",
+            None,
+        )
+        .await?
+    );
+
+    let listed = app.get("/api/v1/notifications").acting_as(&user).await;
+    assert_eq!(listed.json()["unread"], 1);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn dedupe_keys_record_a_notification_once(app: Application) -> laravel::Result<()> {
+    let _ = &app;
+    let user = User::factory().create().await?;
+
+    assert!(
+        app::actions::notify::notify_categorized(user.id, None, "operational", "Once", "body", Some("evt-42"),).await?
+    );
+    assert!(
+        !app::actions::notify::notify_categorized(user.id, None, "operational", "Once again", "body", Some("evt-42"),)
+            .await?
+    );
+
+    Ok(())
+}

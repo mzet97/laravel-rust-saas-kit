@@ -9,6 +9,7 @@ mod incoming_webhook_event;
 mod invitation;
 #[cfg(feature = "pro")]
 mod membership;
+mod notification_preference;
 #[cfg(feature = "pro")]
 pub mod organization;
 mod project;
@@ -33,6 +34,7 @@ pub use incoming_webhook_event::IncomingWebhookEvent;
 pub use invitation::OrganizationInvitation;
 #[cfg(feature = "pro")]
 pub use membership::{OrganizationMembership, OrganizationMembershipFactory};
+pub use notification_preference::NotificationPreference;
 #[cfg(feature = "pro")]
 pub use organization::roles;
 #[cfg(feature = "pro")]
