@@ -11,7 +11,7 @@ A commercial SaaS starter kit built natively on [Laravel for Rust](https://larav
 | License | Open source with revenue donation clause (`LICENSE`) | Same license — no paid edition |
 | Includes | Auth foundation, dashboard shell, React/Inertia/Tailwind, Projects example, Docker local stack, `saas-kit` CLI | Multi-tenancy, organizations, RBAC, Stripe billing, entitlements, durable workflows, admin, audit, API keys, webhooks |
 
-The project is open source with one rule: in months where revenue from apps built with the kit exceeds US$10,000, you donate 10% of that month's gross revenue to the project (see `COMMERCIAL-LICENSE-FAQ.md`; draft license, legal review pending). No charges are made by this repository.
+The project is open source with one rule: in months where revenue from apps built with the kit exceeds US$10,000, you donate 1% of that month's gross revenue to the project (see `COMMERCIAL-LICENSE-FAQ.md`; draft license, legal review pending). No charges are made by this repository.
 
 ## Quick Start (Community)
 

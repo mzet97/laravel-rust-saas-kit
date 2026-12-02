@@ -9,7 +9,7 @@ openly instead of mislabeling it. The full text is in `LICENSE`
 
 **What exactly triggers the donation?** In any calendar month where
 the gross revenue attributable to applications built with the kit
-exceeds **US$10,000**, you donate **10% of that month's gross revenue**
+exceeds **US$10,000**, you donate **1% of that month's gross revenue**
 to the project, within 30 days of month end, for every month above the
 threshold. Months at or below US$10,000 cost nothing.
 

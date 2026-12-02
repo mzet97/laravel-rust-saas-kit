@@ -516,7 +516,7 @@ npm run types:check && npm run check && npm run build`}</pre>
                 <p>
                     The whole kit is open source under one license with a revenue donation clause: free to use, modify
                     and build commercial products with; in any month where revenue from apps built with the kit exceeds
-                    US$10,000, you donate 10% of that month's gross revenue to the project. The Community build (minimal
+                    US$10,000, you donate 1% of that month's gross revenue to the project. The Community build (minimal
                     composition) and the full build share the same license — no paid edition, no DRM, no license server.
                     Strictly this is a fair-code/source-available model, not OSI-approved open source, and the license
                     is a draft pending legal review. Compare every capability on the{' '}

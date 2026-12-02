@@ -28,7 +28,7 @@ Critical operations MUST emit structured diagnostics sufficient to investigate f
 ## Principle VIII — Developer Experience
 The product MUST be simple to install, configure, understand, modify, and deploy. A developer MUST be able to run the Community edition locally without commercial services. The `saas-kit` CLI (`setup`, `doctor`, `make:module`) is part of this principle.
 
-## Principle IX — Commercial Readiness (amended by ADR-013, 2026-12-02: the edition model is now a single open-source license with a revenue donation clause — above US$10,000/month attributable revenue, 10% monthly donation; see LICENSE and COMMERCIAL-LICENSE-FAQ.md)
+## Principle IX — Commercial Readiness (amended by ADR-013, 2026-12-02: the edition model is now a single open-source license with a revenue donation clause — above US$10,000/month attributable revenue, 1% monthly donation; see LICENSE and COMMERCIAL-LICENSE-FAQ.md)
 The application MUST be distributable, documented, licensable, and prepared for commercial use. Community (MIT, original code) and Pro (proprietary draft, subject to legal review) editions MUST be separable by an auditable allowlist process. No invasive DRM and no mandatory remote license server.
 
 ## Principle X — No Overengineering

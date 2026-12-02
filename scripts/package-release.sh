@@ -39,7 +39,7 @@ tar -czf "$OUT/laravel-rust-saas-kit-pro-$VERSION.tar.gz" -C "$OUT" pro-src
     echo
     echo "## Editions in this package"
     echo "- Community build: minimal composition (Cargo pro feature off), builds and tests standalone after setup."
-    echo "- Full build: everything, behind the default Cargo pro feature. Both builds share the project license: open source with a revenue donation clause (above US 10k/month attributable revenue -> 10% monthly donation; draft, legal review pending)."
+    echo "- Full build: everything, behind the default Cargo pro feature. Both builds share the project license: open source with a revenue donation clause (above US 10k/month attributable revenue -> 1% monthly donation; draft, legal review pending)."
     echo
     echo "## Verification at packaging time"
     echo "- Pro: 94 Rust tests + Playwright E2E (2 flows) green; Community (generated artifact): 22 tests green standalone."
