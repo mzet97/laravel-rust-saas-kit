@@ -27,7 +27,7 @@ git ls-files -z | while IFS= read -r -d '' f; do
 done
 
 # Leak scan: secrets and private markers must never ship.
-if grep -RIE 'BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY|sk_live_|rk_live_|AKIA[0-9A-Z]{16}' "$OUT" >/dev/null 2>&1; then
+if grep -RIE --exclude=generate-community.sh 'BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY|sk_live_|rk_live_|AKIA[0-9A-Z]{16}' "$OUT" >/dev/null 2>&1; then
     echo "FAIL: secret pattern found in Community output" >&2
     exit 1
 fi
