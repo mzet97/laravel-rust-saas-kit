@@ -15,4 +15,4 @@
 | 011 | Tenant Context Propagation (never trust client tenant id) | Accepted (design), M2 implementation |
 | 012 | Transactional Outbox for critical events | Planned M3 |
 
-Each ADR expands into a full record when its milestone starts (progressive SDD). Alternatives and consequences are recorded there, not retroactively invented.
+Full records: [ADR-001](adr-001-modular-monolith.md) · [ADR-002](adr-002-laravel-rust-first.md) · [ADR-003](adr-003-shared-schema-tenancy.md) · [ADR-004](adr-004-postgresql.md) · [ADR-005](adr-005-redis.md) · [ADR-006](adr-006-react-inertia.md) · [ADR-007](adr-007-payment-provider-abstraction.md) · [ADR-008](adr-008-durable-workflows.md) · [ADR-009](adr-009-community-pro-distribution.md) · [ADR-010](adr-010-ai-provider-abstraction.md) · [ADR-011](adr-011-tenant-context-propagation.md) · [ADR-012](adr-012-transactional-outbox.md)
