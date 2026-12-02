@@ -15,6 +15,17 @@ const dict = {
         demo: 'Demo',
         earlyAccess: 'Join Early Access',
         viewDemo: 'View live demo',
+        dashboard: 'Dashboard',
+        welcomeBack: 'Welcome back',
+        yourProjects: 'Your projects',
+        manageProjects: 'Manage projects',
+        noProjects: 'No projects yet.',
+        createOne: 'Create one',
+        organizations: 'Organizations',
+        projects: 'Projects',
+        create: 'Create',
+        newProjectName: 'New project name',
+        exampleModule: 'Example module — removable without affecting the SaaS foundation.',
     },
     'pt-BR': {
         tagline: 'Construa seu próximo SaaS com Rust, sem reconstruir as fundações.',
@@ -24,6 +35,17 @@ const dict = {
         demo: 'Demo',
         earlyAccess: 'Entrar no Early Access',
         viewDemo: 'Ver a demo ao vivo',
+        dashboard: 'Painel',
+        welcomeBack: 'Bem-vindo de volta',
+        yourProjects: 'Seus projetos',
+        manageProjects: 'Gerenciar projetos',
+        noProjects: 'Nenhum projeto ainda.',
+        createOne: 'Criar um',
+        organizations: 'Organizações',
+        projects: 'Projetos',
+        create: 'Criar',
+        newProjectName: 'Nome do novo projeto',
+        exampleModule: 'Módulo de exemplo — removível sem afetar a fundação SaaS.',
     },
     'es-ES': {
         tagline: 'Construye tu próximo SaaS con Rust, sin reconstruir los cimientos.',
@@ -33,6 +55,17 @@ const dict = {
         demo: 'Demo',
         earlyAccess: 'Unirse al Early Access',
         viewDemo: 'Ver la demo en vivo',
+        dashboard: 'Panel',
+        welcomeBack: 'Bienvenido de nuevo',
+        yourProjects: 'Tus proyectos',
+        manageProjects: 'Gestionar proyectos',
+        noProjects: 'Aún no hay proyectos.',
+        createOne: 'Crear uno',
+        organizations: 'Organizaciones',
+        projects: 'Proyectos',
+        create: 'Crear',
+        newProjectName: 'Nombre del nuevo proyecto',
+        exampleModule: 'Módulo de ejemplo — extraíble sin afectar la base SaaS.',
     },
 } as const;
 
@@ -55,4 +88,12 @@ export function detectLocale(): Locale {
 export function saveLocale(locale: Locale) {
     window.localStorage.setItem('locale', locale);
     document.documentElement.lang = locale;
+}
+
+export function formatMoney(locale: Locale, minorUnits: number, currency: string): string {
+    return new Intl.NumberFormat(locale, { style: 'currency', currency }).format(minorUnits / 100);
+}
+
+export function formatDate(locale: Locale, iso: string, timeZone = 'UTC'): string {
+    return new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone }).format(new Date(iso));
 }

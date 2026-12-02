@@ -7,7 +7,7 @@ use crate::http::guards::ApiTokens;
 use crate::http::handlers::{
     ai, api_keys, billing, files, invitations, members, notifications, organizations, search, webhooks,
 };
-use crate::http::handlers::{health, projects, showcase, stripe_webhooks};
+use crate::http::handlers::{health, profile, projects, showcase, stripe_webhooks};
 
 pub fn routes(route: &mut Router) {
     route.get("/version", async || Json(json!({ "laravel": laravel::VERSION })));
@@ -18,6 +18,7 @@ pub fn routes(route: &mut Router) {
 
     route.middleware(Authenticate::via::<ApiTokens>()).group(|route| {
         route.get("/v1/projects", projects::api_index);
+        route.put("/v1/profile/locale", profile::update_locale);
         route.post("/v1/projects", projects::api_store);
 
         #[cfg(feature = "pro")]

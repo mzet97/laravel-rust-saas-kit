@@ -57,3 +57,26 @@ async fn password_change_requires_the_current_password(app: Application) -> lara
 async fn guests_cannot_open_the_profile(app: Application) {
     app.get("/profile").await.assert_redirect_to("/login");
 }
+
+#[laravel::test]
+async fn locale_preference_persists_and_validates(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+
+    app.put("/api/v1/profile/locale")
+        .acting_as(&user)
+        .json(json!({ "locale": "pt-BR", "timezone": "America/Sao_Paulo" }))
+        .await
+        .assert_ok()
+        .assert_json(json!({ "locale": "pt-BR" }));
+
+    app.put("/api/v1/profile/locale")
+        .acting_as(&user)
+        .json(json!({ "locale": "xx-YY" }))
+        .await
+        .assert_unprocessable();
+
+    let pref = app::models::UserPreference::first_where(app::models::UserPreference::user_id.eq(user.id)).await?;
+    assert_eq!(pref.unwrap().locale, "pt-BR");
+
+    Ok(())
+}

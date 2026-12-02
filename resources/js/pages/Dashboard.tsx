@@ -1,6 +1,8 @@
 import { Form, Link, router } from '@inertiajs/react';
 import { useEcho } from '@laravel/echo-react';
 
+import { t, type Locale } from '../i18n';
+
 interface Project {
     id: number;
     name: string;
@@ -11,9 +13,10 @@ interface Props {
     name: string;
     projects: Project[];
     organization_id?: number;
+    locale?: Locale;
 }
 
-export default function Dashboard({ name, projects, organization_id }: Props) {
+export default function Dashboard({ name, projects, organization_id, locale = 'en-US' }: Props) {
     // Live updates (SPEC-020): reload when the organization channel
     // reports a new project or member. Guests never reach this page.
     useEcho(organization_id ? `organizations.${organization_id}` : 'noop', 'ProjectCreated', () => {
@@ -23,8 +26,10 @@ export default function Dashboard({ name, projects, organization_id }: Props) {
         <div className="mx-auto min-h-screen max-w-3xl px-6 py-10">
             <header className="flex items-center justify-between">
                 <div>
-                    <h1 className="text-2xl font-semibold tracking-tight">Dashboard</h1>
-                    <p className="text-sm text-zinc-500">Welcome back, {name}.</p>
+                    <h1 className="text-2xl font-semibold tracking-tight">{t(locale, 'dashboard')}</h1>
+                    <p className="text-sm text-zinc-500">
+                        {t(locale, 'welcomeBack')}, {name}.
+                    </p>
                 </div>
                 <nav className="flex items-center gap-4 text-sm text-zinc-500">
                     <Link href="/organizations" className="hover:underline">
@@ -44,14 +49,14 @@ export default function Dashboard({ name, projects, organization_id }: Props) {
 
             <section className="mt-8">
                 <div className="flex items-center justify-between">
-                    <h2 className="font-medium">Your projects</h2>
+                    <h2 className="font-medium">{t(locale, 'yourProjects')}</h2>
                     <Link href="/projects" className="text-sm text-zinc-500 hover:underline">
-                        Manage projects →
+                        {t(locale, 'manageProjects')} →
                     </Link>
                 </div>
                 {projects.length === 0 ? (
                     <p className="mt-4 rounded-xl border border-dashed border-zinc-200 p-8 text-center text-sm text-zinc-400 dark:border-zinc-800">
-                        No projects yet.{' '}
+                        {t(locale, 'noProjects')}{' '}
                         <Link href="/projects" className="underline">
                             Create one
                         </Link>

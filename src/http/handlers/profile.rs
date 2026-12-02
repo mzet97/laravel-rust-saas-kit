@@ -4,7 +4,8 @@ use laravel::inertia::{self, Page, props};
 use laravel::model::update;
 use laravel::prelude::*;
 
-use crate::models::User;
+use crate::models::{User, UserPreference};
+use serde_json::json;
 
 #[laravel::input(fills = User)]
 #[validate(authenticated)]
@@ -40,4 +41,57 @@ pub async fn update_password(auth: Auth<User>, Valid(form): Valid<UpdatePassword
     auth.update_password(&form.password).await?;
 
     Ok(Redirect::back().with("status", "Password updated."))
+}
+
+#[laravel::input]
+#[validate(authenticated)]
+pub struct UpdateLocale {
+    #[validate(required)]
+    pub locale: String,
+    pub timezone: Option<String>,
+}
+
+pub async fn update_locale(
+    user: Authenticated<User>,
+    Valid(input): Valid<UpdateLocale>,
+) -> laravel::Result<Json<serde_json::Value>> {
+    if !UserPreference::is_supported_locale(&input.locale) {
+        laravel::abort!(422, "Unsupported locale.");
+    }
+
+    let timezone = input.timezone.clone().unwrap_or_else(|| "UTC".to_string());
+
+    let existing = UserPreference::first_where(UserPreference::user_id.eq(user.id)).await?;
+    let preference = match existing {
+        Some(mut preference) => {
+            update!(preference {
+                locale: &input.locale,
+                timezone: &timezone,
+            })
+            .await?;
+            preference
+        }
+        None => {
+            laravel::model::create!(UserPreference {
+                user: &*user,
+                locale: &input.locale,
+                timezone: &timezone,
+            })
+            .await?
+        }
+    };
+
+    Ok(Json(serde_json::json!({
+        "locale": preference.locale,
+        "timezone": preference.timezone,
+    })))
+}
+
+pub async fn locale_for(user: &User) -> String {
+    UserPreference::first_where(UserPreference::user_id.eq(user.id))
+        .await
+        .ok()
+        .flatten()
+        .map(|pref| pref.locale)
+        .unwrap_or_else(|| "en-US".to_string())
 }

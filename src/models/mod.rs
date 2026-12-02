@@ -21,6 +21,7 @@ mod subscription;
 #[cfg(feature = "pro")]
 mod usage;
 mod user;
+mod user_preference;
 #[cfg(feature = "pro")]
 mod webhook;
 
@@ -49,5 +50,6 @@ pub use subscription::Subscription;
 #[cfg(feature = "pro")]
 pub use usage::{UsageCounter, UsageRecord};
 pub use user::{User, UserFactory};
+pub use user_preference::UserPreference;
 #[cfg(feature = "pro")]
 pub use webhook::{WebhookDelivery, WebhookEndpoint};

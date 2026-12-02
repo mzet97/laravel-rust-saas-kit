@@ -23,7 +23,7 @@ pub async fn show(user: Authenticated<User>, session: Session) -> laravel::Resul
 
     Ok(inertia::render(
         "Dashboard",
-        props! { "name" => &user.name, projects, "organization_id" => tenant.organization.id },
+        props! { "name" => &user.name, projects, "organization_id" => tenant.organization.id, "locale" => crate::http::handlers::profile::locale_for(&user).await },
     ))
 }
 
@@ -36,5 +36,8 @@ pub async fn show(user: Authenticated<User>) -> laravel::Result<Page> {
         .get()
         .await?;
 
-    Ok(inertia::render("Dashboard", props! { "name" => &user.name, projects }))
+    Ok(inertia::render(
+        "Dashboard",
+        props! { "name" => &user.name, projects, "locale" => crate::http::handlers::profile::locale_for(&user).await },
+    ))
 }
