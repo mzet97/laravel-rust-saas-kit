@@ -19,9 +19,20 @@ export default function Dashboard({ name, projects }: Props) {
                     <h1 className="text-2xl font-semibold tracking-tight">Dashboard</h1>
                     <p className="text-sm text-zinc-500">Welcome back, {name}.</p>
                 </div>
-                <Form method="post" action="/logout">
-                    <button className="text-sm text-zinc-500 hover:underline">Log out</button>
-                </Form>
+                <nav className="flex items-center gap-4 text-sm text-zinc-500">
+                    <Link href="/organizations" className="hover:underline">
+                        Organizations
+                    </Link>
+                    <Link href="/ai" className="hover:underline">
+                        AI Playground
+                    </Link>
+                    <Link href="/profile" className="hover:underline">
+                        Profile
+                    </Link>
+                    <Form method="post" action="/logout">
+                        <button className="hover:underline">Log out</button>
+                    </Form>
+                </nav>
             </header>
 
             <section className="mt-8">

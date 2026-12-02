@@ -279,6 +279,67 @@ npm run build`}</pre>
         ),
     },
     {
+        slug: 'notifications',
+        group: 'Operations',
+        title: 'Notifications',
+        description: 'Queued e-mail delivery with retries and a per-user in-app notification center.',
+        toc: [
+            { id: 'email-jobs', label: 'E-mail jobs' },
+            { id: 'in-app', label: 'In-app center' },
+        ],
+        body: (
+            <>
+                <h3 id="email-jobs">E-mail jobs</h3>
+                <p>
+                    Invitations are delivered by the <code>SendInvitationEmail</code> queue job (3 tries, backoff,
+                    30-second timeout); permanently failed jobs land in <code>failed_jobs</code> for platform-admin
+                    inspection at <code>GET /api/v1/admin/failed-jobs</code> (payloads are never exposed there, they can
+                    carry secrets). The plain invitation token travels only in the transient queue payload and the
+                    one-time API response — at rest it is a SHA-256 hash.
+                </p>
+                <h3 id="in-app">In-app center</h3>
+                <p>
+                    <code>GET /api/v1/notifications</code> lists the caller's latest notifications with an unread count,
+                    and <code>POST /api/v1/notifications/{'{id}'}/read</code> marks one read. Everything is scoped per
+                    user: another user's notification answers 404. The first producer notifies the organization owner
+                    when an invitation is accepted. Channel preferences and dedupe controls are the next slice.
+                </p>
+            </>
+        ),
+    },
+    {
+        slug: 'files-and-storage',
+        group: 'Operations',
+        title: 'Files & Storage',
+        description: 'Private, tenant-namespaced files with signed downloads and per-plan byte limits.',
+        toc: [
+            { id: 'uploads', label: 'Uploads & limits' },
+            { id: 'downloads', label: 'Signed downloads' },
+        ],
+        body: (
+            <>
+                <h3 id="uploads">Uploads & limits</h3>
+                <p>
+                    <code>POST /api/v1/files</code> accepts base64 JSON uploads, rejects traversal names (<code>/</code>
+                    , <code>\\</code>, <code>..</code>) and enforces the plan's <code>storage.max_bytes</code> in the
+                    backend. Storage keys are generated on the server as{' '}
+                    <code>
+                        tenants/{'{org}'}/{'{random}'}/{'{name}'}
+                    </code>{' '}
+                    — the key is never an authorization mechanism; every read checks tenant and role first. A daily job
+                    prunes file records whose blobs are gone.
+                </p>
+                <h3 id="downloads">Signed downloads</h3>
+                <p>
+                    Files are private by default. <code>GET /api/v1/files/{'{id}'}/download</code> returns a signed URL
+                    valid for 5 minutes, only for members of the owning tenant; everyone else gets 404. Local
+                    development uses the framework's local disk; S3-compatible storage (MinIO in Compose) is
+                    configuration, not code.
+                </p>
+            </>
+        ),
+    },
+    {
         slug: 'admin-and-audit',
         group: 'Operations',
         title: 'Admin Console & Audit Trail',
@@ -359,9 +420,18 @@ POST   /api/v1/organizations/{org}/invitations
 PATCH  /api/v1/organizations/{org}/members/{membership}/role
 DELETE /api/v1/organizations/{org}/members/{membership}
 POST   /api/v1/organizations/{org}/transfer-ownership
+POST   /api/v1/organizations/{org}/deletion     (owner, 7-day grace workflow)
+POST   /api/v1/organizations/{org}/export       (data-export workflow)
+GET    /api/v1/files          POST /api/v1/files
+GET    /api/v1/files/{id}/download              (signed, 5 minutes)
+GET    /api/v1/search?q=...                     (tenant-filtered)
+GET    /api/v1/notifications  POST /api/v1/notifications/{id}/read
+GET    /api/v1/api-keys       POST /api/v1/api-keys   DELETE /api/v1/api-keys/{id}
+GET    /api/v1/webhooks       POST /api/v1/webhooks   (signed deliveries)
+POST   /api/v1/ai/chat                          (metered, optional gateway)
 GET    /api/v1/billing/subscription
-POST   /api/v1/billing/subscribe
-POST   /api/v1/billing/cancel`}</pre>
+POST   /api/v1/billing/subscribe  POST /api/v1/billing/cancel
+POST   /api/v1/billing/asaas/pix                (optional, Brazil)`}</pre>
                 <h3 id="errors">Errors</h3>
                 <p>
                     <code>401</code> guests, <code>403</code> forbidden roles, <code>404</code> hidden tenants and
@@ -404,7 +474,7 @@ cargo run --bin saas-kit -- make:module <Name>`}</pre>
         slug: 'testing',
         group: 'Reference',
         title: 'Testing',
-        description: 'Full-stack HTTP tests with factories, fakes and time travel — 41 tests and counting.',
+        description: 'Full-stack HTTP tests with factories, fakes and time travel — 82 tests plus Playwright E2E.',
         toc: [
             { id: 'run', label: 'Running the suite' },
             { id: 'coverage', label: 'What is covered' },

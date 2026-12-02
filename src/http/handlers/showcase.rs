@@ -44,6 +44,8 @@ pub fn docs_topics() -> Vec<serde_json::Value> {
         ("billing-and-plans", "Commerce", "Billing, Plans & Subscriptions"),
         ("entitlements-and-metering", "Commerce", "Entitlements & Usage Metering"),
         ("workflows-and-queues", "Operations", "Workflows, Queues & Scheduler"),
+        ("notifications", "Operations", "Notifications"),
+        ("files-and-storage", "Operations", "Files & Storage"),
         ("admin-and-audit", "Operations", "Admin Console & Audit Trail"),
         ("deployment-and-security", "Operations", "Deployment & Security"),
         ("public-api", "Reference", "Public API"),
