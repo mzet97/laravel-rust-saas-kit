@@ -1,5 +1,6 @@
 use laravel::auth::Authenticated;
 use laravel::inertia::{self, Page, props};
+use laravel::prelude::*;
 
 use crate::models::{AuditLog, Organization, Subscription, User};
 
@@ -42,4 +43,73 @@ pub async fn audit(user: Authenticated<User>) -> laravel::Result<Page> {
     let logs = AuditLog::query().order_by(AuditLog::id.desc()).limit(100).get().await?;
 
     Ok(inertia::render("Admin/Audit", props! { logs }))
+}
+
+#[laravel::input]
+#[validate(authenticated)]
+pub struct UpdateFlag {
+    #[validate(required)]
+    pub name: String,
+    pub value: Option<serde_json::Value>,
+}
+
+pub async fn user_flags(user: Authenticated<User>, target: User) -> laravel::Result<Json<serde_json::Value>> {
+    require_platform_admin(&user)?;
+
+    let mut states = Vec::new();
+    for flag in laravel::feature::defined() {
+        let name = flag.name().to_string();
+        let active = target.features().active(flag).await?;
+        states.push(serde_json::json!({ "name": name, "active": active }));
+    }
+
+    Ok(Json(serde_json::json!({ "user_id": target.id, "flags": states })))
+}
+
+pub async fn update_user_flag(
+    user: Authenticated<User>,
+    target: User,
+    Valid(input): Valid<UpdateFlag>,
+) -> laravel::Result<Json<serde_json::Value>> {
+    require_platform_admin(&user)?;
+
+    let flag = laravel::feature::find(&input.name).or_abort(404)?;
+
+    match &input.value {
+        // Boolean flags activate directly; richer flags take a JSON value.
+        Some(value) if value.as_bool() == Some(true) => {
+            target.features().activate(flag).await?
+        }
+        Some(value) if value.is_null() || value.as_bool() == Some(false) => {
+            target.features().deactivate(flag).await?
+        }
+        Some(value) => target.features().activate_with(flag, value.clone()).await?,
+        None => target.features().deactivate(flag).await?,
+    }
+
+    audit_flag_change(&user, &target, &input.name, input.value.is_some()).await?;
+
+    Ok(Json(serde_json::json!({
+        "user_id": target.id,
+        "name": input.name,
+        "active": input.value.is_some(),
+    })))
+}
+
+async fn audit_flag_change(admin: &User, target: &User, name: &str, active: bool) -> laravel::Result<()> {
+    crate::actions::audit::record(
+        Some(admin.id),
+        None,
+        if active {
+            "feature_flag.activated"
+        } else {
+            "feature_flag.deactivated"
+        },
+        "user",
+        Some(target.id),
+    )
+    .await?;
+
+    let _ = name;
+    Ok(())
 }

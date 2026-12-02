@@ -33,6 +33,11 @@ pub fn routes(route: &mut Router) {
         route.get("/v1/webhooks/{webhook_endpoint}/deliveries", webhooks::deliveries);
         route.get("/v1/search", search::api_search);
         route.get("/v1/billing/subscription", billing::show_subscription);
+        route.get("/v1/admin/users/{user}/flags", crate::http::handlers::admin::user_flags);
+        route.put(
+            "/v1/admin/users/{user}/flags",
+            crate::http::handlers::admin::update_user_flag,
+        );
         route.post("/v1/billing/subscribe", billing::subscribe);
         route.post("/v1/billing/cancel", billing::cancel);
         route.patch(

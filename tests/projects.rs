@@ -32,3 +32,11 @@ async fn health_endpoints_report_ok(app: Application) {
         .assert_ok()
         .assert_json(json!({ "status": "ok" }));
 }
+
+#[laravel::test]
+async fn readiness_reports_database_health(app: Application) {
+    app.get("/health/ready")
+        .await
+        .assert_ok()
+        .assert_json(json!({ "status": "ok", "checks": { "database": "up" } }));
+}

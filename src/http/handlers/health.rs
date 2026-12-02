@@ -1,12 +1,33 @@
+use laravel::http::StatusCode;
 use laravel::prelude::*;
 use serde_json::json;
+
+use crate::models::User;
 
 pub async fn live() -> Json<serde_json::Value> {
     Json(json!({ "status": "ok" }))
 }
 
-pub async fn ready() -> Json<serde_json::Value> {
-    // Readiness deep checks (DB/Redis) are wired with the Compose stack;
-    // until then readiness mirrors liveness and must not claim DB health.
-    Json(json!({ "status": "ok", "checks": { "process": "up" } }))
+/// Readiness performs real dependency checks (SPEC-021 slice): the
+/// process is only "ready" when the database answers. Redis/cache
+/// checks join when those paths gain failure-critical consumers.
+pub async fn ready() -> (StatusCode, Json<serde_json::Value>) {
+    let database = User::query().count().await;
+
+    match database {
+        Ok(_) => (
+            StatusCode::OK,
+            Json(json!({
+                "status": "ok",
+                "checks": { "process": "up", "database": "up" }
+            })),
+        ),
+        Err(_) => (
+            StatusCode::SERVICE_UNAVAILABLE,
+            Json(json!({
+                "status": "degraded",
+                "checks": { "process": "up", "database": "down" }
+            })),
+        ),
+    }
 }
