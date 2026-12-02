@@ -1,6 +1,6 @@
 use laravel::prelude::*;
 
-use crate::http::handlers::{auth, dashboard, health, invitations, organizations, projects, welcome};
+use crate::http::handlers::{admin, auth, dashboard, health, invitations, organizations, projects, welcome};
 
 pub fn routes(route: &mut Router) {
     route.get("/", welcome::show);
@@ -19,6 +19,8 @@ pub fn routes(route: &mut Router) {
     route.post("/projects", projects::store);
     route.delete("/projects/{project}", projects::destroy);
     route.post("/invitations/{token}/accept", invitations::accept);
+    route.get("/admin", admin::overview);
+    route.get("/admin/audit", admin::audit);
 
     route.fallback(async || laravel::abort(404));
 }

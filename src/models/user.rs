@@ -16,6 +16,8 @@ pub struct User {
     pub remember_token: Option<RememberToken>,
     #[serde(skip)]
     pub api_token: Option<String>,
+    #[default]
+    pub is_platform_admin: bool,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 }
@@ -35,5 +37,9 @@ impl UserFactory {
 
     pub fn unverified(self) -> Self {
         self.state(|user, _| user.email_verified_at(None::<Timestamp>))
+    }
+
+    pub fn platform_admin(self) -> Self {
+        self.state(|user, _| user.is_platform_admin(true))
     }
 }
