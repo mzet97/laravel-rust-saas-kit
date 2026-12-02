@@ -11,6 +11,7 @@ pub mod organizations;
 pub mod passwords;
 pub mod profile;
 pub mod projects;
+pub mod search;
 pub mod showcase;
 pub mod verification;
 pub mod webhooks;
