@@ -1,12 +1,21 @@
 import { Form, Link } from '@inertiajs/react';
+import { useEffect, useState } from 'react';
+
+import { detectLocale, t, type Locale } from '../../i18n';
 
 export default function Register() {
+    const [locale, setLocale] = useState<Locale>('en-US');
+
+    useEffect(() => {
+        setLocale(detectLocale());
+    }, []);
+
     return (
         <div className="flex min-h-screen items-center justify-center px-6">
             <div className="w-full max-w-sm">
-                <h1 className="text-2xl font-semibold tracking-tight">Create an account</h1>
+                <h1 className="text-2xl font-semibold tracking-tight">{t(locale, 'createAccount')}</h1>
                 <p className="mt-1 text-sm text-zinc-500">
-                    Already registered?{' '}
+                    {t(locale, 'alreadyRegistered')}{' '}
                     <Link href="/login" className="underline">
                         Log in
                     </Link>
@@ -72,7 +81,7 @@ export default function Register() {
                                 disabled={processing}
                                 className="w-full rounded-lg bg-zinc-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-50 dark:bg-white dark:text-zinc-900"
                             >
-                                Create account
+                                {t(locale, 'registerSubmit')}
                             </button>
                         </>
                     )}

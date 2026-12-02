@@ -1,12 +1,21 @@
 import { Form, Link } from '@inertiajs/react';
+import { useEffect, useState } from 'react';
+
+import { detectLocale, t, type Locale } from '../../i18n';
 
 export default function Login() {
+    const [locale, setLocale] = useState<Locale>('en-US');
+
+    useEffect(() => {
+        setLocale(detectLocale());
+    }, []);
+
     return (
         <div className="flex min-h-screen items-center justify-center px-6">
             <div className="w-full max-w-sm">
-                <h1 className="text-2xl font-semibold tracking-tight">Log in</h1>
+                <h1 className="text-2xl font-semibold tracking-tight">{t(locale, 'logIn')}</h1>
                 <p className="mt-1 text-sm text-zinc-500">
-                    New here?{' '}
+                    {t(locale, 'newHere')}{' '}
                     <Link href="/register" className="underline">
                         Create an account
                     </Link>
@@ -42,7 +51,7 @@ export default function Login() {
                                 />
                             </div>
                             <label className="flex items-center gap-2 text-sm text-zinc-500">
-                                <input name="remember" type="checkbox" value="true" /> Remember me
+                                <input name="remember" type="checkbox" value="true" /> {t(locale, 'rememberMe')}
                             </label>
                             <button
                                 disabled={processing}
