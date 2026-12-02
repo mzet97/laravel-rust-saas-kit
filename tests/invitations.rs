@@ -5,7 +5,7 @@ use app::models::{OrganizationMembership, User};
 
 async fn invite(app: &Application, owner: &User, org_id: i64, email: &str) -> String {
     let response = app
-        .post(&format!("/api/v1/organizations/{org_id}/invitations"))
+        .post(format!("/api/v1/organizations/{org_id}/invitations"))
         .acting_as(owner)
         .json(json!({ "email": email, "role": "member" }))
         .await;
@@ -24,7 +24,7 @@ async fn invited_user_can_accept_and_join(app: Application) -> laravel::Result<(
 
     let token = invite(&app, &owner, organization.id, &invitee.email).await;
 
-    app.post(&format!("/invitations/{token}/accept"))
+    app.post(format!("/invitations/{token}/accept"))
         .acting_as(&invitee)
         .await
         .assert_ok();
@@ -36,7 +36,7 @@ async fn invited_user_can_accept_and_join(app: Application) -> laravel::Result<(
     assert!(membership.is_some());
 
     // Second accept: token already used -> hidden.
-    app.post(&format!("/invitations/{token}/accept"))
+    app.post(format!("/invitations/{token}/accept"))
         .acting_as(&invitee)
         .await
         .assert_not_found();
@@ -52,7 +52,7 @@ async fn invitation_for_another_email_is_forbidden(app: Application) -> laravel:
 
     let token = invite(&app, &owner, organization.id, "someone-else@example.com").await;
 
-    app.post(&format!("/invitations/{token}/accept"))
+    app.post(format!("/invitations/{token}/accept"))
         .acting_as(&stranger)
         .await
         .assert_forbidden();
