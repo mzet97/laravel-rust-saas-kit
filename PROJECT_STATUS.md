@@ -29,3 +29,8 @@
 
 ## Technical Debt
 - None yet.
+
+## Demo Route Verification (live server)
+- Guest: `/`, `/login`, `/register`, `/health/*`, `/api/version` -> 200; `/dashboard`, `/projects`, `/organizations`, `/admin*` -> 302 to `/login`.
+- Authenticated (fresh registration): `/dashboard`, `/projects`, `/organizations` -> 200; `/admin` -> 404 for non-platform-admins (by design).
+- Operational note: after any rebuild, restart the long-running local server (`./target/debug/laravel-rust-saas-kit`); a stale binary keeps serving old routes (root cause of the reported demo 404s, fixed by restart, no code change needed).
