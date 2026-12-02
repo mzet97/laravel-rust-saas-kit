@@ -14,3 +14,6 @@ Updated per increment; VERIFIED requires passing tests + docs.
 | FR (subscriptions) | SPEC-008 | T-014 | Billing | `actions::billing` + `/api/v1/billing/*` | `tests/subscriptions.rs` | 3 passed | IMPLEMENTED |
 | FR (metering) | SPEC-009 | T-015 | Metering | `actions::metering` + API wiring | `tests/metering.rs` | 2 passed | IMPLEMENTED |
 | FR (admin/audit) | SPEC-016/015 | T-016 | Admin | `/admin`, `/admin/audit` + `AuditLog` | `tests/admin.rs` | 2 passed | IMPLEMENTED |
+
+| FR (member management) | SPEC-006 | T-017 | Organizations | `/api/v1/organizations/{org}/members/*` + transfer | `tests/members.rs` | 5 passed | IMPLEMENTED |
+| FR (queue jobs) | SPEC-012 | T-018 | Jobs | `PruneExpiredInvitations` + scheduler | `tests/jobs.rs` | 1 passed | IMPLEMENTED |

@@ -19,7 +19,10 @@ pub fn routes(route: &mut Router) {
             "/v1/organizations/{organization}/members/{organization_membership}/role",
             members::change_role,
         );
-        route.delete("/v1/organizations/{organization}/members/{organization_membership}", members::remove);
+        route.delete(
+            "/v1/organizations/{organization}/members/{organization_membership}",
+            members::remove,
+        );
         route.post(
             "/v1/organizations/{organization}/transfer-ownership",
             members::transfer_ownership,

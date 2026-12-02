@@ -11,13 +11,13 @@
 - First increment VERIFIED: Projects module + ownership test, health endpoints, API-token guard, commercial landing/pricing/Early Access, `saas-kit setup/doctor/make:module` (generator smoke-tested), Compose stack (Postgres/Redis healthy), 5 migrations applied locally.
 
 ## In Progress
-- Next: Stripe sandbox checkout/webhooks (needs owner sandbox credentials), member role management, queues/jobs (M3), workflows 2-5, notifications/storage/search/realtime. Early Access packaging prepared locally; external publication requires owner authorization.
+- Next: Stripe sandbox checkout/webhooks (needs owner sandbox credentials), workflows 2-5, notifications, storage, public API/webhooks, search/realtime (M3), then Asaas/AI/observability (M4). Early Access packaging prepared locally; external publication requires owner authorization.
 
 ## Pending / Next Priority
 - M1 Community functional → M2 Pro core (tenancy, orgs, RBAC, Stripe sandbox, workflow demo) → security gates → Early Access distribution (external publication requires owner authorization).
 
 ## Tests Executed (2026-12-02, real results)
-- `cargo test`: 33 passed (+ session org switching, persisted subscriptions/state machine, plan-driven limits, idempotent per-tenant metering, platform-admin gate and audit coverage). Postgres/Redis via Compose on host; 12 migrations applied locally.
+- `cargo test`: 39 passed (+ member role management with last-owner invariant and ownership transfer, scheduled PruneExpiredInvitations queue job). Postgres/Redis via Compose on host; 12 migrations applied locally.
 - `cargo fmt --check` pass; `cargo clippy --all-targets -- -D warnings` pass; `cargo check` pass.
 - `npm run types:check` pass; `npm run check` pass (after `check:fix`); `npm run build` pass.
 - Live smoke (detached local server): `GET /` 200, `GET /health/live` `{"status":"ok"}`, `GET /api/version` `{"laravel":"0.1.4"}`.
