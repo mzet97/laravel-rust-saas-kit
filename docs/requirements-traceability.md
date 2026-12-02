@@ -9,3 +9,8 @@
 | SEC-001 (no cross-tenant leak) | SPEC-000/004 | T-010 | Tenancy | — | Cross-tenant suite (M2) | — | PLANNED |
 
 Updated per increment; VERIFIED requires passing tests + docs.
+
+| FR (org switching) | SPEC-004 | T-013 | Tenancy | `TenantContext::active_for_user` + session switcher | `tests/switching.rs` | 3 passed | IMPLEMENTED |
+| FR (subscriptions) | SPEC-008 | T-014 | Billing | `actions::billing` + `/api/v1/billing/*` | `tests/subscriptions.rs` | 3 passed | IMPLEMENTED |
+| FR (metering) | SPEC-009 | T-015 | Metering | `actions::metering` + API wiring | `tests/metering.rs` | 2 passed | IMPLEMENTED |
+| FR (admin/audit) | SPEC-016/015 | T-016 | Admin | `/admin`, `/admin/audit` + `AuditLog` | `tests/admin.rs` | 2 passed | IMPLEMENTED |
