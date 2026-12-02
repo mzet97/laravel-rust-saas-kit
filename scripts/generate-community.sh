@@ -19,7 +19,11 @@ git ls-files -z | while IFS= read -r -d '' f; do
     skip=0
     while IFS= read -r pattern; do
         case "$pattern" in ''|'#'*) continue ;; esac
-        case "$f" in $pattern*|$pattern) skip=1 ;; esac
+        # Trailing slash = directory prefix; anything else is an exact path.
+        case "$pattern" in
+            */) case "$f" in $pattern*) skip=1 ;; esac ;;
+            *) [ "$f" = "$pattern" ] && skip=1 ;;
+        esac
     done < "$DENYLIST"
     [ "$skip" -eq 1 ] && continue
     mkdir -p "$OUT/$(dirname "$f")"

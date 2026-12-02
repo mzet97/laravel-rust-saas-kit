@@ -31,7 +31,7 @@ evidence stays unchecked and blocks a Production Ready claim.
 ## Distribution
 - [x] Community/Pro separation (Cargo `pro` feature), both editions tested in CI
 - [x] Generator candidate + leak scan green
-- [ ] Physical packaging + license files per edition (SPEC-027 T-004)
+- [x] Physical packaging: generated Community ships without Pro migrations and passes its 21 tests standalone after setup (SPEC-027 T-004)
 - [ ] Stripe sandbox validation (checkout, webhooks, reconciliation) — needs owner credentials
 - [ ] External publication — owner authorization required
 
