@@ -9,7 +9,7 @@ use app::models::{User, WebhookDelivery, WebhookEndpoint};
 use app::support::billing::Money;
 
 #[laravel::test]
-async fn webhook_delivery_recovers_after_a_transient_failure(app: Application) -> laravel::Result<()> {
+async fn webhook_delivery_recovers_after_a_transient_failure(_app: Application) -> laravel::Result<()> {
     // First attempt gets a 500, the retry succeeds.
     let _http = client::fake().with(
         "hooks.example.com/*",
