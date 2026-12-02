@@ -44,11 +44,21 @@ pub struct OpenAiCompatibleProvider {
 
 impl OpenAiCompatibleProvider {
     pub async fn complete(&self, message: &str) -> laravel::Result<Completion> {
+        self.complete_messages(&[("user".to_string(), message.to_string())])
+            .await
+    }
+
+    pub async fn complete_messages(&self, messages: &[(String, String)]) -> laravel::Result<Completion> {
+        let history: Vec<serde_json::Value> = messages
+            .iter()
+            .map(|(role, content)| json!({ "role": role, "content": content }))
+            .collect();
+
         let response = client::post(format!("{}/chat/completions", self.base_url))
             .header("authorization", format!("Bearer {}", self.api_key))
             .json(json!({
                 "model": self.model,
-                "messages": [{ "role": "user", "content": message }],
+                "messages": history,
             }))
             .await?;
 
@@ -107,5 +117,56 @@ impl ConfiguredProvider {
             Self::Fake => Ok(FakeAiProvider::complete(message)),
             Self::OpenAiCompatible(provider) => provider.complete(message).await,
         }
+    }
+
+    pub async fn complete_messages(&self, messages: &[(String, String)]) -> laravel::Result<Completion> {
+        match self {
+            Self::Fake => {
+                let last = messages.last().map(|(_, content)| content.as_str()).unwrap_or_default();
+                Ok(FakeAiProvider::complete(last))
+            }
+            Self::OpenAiCompatible(provider) => provider.complete_messages(messages).await,
+        }
+    }
+}
+
+/// Resolves the provider for one organization: its BYOK configuration
+/// wins over environment defaults. Encrypted keys are decrypted with
+/// the application key and never leave this function unencrypted.
+pub async fn provider_for_organization(organization_id: i64, app_env: &str) -> Result<ConfiguredProvider, String> {
+    let config = crate::models::AiProviderConfig::first_where(
+        crate::models::AiProviderConfig::organization_id.eq(organization_id),
+    )
+    .await
+    .map_err(|error| error.to_string())?;
+
+    let Some(config) = config else {
+        return configured_provider(app_env);
+    };
+
+    match config.provider.as_str() {
+        "fake" => {
+            if app_env == "production" {
+                return Err("The fake AI provider is forbidden in production.".to_string());
+            }
+            Ok(ConfiguredProvider::Fake)
+        }
+        "openai-compatible" => {
+            let api_key = config
+                .api_key_encrypted
+                .as_deref()
+                .ok_or("AI provider has no API key configured")?;
+            let api_key = laravel::crypt::decrypt_string(api_key)
+                .map_err(|_| "Stored AI API key cannot be decrypted".to_string())?;
+            let base_url = std::env::var("AI_BASE_URL").unwrap_or_else(|_| "https://api.openai.com/v1".to_string());
+            let model = config.model.clone().unwrap_or_else(|| "gpt-4o-mini".to_string());
+
+            Ok(ConfiguredProvider::OpenAiCompatible(OpenAiCompatibleProvider {
+                base_url,
+                api_key,
+                model,
+            }))
+        }
+        other => Err(format!("Unknown AI provider in organization config: {other}")),
     }
 }

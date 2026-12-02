@@ -1,4 +1,5 @@
 #[cfg(feature = "pro")]
+mod ai;
 mod api_key;
 #[cfg(feature = "pro")]
 mod app_notification;
@@ -24,6 +25,7 @@ mod user;
 mod webhook;
 
 #[cfg(feature = "pro")]
+pub use ai::{AiConversation, AiMessage, AiProviderConfig};
 pub use api_key::ApiKey;
 #[cfg(feature = "pro")]
 pub use app_notification::AppNotification;

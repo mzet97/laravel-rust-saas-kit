@@ -41,6 +41,9 @@ pub fn routes(route: &mut Router) {
             route.get("/v1/webhooks/{webhook_endpoint}/deliveries", webhooks::deliveries);
             route.get("/v1/search", search::api_search);
             route.post("/v1/ai/chat", ai::api_chat);
+            route.post("/v1/ai/chat/stream", ai::api_chat_stream);
+            route.get("/v1/ai/config", ai::show_config);
+            route.put("/v1/ai/config", ai::update_config);
             route.get("/v1/notifications", notifications::index);
             route.get("/v1/notifications/preferences", notifications::preferences);
             route.put("/v1/notifications/preferences", notifications::update_preference);
