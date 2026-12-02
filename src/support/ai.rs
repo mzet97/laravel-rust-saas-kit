@@ -76,7 +76,19 @@ impl OpenAiCompatibleProvider {
 /// Resolves the configured provider. Returns a human-readable refusal
 /// when the requested setup cannot run (production fake, missing keys).
 pub fn configured_provider(app_env: &str) -> Result<ConfiguredProvider, String> {
-    let provider = std::env::var("AI_PROVIDER").unwrap_or_else(|_| "fake".to_string());
+    let (configured_provider, configured_base, configured_key, configured_model) = {
+        let root = laravel::config();
+        let config = root.section::<crate::config::services::Ai>();
+        (
+            config.provider.clone(),
+            config.base_url.clone(),
+            config.api_key.clone(),
+            config.model.clone(),
+        )
+    };
+    let provider = configured_provider
+        .filter(|value| !value.is_empty())
+        .unwrap_or_else(|| "fake".to_string());
 
     match provider.as_str() {
         "fake" => {
@@ -86,9 +98,15 @@ pub fn configured_provider(app_env: &str) -> Result<ConfiguredProvider, String> 
             Ok(ConfiguredProvider::Fake)
         }
         "openai-compatible" => {
-            let base_url = std::env::var("AI_BASE_URL").map_err(|_| "AI_BASE_URL is not configured".to_string())?;
-            let api_key = std::env::var("AI_API_KEY").map_err(|_| "AI_API_KEY is not configured".to_string())?;
-            let model = std::env::var("AI_MODEL").unwrap_or_else(|_| "gpt-4o-mini".to_string());
+            let base_url = configured_base
+                .filter(|value| !value.is_empty())
+                .ok_or("AI_BASE_URL is not configured".to_string())?;
+            let api_key = configured_key
+                .filter(|value| !value.is_empty())
+                .ok_or("AI_API_KEY is not configured".to_string())?;
+            let model = configured_model
+                .filter(|value| !value.is_empty())
+                .unwrap_or_else(|| "gpt-4o-mini".to_string());
             Ok(ConfiguredProvider::OpenAiCompatible(OpenAiCompatibleProvider {
                 base_url,
                 api_key,

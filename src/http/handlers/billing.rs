@@ -36,9 +36,54 @@ pub async fn subscribe(
         laravel::abort!(403, "Your role cannot manage billing.");
     }
 
-    // Until Stripe sandbox credentials are configured, only the fake
-    // provider is available — and it is hard-forbidden in production.
-    let app_env = std::env::var("APP_ENV").unwrap_or_else(|_| "local".to_string());
+    // With Stripe configured, subscribing means a hosted Checkout
+    // session; the subscription only becomes active from webhooks.
+    if let Ok(stripe) = crate::support::stripe::StripeProvider::from_env() {
+        let plan = match billing::plan_by_slug(&input.plan_slug) {
+            Some(plan) => plan,
+            None => laravel::abort!(422, "Unknown plan."),
+        };
+
+        let customer_id = stripe.create_customer(&user.email, &user.name).await?;
+        let (success_url, cancel_url) = crate::support::stripe::checkout_urls();
+        let session = stripe
+            .create_checkout_session(
+                &customer_id,
+                plan.name,
+                &plan.monthly,
+                &success_url,
+                &cancel_url,
+                tenant.organization.id,
+            )
+            .await?;
+
+        let mut subscription = billing::subscribe(&tenant.organization, &input.plan_slug, "stripe").await?;
+        laravel::model::update!(subscription {
+            provider_customer_id: Some(customer_id),
+        })
+        .await?;
+
+        audit::record(
+            Some(user.id),
+            Some(tenant.organization.id),
+            "subscription.checkout_started",
+            "subscription",
+            Some(subscription.id),
+        )
+        .await?;
+
+        return Ok(Json(json!({
+            "id": subscription.id,
+            "plan_slug": subscription.plan_slug,
+            "status": subscription.status,
+            "provider": "stripe",
+            "checkout_url": session.url,
+        })));
+    }
+
+    // Otherwise only the fake provider is available — and it is
+    // hard-forbidden in production.
+    let app_env = laravel::config().app.env.to_string();
     if FakePaymentProvider::ensure_allowed(&app_env).is_err() {
         laravel::abort!(503, "No payment provider is configured.");
     }

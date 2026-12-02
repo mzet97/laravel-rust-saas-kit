@@ -106,7 +106,7 @@ pub fn map_stripe_status(stripe_status: &str) -> SubscriptionStatus {
 }
 
 pub fn checkout_urls() -> (String, String) {
-    let app_url = std::env::var("APP_URL").unwrap_or_else(|_| "http://127.0.0.1:8000".to_string());
+    let app_url = laravel::config().app.url.clone();
     (
         format!("{app_url}/dashboard?checkout=success"),
         format!("{app_url}/dashboard?checkout=cancelled"),
@@ -114,6 +114,6 @@ pub fn checkout_urls() -> (String, String) {
 }
 
 pub fn portal_return_url() -> String {
-    let app_url = std::env::var("APP_URL").unwrap_or_else(|_| "http://127.0.0.1:8000".to_string());
+    let app_url = laravel::config().app.url.clone();
     format!("{app_url}/dashboard")
 }

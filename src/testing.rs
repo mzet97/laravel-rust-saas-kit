@@ -13,6 +13,7 @@ pub fn configure() -> ApplicationBuilder {
             ("APP_ENV", "testing"),
             ("APP_DEBUG", "true"),
             ("BCRYPT_ROUNDS", "4"),
+            ("STRIPE_WEBHOOK_SECRET", "whsec_test_secret"),
             ("BROADCAST_CONNECTION", "reverb"),
             ("REVERB_APP_ID", "test-app"),
             ("REVERB_APP_KEY", "test-key"),

@@ -162,7 +162,7 @@ pub fn catalog() -> Vec<Capability> {
             "Model / Validation",
             "Pro",
             "in_progress",
-            "Persisted subscriptions with an explicit state machine mapped from provider states. Stripe hosted checkout is the remaining step.",
+            "Persisted subscriptions with an explicit state machine mapped from provider states; Stripe checkout creates them live in sandbox and webhooks (signature-proven) drive activation.",
             "actions::billing, /api/v1/billing/*",
         ),
         cap(
@@ -218,7 +218,7 @@ pub fn catalog() -> Vec<Capability> {
             "HTTP Client / Queue",
             "Pro",
             "in_progress",
-            "Asaas Pix charges run behind the provider boundary (config-gated); Stripe hosted checkout and webhooks wait for owner sandbox credentials. Fake provider is dev-only and forbidden in production.",
+            "Stripe hosted checkout is validated live in sandbox (real customer + checkout session); signed webhooks are signature/dedupe-proven and drive state once a public endpoint receives them. Asaas Pix also runs behind the boundary. Fake provider is dev-only and forbidden in production.",
             "support/asaas.rs, actions::billing",
         ),
         cap(

@@ -5,8 +5,9 @@ use app::actions::metering;
 use app::models::User;
 use app::support::ai;
 
-#[test]
-fn fake_provider_is_forbidden_in_production() {
+#[laravel::test]
+async fn fake_provider_is_forbidden_in_production(app: Application) {
+    let _ = &app;
     assert!(ai::configured_provider("production").is_err());
     assert!(ai::configured_provider("local").is_ok());
 }

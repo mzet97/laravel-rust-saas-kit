@@ -12,8 +12,12 @@ use crate::workflows::failed_payment_recovery::FailedPaymentRecovery;
 /// body before any parsing or state change; events are deduplicated by
 /// Stripe event id; subscription state is driven only from here.
 pub async fn receive(request: Request) -> laravel::Result<Json<serde_json::Value>> {
-    let secret = match std::env::var("STRIPE_WEBHOOK_SECRET") {
-        Ok(secret) if !secret.is_empty() => secret,
+    let secret = match laravel::config()
+        .section::<crate::config::services::Stripe>()
+        .webhook_secret
+        .clone()
+    {
+        Some(secret) if !secret.is_empty() => secret,
         _ => laravel::abort!(503, "Stripe webhooks are not configured."),
     };
 

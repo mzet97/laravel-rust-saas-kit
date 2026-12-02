@@ -113,7 +113,7 @@ async fn run_chat(
 ) -> laravel::Result<ChatOutcome> {
     let tenant = TenantContext::initial_for_user(user).await?;
 
-    let app_env = std::env::var("APP_ENV").unwrap_or_else(|_| "local".to_string());
+    let app_env = laravel::config().app.env.to_string();
     let provider = match ai::provider_for_organization(tenant.organization.id, &app_env).await {
         Ok(provider) => provider,
         Err(reason) => laravel::abort!(503, "{}", reason),
