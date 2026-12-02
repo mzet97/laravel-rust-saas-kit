@@ -7,11 +7,13 @@ use crate::http::guards::ApiTokens;
 use crate::http::handlers::{
     ai, api_keys, billing, files, invitations, members, notifications, organizations, search, webhooks,
 };
-use crate::http::handlers::{projects, showcase};
+use crate::http::handlers::{health, projects, showcase};
 
 pub fn routes(route: &mut Router) {
     route.get("/version", async || Json(json!({ "laravel": laravel::VERSION })));
     route.get("/capabilities", showcase::api_capabilities);
+    route.get("/health/live", health::live);
+    route.get("/health/ready", health::ready);
 
     route.middleware(Authenticate::via::<ApiTokens>()).group(|route| {
         route.get("/v1/projects", projects::api_index);

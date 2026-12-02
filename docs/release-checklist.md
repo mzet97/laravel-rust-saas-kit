@@ -18,7 +18,8 @@ evidence stays unchecked and blocks a Production Ready claim.
 - [x] Secret scan on the Community candidate (generator gate)
 - [x] Chaos (application level): webhook transient-failure recovery with retry (`tests/chaos.rs`), failed metering consumption rolls back fully, workflow sleep/resume across time travel
 - [x] Chaos drill (infra): Redis container stopped live — app stayed healthy (sessions/cache/queue are database-backed in the default config) and recovered on restart
-- [ ] Chaos (worker interruption mid-workflow-step, DB transient failure) — SPEC-025 remainder
+- [x] Chaos drill (DB transient failure): Postgres stopped live — stateless `/api/health/ready` returned degraded 503 JSON, framework `/up` stayed 200, automatic recovery on restart. (Finding fixed in-cycle: the web-group readiness was unreachable behind the database session middleware, so readiness moved to stateless API routes and the Docker healthcheck to `/up`.)
+- [x] Chaos drill (worker SIGKILL mid-delivery): queue worker killed during a 10s webhook delivery — delivery stayed pending with the job preserved, the restarted worker redelivered after reservation expiry (`delivered`, attempts recorded once). Drill rows/token removed afterwards
 - [ ] Independent penetration review — external, owner decision
 
 ## Data & Operations
@@ -35,6 +36,6 @@ evidence stays unchecked and blocks a Production Ready claim.
 - [ ] External publication — owner authorization required
 
 ## Verdict
-NOT Production Ready yet: worker-interruption chaos, Stripe sandbox validation,
+NOT Production Ready yet: Stripe sandbox validation,
 physical packaging and publication remain open. Everything checked
 above is reproducible from the linked commands.

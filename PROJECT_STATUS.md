@@ -46,3 +46,5 @@
 - Community standalone achieved via Cargo feature separation: Pro build 78 tests, Community (--no-default-features) build 15 tests, both clippy-clean; CI now tests both editions.
 
 - Chaos evidence: webhook retry recovery + metering rollback tests pass; live Redis stop/start drill kept the app healthy (database-backed drivers) and recovered.
+
+- Chaos drills executed live: DB outage degraded readiness (503, stateless route after fix), Redis outage tolerated, queue worker SIGKILL mid-webhook-delivery recovered by redelivery after restart.

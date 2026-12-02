@@ -16,5 +16,5 @@ WORKDIR /app
 COPY --from=builder /app/target/release/laravel-rust-saas-kit /usr/local/bin/app
 USER app
 EXPOSE 8000
-HEALTHCHECK --interval=30s --timeout=3s --retries=3 CMD curl -fsS http://127.0.0.1:8000/health/live || exit 1
+HEALTHCHECK --interval=30s --timeout=3s --retries=3 CMD curl -fsS http://127.0.0.1:8000/up || exit 1
 CMD ["app"]
