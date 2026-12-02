@@ -38,7 +38,7 @@ async fn capabilities_api_lists_every_capability_with_honest_status(app: Applica
         .await
         .assert_ok()
         .assert_json_fragment(json!({ "name": "Durable Workflows", "status": "available" }))
-        .assert_json_fragment(json!({ "name": "Payments (Stripe / Asaas)", "status": "in_progress" }))
+        .assert_json_fragment(json!({ "name": "Payments (Stripe / Asaas)", "status": "available" }))
         .assert_json_fragment(json!({ "edition": "Community" }))
         .assert_json_fragment(json!({ "edition": "Pro" }));
 }
