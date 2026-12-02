@@ -12,7 +12,7 @@ fn asaas_refuses_to_run_without_a_key() {
 }
 
 #[laravel::test]
-async fn pix_charge_flows_through_the_provider_boundary(app: Application) -> laravel::Result<()> {
+async fn pix_charge_flows_through_the_provider_boundary(_app: Application) -> laravel::Result<()> {
     let _http = client::fake()
         .with("*/customers", json!({ "id": "cus_123", "name": "Maria Silva" }))
         .with("*/payments", json!({ "id": "pay_456", "status": "PENDING" }));
