@@ -1,0 +1,56 @@
+import { Form, Link } from '@inertiajs/react';
+
+interface Project {
+    id: number;
+    name: string;
+    status: string;
+}
+
+interface Props {
+    name: string;
+    projects: Project[];
+}
+
+export default function Dashboard({ name, projects }: Props) {
+    return (
+        <div className="mx-auto min-h-screen max-w-3xl px-6 py-10">
+            <header className="flex items-center justify-between">
+                <div>
+                    <h1 className="text-2xl font-semibold tracking-tight">Dashboard</h1>
+                    <p className="text-sm text-zinc-500">Welcome back, {name}.</p>
+                </div>
+                <Form method="post" action="/logout">
+                    <button className="text-sm text-zinc-500 hover:underline">Log out</button>
+                </Form>
+            </header>
+
+            <section className="mt-8">
+                <div className="flex items-center justify-between">
+                    <h2 className="font-medium">Your projects</h2>
+                    <Link href="/projects" className="text-sm text-zinc-500 hover:underline">
+                        Manage projects →
+                    </Link>
+                </div>
+                {projects.length === 0 ? (
+                    <p className="mt-4 rounded-xl border border-dashed border-zinc-200 p-8 text-center text-sm text-zinc-400 dark:border-zinc-800">
+                        No projects yet.{' '}
+                        <Link href="/projects" className="underline">
+                            Create one
+                        </Link>
+                    </p>
+                ) : (
+                    <ul className="mt-4 divide-y divide-zinc-100 dark:divide-zinc-900">
+                        {projects.map((project) => (
+                            <li key={project.id} className="flex items-center justify-between py-3">
+                                <span className="font-medium">{project.name}</span>
+                                <span className="rounded-full bg-zinc-100 px-2 py-0.5 text-xs text-zinc-500 dark:bg-zinc-900">
+                                    {project.status}
+                                </span>
+                            </li>
+                        ))}
+                    </ul>
+                )}
+            </section>
+        </div>
+    );
+}

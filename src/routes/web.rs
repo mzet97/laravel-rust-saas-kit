@@ -1,11 +1,17 @@
 use laravel::prelude::*;
 
-use crate::http::handlers::{health, projects, welcome};
+use crate::http::handlers::{auth, dashboard, health, projects, welcome};
 
 pub fn routes(route: &mut Router) {
     route.get("/", welcome::show);
     route.get("/health/live", health::live);
     route.get("/health/ready", health::ready);
+    route.get("/login", auth::show_login);
+    route.post("/login", auth::login);
+    route.get("/register", auth::show_register);
+    route.post("/register", auth::register);
+    route.post("/logout", auth::logout);
+    route.get("/dashboard", dashboard::show);
     route.get("/projects", projects::index);
     route.post("/projects", projects::store);
     route.delete("/projects/{project}", projects::destroy);
