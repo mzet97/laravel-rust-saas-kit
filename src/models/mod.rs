@@ -1,5 +1,6 @@
 #[cfg(feature = "pro")]
 mod ai;
+#[cfg(feature = "pro")]
 mod api_key;
 #[cfg(feature = "pro")]
 mod app_notification;
@@ -7,9 +8,11 @@ mod app_notification;
 mod audit_log;
 #[cfg(feature = "pro")]
 mod incoming_webhook_event;
+#[cfg(feature = "pro")]
 mod invitation;
 #[cfg(feature = "pro")]
 mod membership;
+#[cfg(feature = "pro")]
 mod notification_preference;
 #[cfg(feature = "pro")]
 pub mod organization;
@@ -27,6 +30,7 @@ mod webhook;
 
 #[cfg(feature = "pro")]
 pub use ai::{AiConversation, AiMessage, AiProviderConfig};
+#[cfg(feature = "pro")]
 pub use api_key::ApiKey;
 #[cfg(feature = "pro")]
 pub use app_notification::AppNotification;
@@ -34,9 +38,11 @@ pub use app_notification::AppNotification;
 pub use audit_log::AuditLog;
 #[cfg(feature = "pro")]
 pub use incoming_webhook_event::IncomingWebhookEvent;
+#[cfg(feature = "pro")]
 pub use invitation::OrganizationInvitation;
 #[cfg(feature = "pro")]
 pub use membership::{OrganizationMembership, OrganizationMembershipFactory};
+#[cfg(feature = "pro")]
 pub use notification_preference::NotificationPreference;
 #[cfg(feature = "pro")]
 pub use organization::roles;
