@@ -1,181 +1,181 @@
 openapi: 3.1.0
 info:
-  title: Laravel Rust SaaS Kit API
-  version: 1.0.0
-  description: >
-    Versioned API. All /api/v1 routes require a bearer API token (only its
-    SHA-256 hash is stored). Errors: 401 guest, 403 forbidden role,
-    404 hidden tenant/unknown, 422 invalid input/state/limit.
+    title: Laravel Rust SaaS Kit API
+    version: 1.0.0
+    description: >
+        Versioned API. All /api/v1 routes require a bearer API token (only its
+        SHA-256 hash is stored). Errors: 401 guest, 403 forbidden role,
+        404 hidden tenant/unknown, 422 invalid input/state/limit.
 servers:
-  - url: /api
+    - url: /api
 security:
-  - bearerAuth: []
+    - bearerAuth: []
 paths:
-  /version:
-    get:
-      security: []
-      summary: Framework version (public)
-      responses:
-        '200':
-          description: OK
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  laravel: { type: string }
-  /capabilities:
-    get:
-      security: []
-      summary: Capability catalog with honest status (public)
-      responses:
-        '200':
-          description: OK
-  /v1/projects:
-    get:
-      summary: List projects of the caller's active tenant
-      responses:
-        '200': { description: Project array }
-        '401': { description: Guest }
-    post:
-      summary: Create a project (meters api.requests.monthly; honors Idempotency-Key)
-      parameters:
-        - name: Idempotency-Key
-          in: header
-          required: false
-          schema: { type: string }
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [name]
-              properties:
-                name: { type: string, maxLength: 255 }
-                description: { type: string, nullable: true }
-      responses:
-        '200': { description: Created project }
-        '403': { description: Role cannot write projects }
-        '422': { description: Validation error or plan limit reached }
-  /v1/organizations/{organization}/invitations:
-    post:
-      summary: Invite a member by e-mail (token returned once)
-      parameters:
-        - name: organization
-          in: path
-          required: true
-          schema: { type: integer }
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [email]
-              properties:
-                email: { type: string, format: email }
-                role: { type: string, enum: [admin, billing, member, viewer] }
-      responses:
-        '200': { description: Invitation id + one-time token + expiry }
-        '403': { description: Role cannot invite }
-        '404': { description: Organization hidden (not a member) }
-  /v1/organizations/{organization}/members/{organization_membership}/role:
-    patch:
-      summary: Change a member's role (owner only via transfer)
-      parameters:
-        - name: organization
-          in: path
-          required: true
-          schema: { type: integer }
-        - name: organization_membership
-          in: path
-          required: true
-          schema: { type: integer }
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [role]
-              properties:
-                role: { type: string, enum: [admin, billing, member, viewer] }
-      responses:
-        '200': { description: Updated role }
-        '403': { description: Cannot manage members }
-        '404': { description: Membership hidden under this organization }
-        '422': { description: Last owner or owner-via-role attempt }
-  /v1/organizations/{organization}/members/{organization_membership}:
-    delete:
-      summary: Remove a member (or leave, when self)
-      parameters:
-        - name: organization
-          in: path
-          required: true
-          schema: { type: integer }
-        - name: organization_membership
-          in: path
-          required: true
-          schema: { type: integer }
-      responses:
-        '200': { description: Removed }
-        '403': { description: Cannot manage members }
-        '404': { description: Membership hidden under this organization }
-        '422': { description: Last owner cannot be removed }
-  /v1/organizations/{organization}/transfer-ownership:
-    post:
-      summary: Transfer ownership to an existing member
-      parameters:
-        - name: organization
-          in: path
-          required: true
-          schema: { type: integer }
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [user_id]
-              properties:
-                user_id: { type: integer }
-      responses:
-        '200': { description: New owner id }
-        '403': { description: Only the current owner can transfer }
-        '422': { description: Target is not a member or is already owner }
-  /v1/billing/subscription:
-    get:
-      summary: Effective plan and subscription status
-      responses:
-        '200': { description: plan_slug, status, provider }
-  /v1/billing/subscribe:
-    post:
-      summary: Start a trialing subscription on a plan
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [plan_slug]
-              properties:
-                plan_slug: { type: string, enum: [free, starter, professional, business, enterprise] }
-      responses:
-        '200': { description: Subscription created (trialing) }
-        '403': { description: Role cannot manage billing }
-        '422': { description: Unknown plan }
-        '503': { description: No payment provider configured (production without Stripe) }
-  /v1/billing/cancel:
-    post:
-      summary: Cancel the current subscription (state machine enforced)
-      responses:
-        '200': { description: Canceled }
-        '403': { description: Role cannot manage billing }
-        '404': { description: No subscription }
-        '422': { description: Illegal state transition }
+    /version:
+        get:
+            security: []
+            summary: Framework version (public)
+            responses:
+                '200':
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                properties:
+                                    laravel: { type: string }
+    /capabilities:
+        get:
+            security: []
+            summary: Capability catalog with honest status (public)
+            responses:
+                '200':
+                    description: OK
+    /v1/projects:
+        get:
+            summary: List projects of the caller's active tenant
+            responses:
+                '200': { description: Project array }
+                '401': { description: Guest }
+        post:
+            summary: Create a project (meters api.requests.monthly; honors Idempotency-Key)
+            parameters:
+                - name: Idempotency-Key
+                  in: header
+                  required: false
+                  schema: { type: string }
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            required: [name]
+                            properties:
+                                name: { type: string, maxLength: 255 }
+                                description: { type: string, nullable: true }
+            responses:
+                '200': { description: Created project }
+                '403': { description: Role cannot write projects }
+                '422': { description: Validation error or plan limit reached }
+    /v1/organizations/{organization}/invitations:
+        post:
+            summary: Invite a member by e-mail (token returned once)
+            parameters:
+                - name: organization
+                  in: path
+                  required: true
+                  schema: { type: integer }
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            required: [email]
+                            properties:
+                                email: { type: string, format: email }
+                                role: { type: string, enum: [admin, billing, member, viewer] }
+            responses:
+                '200': { description: Invitation id + one-time token + expiry }
+                '403': { description: Role cannot invite }
+                '404': { description: Organization hidden (not a member) }
+    /v1/organizations/{organization}/members/{organization_membership}/role:
+        patch:
+            summary: Change a member's role (owner only via transfer)
+            parameters:
+                - name: organization
+                  in: path
+                  required: true
+                  schema: { type: integer }
+                - name: organization_membership
+                  in: path
+                  required: true
+                  schema: { type: integer }
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            required: [role]
+                            properties:
+                                role: { type: string, enum: [admin, billing, member, viewer] }
+            responses:
+                '200': { description: Updated role }
+                '403': { description: Cannot manage members }
+                '404': { description: Membership hidden under this organization }
+                '422': { description: Last owner or owner-via-role attempt }
+    /v1/organizations/{organization}/members/{organization_membership}:
+        delete:
+            summary: Remove a member (or leave, when self)
+            parameters:
+                - name: organization
+                  in: path
+                  required: true
+                  schema: { type: integer }
+                - name: organization_membership
+                  in: path
+                  required: true
+                  schema: { type: integer }
+            responses:
+                '200': { description: Removed }
+                '403': { description: Cannot manage members }
+                '404': { description: Membership hidden under this organization }
+                '422': { description: Last owner cannot be removed }
+    /v1/organizations/{organization}/transfer-ownership:
+        post:
+            summary: Transfer ownership to an existing member
+            parameters:
+                - name: organization
+                  in: path
+                  required: true
+                  schema: { type: integer }
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            required: [user_id]
+                            properties:
+                                user_id: { type: integer }
+            responses:
+                '200': { description: New owner id }
+                '403': { description: Only the current owner can transfer }
+                '422': { description: Target is not a member or is already owner }
+    /v1/billing/subscription:
+        get:
+            summary: Effective plan and subscription status
+            responses:
+                '200': { description: plan_slug, status, provider }
+    /v1/billing/subscribe:
+        post:
+            summary: Start a trialing subscription on a plan
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            required: [plan_slug]
+                            properties:
+                                plan_slug: { type: string, enum: [free, starter, professional, business, enterprise] }
+            responses:
+                '200': { description: Subscription created (trialing) }
+                '403': { description: Role cannot manage billing }
+                '422': { description: Unknown plan }
+                '503': { description: No payment provider configured (production without Stripe) }
+    /v1/billing/cancel:
+        post:
+            summary: Cancel the current subscription (state machine enforced)
+            responses:
+                '200': { description: Canceled }
+                '403': { description: Role cannot manage billing }
+                '404': { description: No subscription }
+                '422': { description: Illegal state transition }
 components:
-  securitySchemes:
-    bearerAuth:
-      type: http
-      scheme: bearer
+    securitySchemes:
+        bearerAuth:
+            type: http
+            scheme: bearer

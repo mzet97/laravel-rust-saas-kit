@@ -1,19 +1,41 @@
 # Requirements Traceability
 
-| Req | Spec | Task | Module | Implementation | Test | Result | State |
-|---|---|---|---|---|---|---|---|
-| FR-001 (foundations) | SPEC-000 | T-001 | Core | Skeleton bootstrap | `cargo test` (skeleton) | See PROJECT_STATUS.md | IN_PROGRESS |
-| FR-002 (Community useful alone) | SPEC-000 | T-002 | Community | Landing + Projects (M1) | Playwright smoke (planned) | — | PLANNED |
-| FR-005 (Community→Pro upgrade) | SPEC-001 | T-005 | Tenancy | — | Migration test (planned) | — | PLANNED |
-| FR-006 (saas-kit CLI) | SPEC-001 | T-006 | CLI (`src/bin/saas-kit.rs`) | doctor/setup/make:module | CLI integration test | — | PLANNED |
-| SEC-001 (no cross-tenant leak) | SPEC-000/004 | T-010 | Tenancy | — | Cross-tenant suite (M2) | — | PLANNED |
+Every functional/security requirement cluster maps to its spec, task,
+implementation and proving test. States follow the project status model;
+VERIFIED requires the linked evidence in the spec's verification.md.
 
-Updated per increment; VERIFIED requires passing tests + docs.
+| Req cluster | Spec | Task(s) | Implementation | Test | State |
+|---|---|---|---|---|---|
+| Product foundations & vision | SPEC-000 | 001/T-001 | Skeleton bootstrap, landing + showcase | cargo test (full suite) | IN_PROGRESS |
+| Foundation, health, CLI, upgrade path | SPEC-001 | 001/T-001..T-005 | health.rs, saas-kit, scripts | health + doctor + generator smoke | IMPLEMENTED |
+| Design system, landing, docs | SPEC-002 | 002/T-001..T-003 | Welcome/Features/Docs pages, catalog | tests/showcase.rs, tests/welcome.rs | IMPLEMENTED |
+| Identity & sessions | SPEC-003 | 003/T-001..T-002 | handlers/auth.rs, guards | tests/auth.rs (4) | VERIFIED |
+| Tenant isolation (SEC) | SPEC-004 | 004/T-001..T-005 | TenantContext, tenant handlers | tests/tenancy.rs, organizations, switching | VERIFIED |
+| RBAC enforcement (SEC) | SPEC-005 | 005/T-001..T-003 | TenantContext::can, admin gate | 403/404 suites | VERIFIED |
+| Organizations, invitations, members | SPEC-006 | 006/T-001..T-004 | organizations/invitations/members handlers | tests/organizations, invitations (3), members (5) | VERIFIED |
+| Money & provider boundary | SPEC-007 | 007/T-001..T-002 | support/billing.rs | tests/billing.rs (4) | VERIFIED |
+| Subscription lifecycle | SPEC-008 | 008/T-001..T-003 | actions/billing, handlers/billing | tests/subscriptions.rs (3) | VERIFIED |
+| Entitlements & metering | SPEC-009 | 009/T-001..T-004 | actions/metering, usage tables | tests/metering.rs (2) + limit tests | VERIFIED |
+| Feature flags | SPEC-010 | 010/T-001..T-002 | src/features.rs, showcase | tests/showcase.rs | IMPLEMENTED |
+| Notifications | SPEC-011 | — | — | — | SPECIFIED |
+| Queue jobs | SPEC-012 | 012/T-001 | jobs/prune_expired_invitations | tests/jobs.rs | VERIFIED |
+| Durable workflows | SPEC-013 | 013/T-001 | workflows/onboard_user | tests/workflows.rs | VERIFIED |
+| Storage | SPEC-014 | — | — | — | SPECIFIED |
+| Audit trail | SPEC-015 | 015/T-001..T-003 | actions/audit, admin views | tests/admin.rs | VERIFIED |
+| Admin console | SPEC-016 | 016/T-001..T-003 | handlers/admin, Admin pages | tests/admin.rs | IMPLEMENTED |
+| Public API contract | SPEC-017 | 017/T-001..T-003 | routes/api.rs, guards, contracts/openapi.yaml | API suites + route diff | IMPLEMENTED |
+| Webhooks | SPEC-018 | — | — | — | SPECIFIED |
+| Search | SPEC-019 | — | — | — | SPECIFIED |
+| Realtime | SPEC-020 | — | — | — | SPECIFIED |
+| Observability | SPEC-021 | — | — | — | SPECIFIED |
+| Analytics | SPEC-022 | — | — | — | SPECIFIED |
+| AI gateway | SPEC-023 | — | — | — | SPECIFIED |
+| Internationalization | SPEC-024 | — | — | — | SPECIFIED |
+| Security hardening gates | SPEC-025 | — | — | — | SPECIFIED |
+| Deployment & recovery | SPEC-026 | — | — | — | SPECIFIED |
+| Commercial distribution | SPEC-027 | — | generator exists (001/T-005) | leak scan | SPECIFIED |
+| Developer experience | SPEC-028 | 028/T-001..T-003 | saas-kit CLI, docs registry | doctor + generator smoke | IMPLEMENTED |
+| Release readiness | SPEC-029 | — | — | — | SPECIFIED |
 
-| FR (org switching) | SPEC-004 | T-013 | Tenancy | `TenantContext::active_for_user` + session switcher | `tests/switching.rs` | 3 passed | IMPLEMENTED |
-| FR (subscriptions) | SPEC-008 | T-014 | Billing | `actions::billing` + `/api/v1/billing/*` | `tests/subscriptions.rs` | 3 passed | IMPLEMENTED |
-| FR (metering) | SPEC-009 | T-015 | Metering | `actions::metering` + API wiring | `tests/metering.rs` | 2 passed | IMPLEMENTED |
-| FR (admin/audit) | SPEC-016/015 | T-016 | Admin | `/admin`, `/admin/audit` + `AuditLog` | `tests/admin.rs` | 2 passed | IMPLEMENTED |
-
-| FR (member management) | SPEC-006 | T-017 | Organizations | `/api/v1/organizations/{org}/members/*` + transfer | `tests/members.rs` | 5 passed | IMPLEMENTED |
-| FR (queue jobs) | SPEC-012 | T-018 | Jobs | `PruneExpiredInvitations` + scheduler | `tests/jobs.rs` | 1 passed | IMPLEMENTED |
+Blocked-on-owner items (Stripe/Asaas credentials, external publication)
+are recorded in PROJECT_STATUS.md and the owning spec's tasks.
