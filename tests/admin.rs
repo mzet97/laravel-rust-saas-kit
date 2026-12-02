@@ -93,3 +93,22 @@ async fn failed_jobs_inspection_is_platform_admin_only(app: Application) -> lara
 
     Ok(())
 }
+
+#[laravel::test]
+async fn metrics_are_platform_admin_only_and_real(app: Application) -> laravel::Result<()> {
+    let member = User::factory().create().await?;
+    let admin = User::factory().platform_admin().create().await?;
+
+    app.get("/api/v1/admin/metrics")
+        .acting_as(&member)
+        .await
+        .assert_not_found();
+
+    let response = app.get("/api/v1/admin/metrics").acting_as(&admin).await;
+    response.assert_ok();
+    let body = response.json();
+    assert!(body["users"].as_i64().unwrap() >= 2);
+    assert!(body["queue"]["failed"].as_i64().is_some());
+
+    Ok(())
+}

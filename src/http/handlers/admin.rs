@@ -134,3 +134,32 @@ pub async fn failed_jobs(user: Authenticated<User>) -> laravel::Result<Json<serd
 
     Ok(Json(serde_json::json!({ "failed_jobs": rows })))
 }
+
+/// Operational + commercial aggregates (SPEC-021/022). Every number is
+/// computed live from source tables; definitions live in
+/// docs/analytics-definitions.md and next to the admin UI. No labels
+/// carry user/tenant ids (cardinality rule).
+pub async fn metrics(user: Authenticated<User>) -> laravel::Result<Json<serde_json::Value>> {
+    require_platform_admin(&user)?;
+
+    let organizations = Organization::query().count().await?;
+    let users = User::query().count().await?;
+    let subscriptions_by_status = Subscription::query().get().await?.into_iter().fold(
+        std::collections::BTreeMap::new(),
+        |mut acc: std::collections::BTreeMap<String, i64>, sub| {
+            *acc.entry(sub.status).or_default() += 1;
+            acc
+        },
+    );
+    let failed_jobs = laravel::db::table("failed_jobs").count().await?;
+    let queued_jobs = laravel::db::table("jobs").count().await?;
+    let workflow_runs = laravel::db::table("workflow_runs").count().await?;
+
+    Ok(Json(serde_json::json!({
+        "organizations": organizations,
+        "users": users,
+        "subscriptions_by_status": subscriptions_by_status,
+        "queue": { "queued": queued_jobs, "failed": failed_jobs },
+        "workflow_runs": workflow_runs,
+    })))
+}

@@ -51,6 +51,7 @@ pub fn routes(route: &mut Router) {
             route.get("/v1/billing/subscription", billing::show_subscription);
             route.get("/v1/admin/users/{user}/flags", crate::http::handlers::admin::user_flags);
             route.get("/v1/admin/failed-jobs", crate::http::handlers::admin::failed_jobs);
+            route.get("/v1/admin/metrics", crate::http::handlers::admin::metrics);
             route.put(
                 "/v1/admin/users/{user}/flags",
                 crate::http::handlers::admin::update_user_flag,

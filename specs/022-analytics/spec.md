@@ -1,6 +1,6 @@
 # SPEC-022: Analytics
 
-- **ID / Status:** SPEC-022 / SPECIFIED
+- **ID / Status:** SPEC-022 / IN_PROGRESS (definitions + live aggregates; revenue metrics await real payments)
 - **Milestone / Edition:** M4 / Pro
 
 ## Context / Problem / Objectives
