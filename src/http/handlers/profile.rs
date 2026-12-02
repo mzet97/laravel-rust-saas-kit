@@ -5,7 +5,6 @@ use laravel::model::update;
 use laravel::prelude::*;
 
 use crate::models::{User, UserPreference};
-use serde_json::json;
 
 #[laravel::input(fills = User)]
 #[validate(authenticated)]
