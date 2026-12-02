@@ -3,7 +3,7 @@ use laravel::prelude::*;
 use serde_json::json;
 
 use crate::http::guards::ApiTokens;
-use crate::http::handlers::{billing, invitations, members, projects, showcase};
+use crate::http::handlers::{billing, files, invitations, members, projects, showcase};
 
 pub fn routes(route: &mut Router) {
     route.get("/version", async || Json(json!({ "laravel": laravel::VERSION })));
@@ -13,6 +13,10 @@ pub fn routes(route: &mut Router) {
         route.get("/v1/projects", projects::api_index);
         route.post("/v1/projects", projects::api_store);
         route.post("/v1/organizations/{organization}/invitations", invitations::store);
+        route.get("/v1/files", files::api_index);
+        route.post("/v1/files", files::api_store);
+        route.get("/v1/files/{stored_file}/download", files::api_download);
+        route.delete("/v1/files/{stored_file}", files::api_destroy);
         route.get("/v1/billing/subscription", billing::show_subscription);
         route.post("/v1/billing/subscribe", billing::subscribe);
         route.post("/v1/billing/cancel", billing::cancel);
