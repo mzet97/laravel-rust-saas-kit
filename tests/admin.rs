@@ -73,3 +73,22 @@ async fn platform_admins_can_toggle_user_feature_flags(app: Application) -> lara
 
     Ok(())
 }
+
+#[laravel::test]
+async fn failed_jobs_inspection_is_platform_admin_only(app: Application) -> laravel::Result<()> {
+    let member = User::factory().create().await?;
+    let admin = User::factory().platform_admin().create().await?;
+
+    app.get("/api/v1/admin/failed-jobs")
+        .acting_as(&member)
+        .await
+        .assert_not_found();
+
+    app.get("/api/v1/admin/failed-jobs")
+        .acting_as(&admin)
+        .await
+        .assert_ok()
+        .assert_json(json!({ "failed_jobs": [] }));
+
+    Ok(())
+}

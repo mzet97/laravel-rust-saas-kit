@@ -38,6 +38,7 @@ pub fn routes(route: &mut Router) {
         route.post("/v1/notifications/{app_notification}/read", notifications::mark_read);
         route.get("/v1/billing/subscription", billing::show_subscription);
         route.get("/v1/admin/users/{user}/flags", crate::http::handlers::admin::user_flags);
+        route.get("/v1/admin/failed-jobs", crate::http::handlers::admin::failed_jobs);
         route.put(
             "/v1/admin/users/{user}/flags",
             crate::http::handlers::admin::update_user_flag,

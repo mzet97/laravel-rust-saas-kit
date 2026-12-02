@@ -109,3 +109,28 @@ async fn audit_flag_change(admin: &User, target: &User, name: &str, active: bool
     let _ = name;
     Ok(())
 }
+
+/// Failed queue jobs for operator inspection (SPEC-012 T-004 slice).
+/// Redrive is intentionally not automated here: operators inspect and
+/// fix the cause first (documented in the runbook task).
+pub async fn failed_jobs(user: Authenticated<User>) -> laravel::Result<Json<serde_json::Value>> {
+    require_platform_admin(&user)?;
+
+    // Payloads are excluded on purpose: they can carry secrets. Operators
+    // see queue, error and timing, then inspect the row out-of-band.
+    #[derive(laravel::db::FromRow, serde::Serialize)]
+    struct FailedJobRow {
+        id: i64,
+        queue: String,
+        error: String,
+        failed_at: laravel::time::Timestamp,
+    }
+
+    let rows: Vec<FailedJobRow> = laravel::db::table("failed_jobs")
+        .order_by(laravel::db::col("id").desc())
+        .limit(50)
+        .get()
+        .await?;
+
+    Ok(Json(serde_json::json!({ "failed_jobs": rows })))
+}
