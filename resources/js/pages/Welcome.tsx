@@ -196,8 +196,8 @@ export default function Welcome({ laravelVersion }: Props) {
             </main>
 
             <footer className="border-t border-zinc-100 py-6 text-center text-xs text-zinc-400 dark:border-zinc-900">
-                Laravel Rust SaaS Kit — Community edition (MIT, original code). Pro license is a draft subject to legal
-                review.
+                Laravel Rust SaaS Kit — open source with a revenue donation clause (1% above US$10,000/month; draft,
+                legal review pending).
             </footer>
         </div>
     );

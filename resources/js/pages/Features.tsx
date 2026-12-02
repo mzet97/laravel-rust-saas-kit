@@ -34,7 +34,7 @@ const groups = [
     {
         id: 'pro',
         title: 'Pro Edition',
-        note: 'Planned commercial release — not yet sold, nothing here charges you. Available only means implemented and covered by automated tests.',
+        note: 'Open source with the project donation clause — nothing here charges you. Available only means implemented and covered by automated tests.',
     },
 ] as const;
 

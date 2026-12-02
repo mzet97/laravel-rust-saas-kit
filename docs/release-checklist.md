@@ -39,3 +39,9 @@ evidence stays unchecked and blocks a Production Ready claim.
 NOT Production Ready yet: external publication (owner destination + authorization),
 physical packaging and publication remain open. Everything checked
 above is reproducible from the linked commands.
+
+## Licensing (fair-code model, ADR-013) — verified 2026-12-02
+- [x] Clause consistency (US$10,000 threshold, 1% rate, 30-day window) identical across LICENSE, FAQ, README and ADR-013 — enforced by `scripts/check-licensing.sh` in CI, with a proven negative test.
+- [x] No current-license claims from the old MIT/proprietary model in public surfaces (landing footer and Features subtitle corrected).
+- [x] License map published in THIRD_PARTY_NOTICES.md (LICENSE = project code; LICENSE.md = upstream skeleton MIT retained; old drafts superseded history).
+- [ ] Legal review of the donation clause (enforceability, tax treatment, donation channel + reporting format) — external counsel, owner decision. NOT verified by this checklist.

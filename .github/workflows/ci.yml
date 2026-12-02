@@ -58,6 +58,9 @@ jobs:
             - name: Test Community edition (no Pro features)
               run: cargo test --no-default-features
 
+            - name: Licensing consistency audit
+              run: sh scripts/check-licensing.sh
+
     frontend:
         name: Frontend
         runs-on: ubuntu-latest
