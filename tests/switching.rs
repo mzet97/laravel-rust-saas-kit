@@ -44,7 +44,7 @@ async fn switching_to_a_foreign_organization_is_hidden(app: Application) -> lara
     let outsider = User::factory().create().await?;
     let foreign = tenancy::ensure_initial_organization(&outsider).await?;
 
-    app.post(&format!("/organizations/{}/switch", foreign.id))
+    app.post(format!("/organizations/{}/switch", foreign.id))
         .acting_as(&user)
         .await
         .assert_not_found();
@@ -57,7 +57,7 @@ async fn members_can_switch_organizations(app: Application) -> laravel::Result<(
     let user = User::factory().create().await?;
     let organization = tenancy::ensure_initial_organization(&user).await?;
 
-    app.post(&format!("/organizations/{}/switch", organization.id))
+    app.post(format!("/organizations/{}/switch", organization.id))
         .acting_as(&user)
         .await
         .assert_redirect_to("/dashboard");
