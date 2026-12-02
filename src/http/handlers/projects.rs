@@ -5,7 +5,7 @@ use laravel::prelude::*;
 
 use crate::actions::audit;
 use crate::models::{Project, User};
-use crate::support::billing::{catalog, within_limit};
+use crate::support::billing::within_limit;
 use crate::support::tenancy::TenantContext;
 
 #[laravel::input(fills = Project)]
@@ -27,12 +27,9 @@ async fn active_tenant(user: &User, session: &Session) -> laravel::Result<Tenant
 
 /// Plan limits apply until subscriptions are persisted (SPEC-008/009):
 /// organizations without a subscription resolve to the Free plan.
-fn check_project_limit(used: i64) -> laravel::Result<()> {
-    let plans = catalog();
-    let free = plans.iter().find(|p| p.slug == "free");
-    if let Some(plan) = free
-        && !within_limit(plan, "projects.max", used)
-    {
+async fn check_project_limit(organization_id: i64, used: i64) -> laravel::Result<()> {
+    let plan = crate::actions::billing::plan_for_organization(organization_id).await?;
+    if !within_limit(&plan, "projects.max", used) {
         laravel::abort!(422, "Project limit reached for the current plan.");
     }
 
@@ -63,7 +60,7 @@ pub async fn store(user: Authenticated<User>, Valid(input): Valid<NewProject>) -
         .filter(Project::organization_id.eq(tenant.organization.id))
         .count()
         .await?;
-    check_project_limit(used as i64)?;
+    check_project_limit(tenant.organization.id, used as i64).await?;
 
     let project = create!(Project {
         user: &*user,
@@ -132,7 +129,7 @@ pub async fn api_store(user: Authenticated<User>, Valid(input): Valid<NewProject
         .filter(Project::organization_id.eq(tenant.organization.id))
         .count()
         .await?;
-    check_project_limit(used as i64)?;
+    check_project_limit(tenant.organization.id, used as i64).await?;
 
     let project = create!(Project {
         user: &*user,

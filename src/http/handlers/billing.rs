@@ -1,0 +1,86 @@
+use laravel::auth::Authenticated;
+use laravel::prelude::*;
+use serde_json::json;
+
+use crate::actions::{audit, billing};
+use crate::models::User;
+use crate::support::billing::{FakePaymentProvider, SubscriptionStatus};
+use crate::support::tenancy::TenantContext;
+
+#[laravel::input]
+#[validate(authenticated)]
+pub struct SubscribeRequest {
+    #[validate(required)]
+    pub plan_slug: String,
+}
+
+pub async fn show_subscription(user: Authenticated<User>) -> laravel::Result<Json<serde_json::Value>> {
+    let tenant = TenantContext::initial_for_user(&user).await?;
+    let plan = billing::plan_for_organization(tenant.organization.id).await?;
+    let subscription = billing::current_subscription(tenant.organization.id).await?;
+
+    Ok(Json(json!({
+        "plan_slug": plan.slug,
+        "status": subscription.as_ref().map(|s| s.status.as_str()).unwrap_or("none"),
+        "provider": subscription.as_ref().map(|s| s.provider.as_str()).unwrap_or("none"),
+    })))
+}
+
+pub async fn subscribe(
+    user: Authenticated<User>,
+    Valid(input): Valid<SubscribeRequest>,
+) -> laravel::Result<Json<serde_json::Value>> {
+    let tenant = TenantContext::initial_for_user(&user).await?;
+    if !tenant.can("billing.manage") {
+        laravel::abort!(403, "Your role cannot manage billing.");
+    }
+
+    // Until Stripe sandbox credentials are configured, only the fake
+    // provider is available — and it is hard-forbidden in production.
+    let app_env = std::env::var("APP_ENV").unwrap_or_else(|_| "local".to_string());
+    if FakePaymentProvider::ensure_allowed(&app_env).is_err() {
+        laravel::abort!(503, "No payment provider is configured.");
+    }
+
+    let subscription = billing::subscribe(&tenant.organization, &input.plan_slug, "fake").await?;
+
+    audit::record(
+        Some(user.id),
+        Some(tenant.organization.id),
+        "subscription.created",
+        "subscription",
+        Some(subscription.id),
+    )
+    .await?;
+
+    Ok(Json(json!({
+        "id": subscription.id,
+        "plan_slug": subscription.plan_slug,
+        "status": subscription.status,
+        "provider": subscription.provider,
+    })))
+}
+
+pub async fn cancel(user: Authenticated<User>) -> laravel::Result<Json<serde_json::Value>> {
+    let tenant = TenantContext::initial_for_user(&user).await?;
+    if !tenant.can("billing.manage") {
+        laravel::abort!(403, "Your role cannot manage billing.");
+    }
+
+    let Some(subscription) = billing::current_subscription(tenant.organization.id).await? else {
+        laravel::abort!(404);
+    };
+
+    let subscription = billing::transition(subscription, SubscriptionStatus::Canceled).await?;
+
+    audit::record(
+        Some(user.id),
+        Some(tenant.organization.id),
+        "subscription.canceled",
+        "subscription",
+        Some(subscription.id),
+    )
+    .await?;
+
+    Ok(Json(json!({ "status": subscription.status })))
+}
