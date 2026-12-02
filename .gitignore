@@ -20,3 +20,6 @@
 /dist
 /public/build
 /bootstrap/ssr
+
+/test-results
+/playwright-report

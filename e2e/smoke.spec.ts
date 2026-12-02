@@ -1,0 +1,32 @@
+import { test, expect } from '@playwright/test';
+
+const BASE = process.env.BASE_URL ?? 'http://127.0.0.1:8000';
+
+test('landing, features and docs render', async ({ page }) => {
+    await page.goto(BASE + '/');
+    await expect(page.getByText('Build your next SaaS with Rust')).toBeVisible();
+
+    await page.goto(BASE + '/features');
+    await expect(page.getByText('Every framework capability, mapped')).toBeVisible();
+
+    await page.goto(BASE + '/docs/billing-and-plans');
+    await expect(page.getByRole('heading', { name: 'Billing, Plans & Subscriptions' })).toBeVisible();
+});
+
+test('register, dashboard and project creation flow', async ({ page }) => {
+    const email = `e2e-${Date.now()}@example.com`;
+
+    await page.goto(BASE + '/register');
+    await page.getByLabel('Name').fill('E2E User');
+    await page.getByLabel('Email').fill(email);
+    await page.getByLabel('Password', { exact: true }).fill('correct-horse-battery');
+    await page.getByLabel('Confirm password').fill('correct-horse-battery');
+    await page.getByRole('button', { name: 'Create account' }).click();
+
+    await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
+
+    await page.goto(BASE + '/projects');
+    await page.getByPlaceholder('New project name').fill('E2E Project');
+    await page.getByRole('button', { name: 'Create' }).click();
+    await expect(page.getByText('E2E Project')).toBeVisible();
+});
