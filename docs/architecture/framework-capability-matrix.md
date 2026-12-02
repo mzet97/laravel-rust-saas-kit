@@ -28,3 +28,5 @@ States: Implemented / Verified / Optional / Not applicable / Blocked by framewor
 | MFA TOTP / API keys / Webhook signing / Money type | No dedicated guide in 0.1.4 docs index | Identity/API/Webhooks/Billing | Blocked by framework — external crate or own code needs justification in spec research |
 
 Limitations: 0.x is beta; breaking changes possible before 1.0. Migrations are forward-only. Every API above must pass a minimal compile proof in its milestone before definitive implementation.
+
+- AWS (emulator): `s3`/`ses` features enabled with `aws-sdk-s3` pinned to 1.90.0 (newer cannot resolve: crypto-bigint ^0.7.10 missing); S3 disk proven against LocalStack, SES identity verified, SQS queue created. See `specs/021-observability/research-aws.md`.

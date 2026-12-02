@@ -41,6 +41,17 @@ services:
         volumes:
             - minio-data:/data
 
+    localstack:
+        profiles: ['aws']
+        image: localstack/localstack:3.8.1
+        environment:
+            SERVICES: s3,sqs,ses
+            AWS_DEFAULT_REGION: us-east-1
+        ports:
+            - '${LOCALSTACK_PORT:-4566}:4566'
+        volumes:
+            - localstack-data:/var/lib/localstack
+
     mailpit:
         image: axllent/mailpit:latest
         ports:
@@ -64,6 +75,7 @@ services:
                 condition: service_healthy
 
 volumes:
+    localstack-data:
     postgres-data:
     redis-data:
     minio-data:
