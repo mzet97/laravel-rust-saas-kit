@@ -6,6 +6,13 @@ use laravel::schedule::{self, Schedule};
 fn schedule(schedule: &mut Schedule) {
     schedule.command("inspire").hourly();
     schedule.call(prune_expired_invitations).daily();
+    schedule.call(prune_orphan_files).daily();
+}
+
+async fn prune_orphan_files() -> laravel::Result<()> {
+    crate::jobs::prune_orphan_files::PruneOrphanFiles.dispatch().await?;
+
+    Ok(())
 }
 
 async fn prune_expired_invitations() -> laravel::Result<()> {
