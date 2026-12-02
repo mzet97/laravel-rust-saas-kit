@@ -120,13 +120,11 @@ pub async fn accept(
     )
     .await?;
 
-    if let Err(error) = crate::events::MemberJoined {
+    let event = crate::events::MemberJoined {
         organization_id: invitation.organization_id,
         user_id: user.id,
-    }
-    .dispatch()
-    .await
-    {
+    };
+    if let Err(error) = event.dispatch().await {
         tracing::warn!(%error, "MemberJoined broadcast failed");
     }
 
