@@ -1,3 +1,7 @@
+import { useEffect, useState } from 'react';
+
+import { detectLocale, locales, saveLocale, t, type Locale } from '../i18n';
+
 interface Props {
     laravelVersion: string;
 }
@@ -41,6 +45,17 @@ const plans = [
 ];
 
 export default function Welcome({ laravelVersion }: Props) {
+    const [locale, setLocale] = useState<Locale>('en-US');
+
+    useEffect(() => {
+        setLocale(detectLocale());
+    }, []);
+
+    const changeLocale = (next: Locale) => {
+        setLocale(next);
+        saveLocale(next);
+    };
+
     return (
         <div className="min-h-screen bg-white text-zinc-900 dark:bg-zinc-950 dark:text-zinc-50">
             <header className="mx-auto flex max-w-6xl items-center justify-between px-6 py-5">
@@ -64,6 +79,21 @@ export default function Welcome({ laravelVersion }: Props) {
                     <a href="/projects" className="hover:text-zinc-900 dark:hover:text-white">
                         Demo
                     </a>
+                    <label className="sr-only" htmlFor="locale">
+                        Language
+                    </label>
+                    <select
+                        id="locale"
+                        value={locale}
+                        onChange={(e) => changeLocale(e.target.value as Locale)}
+                        className="rounded-md border border-zinc-200 bg-transparent px-2 py-1 text-xs dark:border-zinc-800"
+                    >
+                        {locales.map((l) => (
+                            <option key={l.id} value={l.id}>
+                                {l.label}
+                            </option>
+                        ))}
+                    </select>
                 </nav>
             </header>
 
@@ -74,7 +104,7 @@ export default function Welcome({ laravelVersion }: Props) {
                         Laravel team
                     </p>
                     <h1 className="mx-auto mt-4 max-w-3xl text-4xl font-semibold tracking-tight sm:text-5xl">
-                        Build your next SaaS with Rust, without rebuilding the foundations.
+                        {t(locale, 'tagline')}
                     </h1>
                     <p className="mx-auto mt-4 max-w-2xl text-zinc-500">
                         Auth, organizations, billing, durable workflows, and admin — a commercial starter kit on typed
@@ -85,13 +115,13 @@ export default function Welcome({ laravelVersion }: Props) {
                             href="#early-access"
                             className="rounded-lg bg-zinc-900 px-5 py-2.5 text-sm font-medium text-white dark:bg-white dark:text-zinc-900"
                         >
-                            Join Early Access
+                            {t(locale, 'earlyAccess')}
                         </a>
                         <a
                             href="/projects"
                             className="rounded-lg border border-zinc-200 px-5 py-2.5 text-sm font-medium dark:border-zinc-800"
                         >
-                            View live demo
+                            {t(locale, 'viewDemo')}
                         </a>
                     </div>
                 </section>
