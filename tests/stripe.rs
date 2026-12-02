@@ -114,7 +114,7 @@ async fn forged_webhooks_change_nothing(app: Application) -> laravel::Result<()>
 }
 
 #[laravel::test]
-async fn checkout_sessions_are_created_through_the_boundary(app: Application) -> laravel::Result<()> {
+async fn checkout_sessions_are_created_through_the_boundary(_app: Application) -> laravel::Result<()> {
     let _http = client::fake()
         .with(
             "api.stripe.com/v1/customers",
