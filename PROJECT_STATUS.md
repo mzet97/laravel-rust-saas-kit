@@ -5,6 +5,7 @@
 - **Environment:** Docker via `distrobox-host-exec` (Docker 29.10.0, Compose v5.7.1); no AWS budget — local only.
 
 ## Completed
+- SDD completion pass: 30/30 specs, 4 templates, plan/tasks/acceptance/verification for all 16 implemented specs, 12 expanded ADRs, formal data model, OpenAPI contract, 100% traceability matrix; `scripts/check-sdd.sh` passes.
 - Installer inspected (cargo-dist, sha256-verified, installs to `~/.laravel/bin`, PATH untouched) and CLI installed.
 - Official Rust skeleton generated, inspected, promoted to repo root; package renamed `laravel-rust-saas-kit`.
 - Constitution, spec index, SPEC-000/001/002, capability matrix, threat model (summary), traceability created.
