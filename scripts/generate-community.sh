@@ -36,4 +36,4 @@ if [ -e "$OUT/LICENSE-PRO-DRAFT" ] || [ -e "$OUT/.env" ]; then
     exit 1
 fi
 
-echo "Community candidate generated at dist/community/ (NOT yet standalone-verified; see docs/known-limitations.md)"
+echo "Community candidate generated at dist/community/ (edition verified via cargo test --no-default-features; packaging still gated by SPEC-027/029)"
