@@ -33,6 +33,14 @@ pub struct Asaas {
     pub base_url: Option<String>,
 }
 
+/// Merchant-of-record product page (Gumroad). When unset, the landing
+/// falls back to the download/early-access path — never a dead checkout.
+#[derive(Debug, Clone, Section)]
+pub struct Commerce {
+    #[env("GUMROAD_PRODUCT_URL")]
+    pub gumroad_url: Option<String>,
+}
+
 #[derive(Debug, Clone, Section)]
 pub struct Ai {
     #[env("AI_PROVIDER")]

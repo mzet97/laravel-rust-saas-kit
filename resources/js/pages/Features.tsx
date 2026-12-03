@@ -29,7 +29,7 @@ const groups = [
     {
         id: 'community',
         title: 'Every Build',
-        note: 'Free under MIT for original code. A useful standalone starter: auth, typed models, Inertia frontend, queue jobs, CLI and Docker.',
+        note: 'Included in every build under the fair-code license: auth, typed models, Inertia frontend, queue jobs, CLI and Docker.',
     },
     {
         id: 'pro',
