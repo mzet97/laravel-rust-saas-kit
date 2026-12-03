@@ -37,6 +37,15 @@ pub async fn features_page(auth: Auth<User>) -> laravel::Result<Page> {
 pub fn docs_topics() -> Vec<serde_json::Value> {
     [
         ("getting-started", "Getting Started", "Getting Started"),
+        ("tutorial-first-app", "Getting Started", "Tutorial: Your First App"),
+        ("tutorial-team-and-billing", "Getting Started", "Tutorial: Team & Billing"),
+        ("tutorial-integrate-and-ship", "Getting Started", "Tutorial: Integrate & Ship"),
+        ("guide-authentication", "Guides", "Guide: Authentication & Sessions"),
+        ("guide-tenancy-rbac", "Guides", "Guide: Multi-Tenancy & RBAC"),
+        ("guide-billing", "Guides", "Guide: Billing with Stripe & Asaas"),
+        ("guide-workflows", "Guides", "Guide: Durable Workflows"),
+        ("guide-files", "Guides", "Guide: Files & Signed Downloads"),
+        ("guide-ai-gateway", "Guides", "Guide: AI Gateway & Metering"),
         ("architecture", "Core Concepts", "Architecture"),
         ("identity-and-sessions", "Core Concepts", "Identity & Sessions"),
         ("tenancy-and-rbac", "Core Concepts", "Tenancy, Organizations & RBAC"),

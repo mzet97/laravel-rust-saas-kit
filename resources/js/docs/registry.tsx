@@ -17,18 +17,34 @@ export const topics: DocTopic[] = [
         slug: 'getting-started',
         group: 'Getting Started',
         title: 'Getting Started',
-        description: 'Install the kit, start the local stack, and run your first SaaS in minutes.',
+        description: 'How to use these docs, then run the kit in minutes.',
         toc: [
+            { id: 'how-to-use', label: 'How to use these docs' },
             { id: 'prerequisites', label: 'Prerequisites' },
             { id: 'run-locally', label: 'Run it locally' },
             { id: 'demo-routes', label: 'Demo routes' },
         ],
         body: (
             <>
+                <h3 id="how-to-use">How to use these docs</h3>
+                <p>These docs are organized into three sections, like the Next.js documentation:</p>
+                <p>
+                    <strong>Getting Started</strong> — a step-by-step tutorial that builds a working SaaS: first app,
+                    team and billing, then integrations and shipping. Start here if this is your first hour with the
+                    kit.
+                </p>
+                <p>
+                    <strong>Guides</strong> — task-focused walkthroughs for one use case each (auth, tenancy, billing,
+                    workflows, files, AI). Choose what is relevant to you.
+                </p>
+                <p>
+                    <strong>Reference</strong> — Core Concepts, Commerce, Operations and the Rust API Reference:
+                    detailed, factual documentation for every feature, with code copied from this repository.
+                </p>
                 <h3 id="prerequisites">Prerequisites</h3>
                 <p>
-                    Rust 1.99+, Node 22/24, and Docker. Nothing else — the Community edition runs fully locally with no
-                    commercial credentials.
+                    Rust 1.99+, Node 22/24, and Docker. This documentation assumes you are comfortable with Rust basics
+                    and web development; no PHP or Laravel experience is assumed.
                 </p>
                 <h3 id="run-locally">Run it locally</h3>
                 <CodeBlock file="terminal">{`docker compose up -d postgres redis minio mailpit
@@ -40,20 +56,405 @@ cargo run --bin laravel-rust-saas-kit -- migrate
 cargo run --bin laravel-rust-saas-kit   # http://127.0.0.1:8000
 npm run build`}</CodeBlock>
                 <p>
-                    <code>doctor</code> fails with actionable messages when anything is missing — run it first whenever
-                    the app misbehaves.
+                    <strong>Good to know:</strong> <code>doctor</code> fails with actionable messages when anything is
+                    missing — run it first whenever the app misbehaves. Continue to{' '}
+                    <Link href="/docs/tutorial-first-app">Tutorial: Your First App</Link> when the landing page loads.
                 </p>
                 <h3 id="demo-routes">Demo routes</h3>
                 <p>
                     <code>/</code> landing, <code>/features</code> capability showcase, <code>/docs</code> this
-                    documentation, <code>/register</code> and <code>/login</code> for auth, then <code>/dashboard</code>
-                    , <code>/projects</code> and <code>/organizations</code> when signed in. Health checks live at{' '}
-                    <code>/health/live</code> and <code>/health/ready</code>; the framework also exposes{' '}
-                    <code>/up</code>.
+                    documentation, <code>/register</code> and <code>/login</code> for auth, then the real app at{' '}
+                    <code>/dashboard</code>. Health checks live at <code>/health/live</code> and{' '}
+                    <code>/health/ready</code>.
                 </p>
             </>
         ),
     },
+
+    {
+        slug: 'tutorial-first-app',
+        group: 'Getting Started',
+        title: 'Tutorial: Your First App',
+        description: 'Register, watch onboarding run, create a project, and search with Ctrl+K.',
+        toc: [
+            { id: 'step-1', label: '1. Create your account' },
+            { id: 'step-2', label: '2. Create a project' },
+            { id: 'step-3', label: '3. Search everything' },
+            { id: 'next-steps', label: 'Next steps' },
+        ],
+        body: (
+            <>
+                <p>
+                    In this tutorial you will use the kit the way your customers will: sign up, let the onboarding
+                    workflow provision your organization, and create real data.
+                </p>
+                <h3 id="step-1">1. Create your account</h3>
+                <p>
+                    Open <code>/register</code>, create an account, and verify the e-mail from Mailpit (
+                    <code>http://127.0.0.1:8025</code>). Registration starts the durable <code>OnboardUser</code>{' '}
+                    workflow exactly once per user: it provisions your initial organization, sleeps three days in
+                    persisted state, then counts projects.
+                </p>
+                <CodeBlock file="src/workflows/onboard_user.rs">{`run.step("provision initial organization", …).await?;
+run.sleep(3.days()).await?;
+let projects = run.step("count projects", …).await?;`}</CodeBlock>
+                <p>
+                    <strong>Good to know:</strong> you can watch that run live under <code>Workflows</code> in the app —
+                    it reads the framework's own <code>workflow_runs</code> table.
+                </p>
+                <h3 id="step-2">2. Create a project</h3>
+                <p>
+                    On the dashboard, follow the guided tour and create your first project. Projects belong to your
+                    organization, never to a client-supplied tenant id.
+                </p>
+                <h3 id="step-3">3. Search everything</h3>
+                <p>
+                    Press <code>Ctrl+K</code> anywhere in the app and type the project name. Search is filtered by your
+                    memberships and roles — foreign tenants return zero results, not errors.
+                </p>
+                <h3 id="next-steps">Next steps</h3>
+                <p>
+                    Continue to <Link href="/docs/tutorial-team-and-billing">Tutorial: Team &amp; Billing</Link> to
+                    invite a teammate and activate a subscription.
+                </p>
+            </>
+        ),
+    },
+    {
+        slug: 'tutorial-team-and-billing',
+        group: 'Getting Started',
+        title: 'Tutorial: Team & Billing',
+        description: 'Invite a member, assign roles, subscribe with Stripe sandbox, and read usage.',
+        toc: [
+            { id: 'step-1', label: '1. Invite a teammate' },
+            { id: 'step-2', label: '2. Subscribe (Stripe sandbox)' },
+            { id: 'step-3', label: '3. Read usage' },
+            { id: 'next-steps', label: 'Next steps' },
+        ],
+        body: (
+            <>
+                <h3 id="step-1">1. Invite a teammate</h3>
+                <p>
+                    Under <code>Organizations</code>, invite an e-mail and pick a role (owner, admin, billing, member,
+                    viewer). Invitations are hashed, expiring and single-use; the e-mail arrives via the queued{' '}
+                    <code>SendInvitationEmail</code> job.
+                </p>
+                <p>
+                    <strong>Good to know:</strong> a viewer cannot create projects — RBAC is enforced in the backend on
+                    every mutation, not hidden in the UI.
+                </p>
+                <h3 id="step-2">2. Subscribe (Stripe sandbox)</h3>
+                <p>
+                    Open <code>Billing &amp; Usage</code> and start the Starter plan. With test keys configured you are
+                    redirected to Stripe hosted checkout; pay with card <code>4242 4242 4242 4242</code>. The signed
+                    webhook — never the browser redirect — activates the subscription.
+                </p>
+                <CodeBlock file="src/support/billing.rs (state machine)">{`trialing -> active -> past_due -> active
+     |          |           |
+     +----------+-----------+-> canceled`}</CodeBlock>
+                <h3 id="step-3">3. Read usage</h3>
+                <p>
+                    The same page shows period usage per metric. Consumption is idempotent: replaying the same key
+                    records nothing twice, and plan limits are enforced inside the recording transaction.
+                </p>
+                <h3 id="next-steps">Next steps</h3>
+                <p>
+                    Continue to <Link href="/docs/tutorial-integrate-and-ship">Tutorial: Integrate &amp; Ship</Link>, or
+                    go deeper with <Link href="/docs/guide-billing">Guide: Billing with Stripe &amp; Asaas</Link>.
+                </p>
+            </>
+        ),
+    },
+    {
+        slug: 'tutorial-integrate-and-ship',
+        group: 'Getting Started',
+        title: 'Tutorial: Integrate & Ship',
+        description: 'API keys, outgoing webhooks, private files, and the production checklist.',
+        toc: [
+            { id: 'step-1', label: '1. Create an API key' },
+            { id: 'step-2', label: '2. Register a webhook' },
+            { id: 'step-3', label: '3. Upload a file' },
+            { id: 'step-4', label: '4. Ship checklist' },
+        ],
+        body: (
+            <>
+                <h3 id="step-1">1. Create an API key</h3>
+                <p>
+                    Under <code>Settings → API Keys</code>, create a key. The full token is shown exactly once; only its
+                    SHA-256 hash is stored. Call the API with it:
+                </p>
+                <CodeBlock file="terminal">{`curl http://127.0.0.1:8000/api/v1/projects \
+  -H "Authorization: Bearer <your-key>"`}</CodeBlock>
+                <h3 id="step-2">2. Register a webhook</h3>
+                <p>
+                    Under <code>Settings → Webhooks</code>, register an HTTPS endpoint. Deliveries are signed (HMAC over
+                    timestamp + payload), retried and recorded; public URLs are SSRF-validated.
+                </p>
+                <h3 id="step-3">3. Upload a file</h3>
+                <p>
+                    Under <code>Files</code>, upload any file. It lands in your tenant namespace under the plan byte
+                    limit, and downloads are 5-minute signed URLs.
+                </p>
+                <h3 id="step-4">4. Ship checklist</h3>
+                <p>
+                    Before production: run <code>saas-kit doctor</code>, set real provider keys (the fake payment
+                    provider is forbidden in production), put workers and the scheduler under a supervisor, and read{' '}
+                    <Link href="/docs/deployment-and-security">Deployment &amp; Security</Link>.
+                </p>
+                <p>
+                    <strong>Good to know:</strong> you have now used every commercial module of the kit end-to-end. The
+                    Guides section goes deeper on each one.
+                </p>
+            </>
+        ),
+    },
+    {
+        slug: 'guide-authentication',
+        group: 'Guides',
+        title: 'Guide: Authentication & Sessions',
+        description: 'How registration, sessions, verification and password reset work — and how to rely on them.',
+        toc: [
+            { id: 'concepts', label: 'Concepts' },
+            { id: 'steps', label: 'Steps' },
+            { id: 'example', label: 'Example' },
+            { id: 'next-steps', label: 'Next steps' },
+        ],
+        body: (
+            <>
+                <h3 id="concepts">Concepts</h3>
+                <p>
+                    Authentication proves who the user is; session management tracks that state across requests;
+                    authorization decides what they may touch. The kit implements the first two here and covers
+                    authorization in <Link href="/docs/guide-tenancy-rbac">Multi-Tenancy &amp; RBAC</Link>.
+                </p>
+                <h3 id="steps">Steps</h3>
+                <p>
+                    <strong>1.</strong> Registration validates input, hashes the password and starts onboarding.{' '}
+                    <strong>2.</strong> E-mail verification uses signed, expiring links. <strong>3.</strong> Password
+                    reset never reveals whether an e-mail exists (anti-enumeration).
+                </p>
+                <h3 id="example">Example</h3>
+                <CodeBlock file="src/routes/web.rs">{`route.get("/verify-email/{id}/{hash}", verification::verify);
+route.post("/forgot-password", passwords::send_reset_link);`}</CodeBlock>
+                <p>
+                    <strong>Good to know:</strong> API access is separate — hashed bearer tokens, never the session
+                    cookie. See <Link href="/docs/public-api">Public API</Link>.
+                </p>
+                <h3 id="next-steps">Next steps</h3>
+                <p>
+                    Continue with <Link href="/docs/identity-and-sessions">Identity &amp; Sessions (reference)</Link>.
+                </p>
+            </>
+        ),
+    },
+    {
+        slug: 'guide-tenancy-rbac',
+        group: 'Guides',
+        title: 'Guide: Multi-Tenancy & RBAC',
+        description: 'Membership-proven tenant isolation and five roles, enforced in the backend.',
+        toc: [
+            { id: 'concepts', label: 'Concepts' },
+            { id: 'steps', label: 'Steps' },
+            { id: 'example', label: 'Example' },
+            { id: 'next-steps', label: 'Next steps' },
+        ],
+        body: (
+            <>
+                <h3 id="concepts">Concepts</h3>
+                <p>
+                    The tenant is resolved from an authenticated membership — never from a client-supplied id.
+                    Cross-tenant existence is hidden with 404s, and every mutation checks the role server-side.
+                </p>
+                <h3 id="steps">Steps</h3>
+                <p>
+                    <strong>1.</strong> Resolve <code>TenantContext</code> from the user. <strong>2.</strong> Scope
+                    every query by organization. <strong>3.</strong> Gate mutations with{' '}
+                    <code>tenant.can(permission)</code>.
+                </p>
+                <h3 id="example">Example</h3>
+                <CodeBlock file="src/support/tenancy.rs">{`let membership = OrganizationMembership::first_where(
+    OrganizationMembership::organization_id.eq(organization_id)
+        & OrganizationMembership::user_id.eq(user.id),
+).await?;`}</CodeBlock>
+                <p>
+                    <strong>Good to know:</strong> transferring ownership keeps a valid-owner invariant — an
+                    organization can never be left ownerless.
+                </p>
+                <h3 id="next-steps">Next steps</h3>
+                <p>
+                    Reference: <Link href="/docs/tenancy-and-rbac">Tenancy, Organizations &amp; RBAC</Link>.
+                </p>
+            </>
+        ),
+    },
+    {
+        slug: 'guide-billing',
+        group: 'Guides',
+        title: 'Guide: Billing with Stripe & Asaas',
+        description: 'Hosted checkout, signed webhooks, the subscription state machine, and Pix behind one boundary.',
+        toc: [
+            { id: 'concepts', label: 'Concepts' },
+            { id: 'steps', label: 'Steps' },
+            { id: 'example', label: 'Example' },
+            { id: 'next-steps', label: 'Next steps' },
+        ],
+        body: (
+            <>
+                <h3 id="concepts">Concepts</h3>
+                <p>
+                    Checkout is hosted by the provider; subscription state is driven only by signed, deduplicated
+                    webhooks and mapped into the internal state machine. Money is integer minor units.
+                </p>
+                <h3 id="steps">Steps</h3>
+                <p>
+                    <strong>1.</strong> Configure keys in <code>.env</code>. <strong>2.</strong> Subscribe from{' '}
+                    <code>/billing</code>. <strong>3.</strong> Forward webhooks (
+                    <code>stripe listen --forward-to localhost:8000/api/webhooks/stripe</code>). <strong>4.</strong>{' '}
+                    Watch activation from <code>invoice.paid</code>.
+                </p>
+                <h3 id="example">Example</h3>
+                <CodeBlock file="terminal">{`stripe listen --forward-to localhost:8000/api/webhooks/stripe
+# pay in hosted checkout with 4242 4242 4242 4242 (test mode)`}</CodeBlock>
+                <p>
+                    <strong>Good to know:</strong> the fake provider is dev-only and is rejected at boot in production;
+                    redirects never activate subscriptions.
+                </p>
+                <h3 id="next-steps">Next steps</h3>
+                <p>
+                    Reference: <Link href="/docs/billing-and-plans">Billing, Plans &amp; Subscriptions</Link> and{' '}
+                    <Link href="/docs/entitlements-and-metering">Entitlements &amp; Usage Metering</Link>.
+                </p>
+            </>
+        ),
+    },
+    {
+        slug: 'guide-workflows',
+        group: 'Guides',
+        title: 'Guide: Durable Workflows',
+        description: 'Steps that persist, sleeps that survive restarts, and recovery after worker kills.',
+        toc: [
+            { id: 'concepts', label: 'Concepts' },
+            { id: 'steps', label: 'Steps' },
+            { id: 'example', label: 'Example' },
+            { id: 'next-steps', label: 'Next steps' },
+        ],
+        body: (
+            <>
+                <h3 id="concepts">Concepts</h3>
+                <p>
+                    A workflow is a sequence of persisted steps with durable sleeps. If the worker dies mid-run, the run
+                    resumes from the last completed step — proven by a kill-and-recover drill.
+                </p>
+                <h3 id="steps">Steps</h3>
+                <p>
+                    <strong>1.</strong> Define steps with idempotent side effects. <strong>2.</strong> Sleep with{' '}
+                    <code>run.sleep(...)</code> instead of holding a worker. <strong>3.</strong> Watch runs in the app's{' '}
+                    <code>Workflows</code> page.
+                </p>
+                <h3 id="example">Example</h3>
+                <CodeBlock file="src/workflows/onboard_user.rs">{`#[workflow]
+impl OnboardUser {
+    async fn handle(self, run: &Run) -> laravel::Result<()> {
+        run.step("provision initial organization", …).await?;
+        run.sleep(3.days()).await?;
+        Ok(())
+    }
+}`}</CodeBlock>
+                <p>
+                    <strong>Good to know:</strong> side effects must be safe to replay —{' '}
+                    <code>ensure_initial_organization</code> is idempotent by design.
+                </p>
+                <h3 id="next-steps">Next steps</h3>
+                <p>
+                    Reference: <Link href="/docs/workflows-and-queues">Workflows, Queues &amp; Scheduler</Link>.
+                </p>
+            </>
+        ),
+    },
+    {
+        slug: 'guide-files',
+        group: 'Guides',
+        title: 'Guide: Files & Signed Downloads',
+        description: 'Tenant-namespaced private files, plan byte limits, and expiring download URLs.',
+        toc: [
+            { id: 'concepts', label: 'Concepts' },
+            { id: 'steps', label: 'Steps' },
+            { id: 'example', label: 'Example' },
+            { id: 'next-steps', label: 'Next steps' },
+        ],
+        body: (
+            <>
+                <h3 id="concepts">Concepts</h3>
+                <p>
+                    Files are private by default, stored under the tenant namespace, and downloaded through signed URLs
+                    that expire in five minutes. Foreign files are invisible (404).
+                </p>
+                <h3 id="steps">Steps</h3>
+                <p>
+                    <strong>1.</strong> Upload under <code>Files</code> (plan byte limit enforced). <strong>2.</strong>{' '}
+                    Download via the signed link. <strong>3.</strong> Let the orphan-cleanup job prune unreferenced
+                    objects.
+                </p>
+                <h3 id="example">Example</h3>
+                <CodeBlock file="src/http/handlers/files.rs">{`fn tenant_file(file: &StoredFile, tenant: &TenantContext)
+    -> laravel::Result<()>
+{
+    if file.organization_id != tenant.organization.id {
+        laravel::abort!(404);
+    }
+    Ok(())
+}`}</CodeBlock>
+                <p>
+                    <strong>Good to know:</strong> storage runs on S3/MinIO with the same code path — only the disk
+                    configuration changes.
+                </p>
+                <h3 id="next-steps">Next steps</h3>
+                <p>
+                    Reference: <Link href="/docs/files-and-storage">Files &amp; Storage</Link>.
+                </p>
+            </>
+        ),
+    },
+    {
+        slug: 'guide-ai-gateway',
+        group: 'Guides',
+        title: 'Guide: AI Gateway & Metering',
+        description: 'Per-organization encrypted keys, streamed replies, and token metering before calls.',
+        toc: [
+            { id: 'concepts', label: 'Concepts' },
+            { id: 'steps', label: 'Steps' },
+            { id: 'example', label: 'Example' },
+            { id: 'next-steps', label: 'Next steps' },
+        ],
+        body: (
+            <>
+                <h3 id="concepts">Concepts</h3>
+                <p>
+                    Each organization may bring its own provider key (encrypted at rest). Tokens are metered per tenant
+                    before calls, so plan limits apply to AI usage like any other metric.
+                </p>
+                <h3 id="steps">Steps</h3>
+                <p>
+                    <strong>1.</strong> Configure the provider under <code>AI Playground</code> settings.{' '}
+                    <strong>2.</strong> Chat with streamed replies and persisted history. <strong>3.</strong> Read token
+                    usage on <code>Billing &amp; Usage</code>.
+                </p>
+                <h3 id="example">Example</h3>
+                <CodeBlock file="src/routes/api.rs">{`route.post("/v1/ai/chat", ai::api_chat);
+route.post("/v1/ai/chat/stream", ai::api_chat_stream);
+route.put("/v1/ai/config", ai::update_config); // BYOK, encrypted`}</CodeBlock>
+                <p>
+                    <strong>Good to know:</strong> without a configured key the playground reports the missing
+                    configuration instead of silently falling back to a fake provider.
+                </p>
+                <h3 id="next-steps">Next steps</h3>
+                <p>
+                    Next: <Link href="/docs/entitlements-and-metering">Entitlements &amp; Usage Metering</Link>.
+                </p>
+            </>
+        ),
+    },
+
     {
         slug: 'architecture',
         group: 'Core Concepts',

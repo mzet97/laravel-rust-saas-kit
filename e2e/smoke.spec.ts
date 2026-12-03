@@ -13,6 +13,14 @@ test('landing, features and docs render', async ({ page }) => {
     await page.goto(BASE + '/docs/billing-and-plans');
     await expect(page.getByRole('heading', { name: 'Billing, Plans & Subscriptions' })).toBeVisible();
 
+    // Tutorial walks end-to-end through the pager, Next.js-docs style.
+    await page.goto(BASE + '/docs/getting-started');
+    await expect(page.getByRole('heading', { name: 'How to use these docs' })).toBeVisible();
+    await page.getByRole('link', { name: /Tutorial: Your First App/ }).last().click();
+    await expect(page.getByRole('heading', { name: 'Tutorial: Your First App' })).toBeVisible();
+    await page.getByRole('link', { name: /Tutorial: Team & Billing/ }).last().click();
+    await expect(page.getByRole('heading', { name: 'Tutorial: Team & Billing' })).toBeVisible();
+
     // Next.js-style code examples: real file label + working Copy button.
     await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
     await page.goto(BASE + '/docs/workflows-and-queues');
