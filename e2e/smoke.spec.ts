@@ -4,7 +4,8 @@ const BASE = process.env.BASE_URL ?? 'http://127.0.0.1:8000';
 
 test('landing, features and docs render', async ({ page }) => {
     await page.goto(BASE + '/');
-    await expect(page.getByText('Build your next SaaS with Rust')).toBeVisible();
+    await expect(page.getByText('Ship your SaaS in Rust')).toBeVisible();
+    await expect(page.getByText('Fair-code pricing, in plain math')).toBeVisible();
 
     await page.goto(BASE + '/features');
     await expect(page.getByText('Every framework capability, mapped')).toBeVisible();
@@ -47,6 +48,14 @@ test('app shell navigates billing, files and settings', async ({ page }) => {
 
     await page.getByRole('link', { name: 'Files' }).click();
     await expect(page.getByRole('heading', { name: 'Files' })).toBeVisible();
+
+    await page.getByRole('link', { name: 'Workflows' }).click();
+    await expect(page.getByRole('heading', { name: 'Workflows' })).toBeVisible();
+
+    // Command palette opens with Ctrl+K and searches tenant data.
+    await page.keyboard.press('Control+k');
+    await expect(page.getByPlaceholder('Search projects, files, organizations…')).toBeVisible();
+    await page.keyboard.press('Escape');
 
     await page.getByRole('link', { name: 'API Keys' }).click();
     await expect(page.getByRole('heading', { name: 'API Keys' })).toBeVisible();

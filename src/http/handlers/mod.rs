@@ -31,3 +31,5 @@ pub mod verification;
 #[cfg(feature = "pro")]
 pub mod webhooks;
 pub mod welcome;
+#[cfg(feature = "pro")]
+pub mod workflows;

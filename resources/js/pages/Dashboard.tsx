@@ -1,4 +1,4 @@
-import { Form, Link, router } from '@inertiajs/react';
+import { Link, router } from '@inertiajs/react';
 
 import AppLayout from '../layouts/AppLayout';
 import { useEcho } from '@laravel/echo-react';
@@ -11,14 +11,33 @@ interface Project {
     status: string;
 }
 
+interface Checklist {
+    has_project: boolean;
+    has_member: boolean;
+    has_file: boolean;
+    has_api_key: boolean;
+    has_webhook: boolean;
+    has_subscription: boolean;
+}
+
 interface Props {
     name: string;
     projects: Project[];
+    checklist?: Checklist;
     organization_id?: number;
     locale?: Locale;
 }
 
-export default function Dashboard({ name, projects, organization_id, locale = 'en-US' }: Props) {
+const TOUR: { key: keyof Checklist; label: string; href: string }[] = [
+    { key: 'has_project', label: 'Create your first project', href: '/projects' },
+    { key: 'has_member', label: 'Invite a teammate', href: '/organizations' },
+    { key: 'has_file', label: 'Upload a file (signed downloads)', href: '/files' },
+    { key: 'has_api_key', label: 'Create an API key (shown once)', href: '/settings/api-keys' },
+    { key: 'has_webhook', label: 'Register a webhook endpoint', href: '/settings/webhooks' },
+    { key: 'has_subscription', label: 'Start a subscription', href: '/billing' },
+];
+
+export default function Dashboard({ name, projects, checklist, organization_id, locale = 'en-US' }: Props) {
     // Live updates (SPEC-020): reload when the organization channel
     // reports a new project or member. Guests never reach this page.
     useEcho(organization_id ? `organizations.${organization_id}` : 'noop', 'ProjectCreated', () => {
@@ -46,6 +65,41 @@ export default function Dashboard({ name, projects, organization_id, locale = 'e
                         </Link>
                     </nav>
                 </header>
+
+                {checklist && (
+                    <section
+                        className="mt-8 rounded-xl border border-zinc-200 p-5 dark:border-zinc-800"
+                        aria-label="Guided tour"
+                    >
+                        <h2 className="font-medium">Try the whole kit in 5 minutes</h2>
+                        <p className="mt-1 text-sm text-zinc-500">
+                            Every step runs against real data in your organization. Press Ctrl+K anywhere to search.
+                        </p>
+                        <ol className="mt-4 space-y-2">
+                            {TOUR.map((step) => (
+                                <li key={step.key} className="flex items-center gap-3 text-sm">
+                                    <span
+                                        aria-hidden
+                                        className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-xs ${
+                                            checklist[step.key]
+                                                ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300'
+                                                : 'bg-zinc-100 text-zinc-400 dark:bg-zinc-900'
+                                        }`}
+                                    >
+                                        {checklist[step.key] ? '✓' : '·'}
+                                    </span>
+                                    {checklist[step.key] ? (
+                                        <span className="text-zinc-400 line-through">{step.label}</span>
+                                    ) : (
+                                        <Link href={step.href} className="hover:underline">
+                                            {step.label} →
+                                        </Link>
+                                    )}
+                                </li>
+                            ))}
+                        </ol>
+                    </section>
+                )}
 
                 <section className="mt-8">
                     <div className="flex items-center justify-between">

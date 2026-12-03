@@ -238,11 +238,11 @@ pub fn catalog() -> Vec<Capability> {
             "handlers/files.rs, jobs/prune_orphan_files.rs",
         ),
         cap(
-            "Search API (palette planned)",
+            "Search API & Command Palette",
             "Search",
             "Pro",
             "available",
-            "Tenant- and RBAC-filtered search over projects, files and organizations; foreign tenants return zero results and counts.",
+            "Tenant- and RBAC-filtered search over projects, files and organizations, wired into the app shell as a Ctrl+K command palette; foreign tenants return zero results and counts.",
             "handlers/search.rs, GET /api/v1/search",
         ),
         cap(

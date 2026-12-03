@@ -15,6 +15,7 @@ async fn every_docs_topic_renders_and_unknown_slugs_are_404(app: Application) {
         "tenancy-and-rbac",
         "data-and-upgrade",
         "billing-and-plans",
+        "getting-the-kit",
         "entitlements-and-metering",
         "workflows-and-queues",
         "admin-and-audit",

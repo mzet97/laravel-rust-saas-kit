@@ -14,9 +14,17 @@ async fn app_pages_render_for_signed_in_users(app: Application) -> laravel::Resu
         "/notifications",
         "/settings/api-keys",
         "/settings/webhooks",
+        "/workflows",
     ] {
         app.get(path).acting_as(&user).await.assert_ok();
     }
+
+    // Session-authenticated search behind the Ctrl+K palette.
+    app.get("/search?q=zzz-no-match")
+        .acting_as(&user)
+        .await
+        .assert_ok()
+        .assert_json_fragment(serde_json::json!({ "projects": [] }));
 
     app.get("/billing").await.assert_redirect_to("/login");
 

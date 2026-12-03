@@ -1,12 +1,15 @@
 import { Form, Link, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 
+import CommandPalette from '../components/CommandPalette';
+
 const nav = [
     { href: '/dashboard', label: 'Dashboard' },
     { href: '/projects', label: 'Projects' },
     { href: '/organizations', label: 'Organizations' },
     { href: '/billing', label: 'Billing & Usage' },
     { href: '/files', label: 'Files' },
+    { href: '/workflows', label: 'Workflows' },
     { href: '/notifications', label: 'Notifications' },
     { href: '/settings/api-keys', label: 'API Keys' },
     { href: '/settings/webhooks', label: 'Webhooks' },
@@ -61,6 +64,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
                 </nav>
                 {children}
             </div>
+            <CommandPalette />
         </div>
     );
 }

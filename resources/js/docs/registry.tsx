@@ -502,6 +502,48 @@ npm run types:check && npm run check && npm run build`}</pre>
         ),
     },
     {
+        slug: 'getting-the-kit',
+        group: 'Commerce',
+        title: 'Getting the Kit (Purchase & Activation)',
+        description: 'Buy through Gumroad, download, verify, and run the kit for the first time.',
+        toc: [
+            { id: 'purchase', label: 'Purchase on Gumroad' },
+            { id: 'verify', label: 'Verify your download' },
+            { id: 'first-run', label: 'First run' },
+            { id: 'updates', label: 'Updates & support' },
+        ],
+        body: (
+            <>
+                <h3 id="purchase">Purchase on Gumroad</h3>
+                <p>
+                    Commercial distribution runs through Gumroad, which acts as merchant of record (global sales tax and
+                    VAT are handled there). The kit itself is fair-code: the purchase buys the packaged release, updates
+                    window and support — the license and its donation clause live in <code>LICENSE</code> and apply
+                    identically to every copy, including the free one.
+                </p>
+                <h3 id="verify">Verify your download</h3>
+                <pre>{`sha256sum -c SHA256SUMS   # every package ships checksums
+tar -xzf laravel-rust-saas-kit-*.tar.gz`}</pre>
+                <h3 id="first-run">First run</h3>
+                <pre>{`cargo run --bin saas-kit -- setup   # .env from .env.example
+cargo run --bin saas-kit -- doctor  # toolchain, DB, Redis, storage checks
+docker compose up -d postgres redis minio mailpit
+cargo run --bin laravel-rust-saas-kit -- migrate
+cargo run --bin laravel-rust-saas-kit  # http://127.0.0.1:8000`}</pre>
+                <p>
+                    Sign in with the seeded demo account (<code>demo@example.com</code>) after running the database
+                    seeder, or register your own user — the dashboard tour walks every module against real data.
+                </p>
+                <h3 id="updates">Updates &amp; support</h3>
+                <p>
+                    Releases are versioned with upgrade guides; customer modules live outside the core so updates do not
+                    rewrite your code. There is no license server and no phone-home: activation is simply downloading
+                    with your Gumroad receipt email.
+                </p>
+            </>
+        ),
+    },
+    {
         slug: 'editions-and-roadmap',
         group: 'Reference',
         title: 'Editions, Licensing & Roadmap',

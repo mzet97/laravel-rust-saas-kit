@@ -21,9 +21,30 @@ pub async fn show(user: Authenticated<User>, session: Session) -> laravel::Resul
         .get()
         .await?;
 
+    // Guided 5-minute route: every flag is computed from live tenant data.
+    let org_id = tenant.organization.id;
+    let checklist = serde_json::json!({
+        "has_project": !projects.is_empty(),
+        "has_member": crate::models::OrganizationMembership::query()
+            .filter(crate::models::OrganizationMembership::organization_id.eq(org_id))
+            .count().await? > 1,
+        "has_file": crate::models::StoredFile::query()
+            .filter(crate::models::StoredFile::organization_id.eq(org_id))
+            .count().await? > 0,
+        "has_api_key": crate::models::ApiKey::query()
+            .filter(crate::models::ApiKey::organization_id.eq(org_id))
+            .count().await? > 0,
+        "has_webhook": crate::models::WebhookEndpoint::query()
+            .filter(crate::models::WebhookEndpoint::organization_id.eq(org_id))
+            .count().await? > 0,
+        "has_subscription": crate::models::Subscription::query()
+            .filter(crate::models::Subscription::organization_id.eq(org_id))
+            .count().await? > 0,
+    });
+
     Ok(inertia::render(
         "Dashboard",
-        props! { "name" => &user.name, projects, "organization_id" => tenant.organization.id, "locale" => crate::http::handlers::profile::locale_for(&user).await },
+        props! { "name" => &user.name, projects, checklist, "organization_id" => tenant.organization.id, "locale" => crate::http::handlers::profile::locale_for(&user).await },
     ))
 }
 
