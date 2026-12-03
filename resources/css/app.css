@@ -1,5 +1,10 @@
 @import 'tailwindcss';
 
+/* The product is dark-first (Next.js-style black UI): `dark:` variants are
+   class-driven and the root <html> carries .dark, so every page renders on
+   black regardless of the visitor's OS color scheme. */
+@custom-variant dark (&:where(.dark, .dark *));
+
 @source '../js';
 
 @source not '../../src';

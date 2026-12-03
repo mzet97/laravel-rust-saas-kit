@@ -22,6 +22,9 @@ pub async fn database() -> laravel::Result<()> {
                 name: "Demo User",
                 email: "demo@example.com",
                 password: "correct-horse-battery",
+                // The demo must showcase the platform console too: /admin is
+                // 404 by design for everyone without this explicit flag.
+                is_platform_admin: true,
             })
             .await?;
 

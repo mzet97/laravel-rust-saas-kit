@@ -22,7 +22,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
     const { url } = usePage();
 
     return (
-        <div className="flex min-h-screen">
+        <div className="flex min-h-screen bg-black text-zinc-100">
             <aside className="hidden w-56 shrink-0 border-r border-zinc-100 px-4 py-6 md:block dark:border-zinc-900">
                 <Link href="/dashboard" className="px-2 font-semibold tracking-tight">
                     SaaS Kit
