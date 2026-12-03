@@ -1,0 +1,112 @@
+name: Release (CD)
+
+# Continuous delivery: pushing a version tag (vX.Y.Z) verifies the tree,
+# packages both editions, publishes a GitHub Release with checksums and
+# uploads the crate to crates.io. Nothing here runs on ordinary pushes.
+on:
+    push:
+        tags:
+            - 'v*.*.*'
+    workflow_dispatch:
+        inputs:
+            tag:
+                description: 'Existing tag to release (e.g. v0.1.0)'
+                required: true
+
+permissions:
+    contents: write
+
+concurrency:
+    group: release-${{ github.ref }}
+    cancel-in-progress: false
+
+jobs:
+    verify:
+        name: Verify
+        runs-on: ubuntu-latest
+        services:
+            postgres:
+                image: postgres:18-alpine
+                env:
+                    POSTGRES_PASSWORD: password
+                    POSTGRES_DB: laravel
+                ports:
+                    - 5432:5432
+                options: >-
+                    --health-cmd "pg_isready -U postgres"
+                    --health-interval 5s
+                    --health-timeout 5s
+                    --health-retries 10
+        env:
+            CARGO_TERM_COLOR: always
+            CARGO_INCREMENTAL: 0
+            DATABASE_URL: postgres://postgres:password@127.0.0.1:5432/laravel
+        steps:
+            - uses: actions/checkout@v7
+
+            - uses: dtolnay/rust-toolchain@stable
+              with:
+                  components: rustfmt, clippy
+
+            - name: Check formatting
+              run: cargo fmt --check
+
+            - name: Lint
+              run: cargo clippy --all-targets -- -D warnings
+
+            - name: Test (full build)
+              run: cargo test --locked
+
+            - name: Test Community edition (no Pro features)
+              run: cargo test --locked --no-default-features
+
+            - name: Licensing consistency audit
+              run: sh scripts/check-licensing.sh
+
+            - name: Documentation coverage audit (100% rustdoc)
+              run: sh scripts/check-docs.sh
+
+    package-and-release:
+        name: Package & GitHub Release
+        needs: verify
+        runs-on: ubuntu-latest
+        env:
+            GH_TOKEN: ${{ github.token }}
+        steps:
+            - uses: actions/checkout@v7
+              with:
+                  fetch-depth: 0
+
+            - name: Resolve tag
+              id: tag
+              run: |
+                  if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+                    echo "value=${{ inputs.tag }}" >> "$GITHUB_OUTPUT"
+                  else
+                    echo "value=${GITHUB_REF_NAME}" >> "$GITHUB_OUTPUT"
+                  fi
+
+            - name: Build release artifacts (Community + Full, checksums)
+              run: sh scripts/package-release.sh
+
+            - name: Create GitHub Release
+              run: |
+                  gh release create "${{ steps.tag.outputs.value }}" \
+                      dist/early-access/*.tar.gz \
+                      dist/early-access/SHA256SUMS \
+                      --title "Laravel Rust SaaS Kit ${{ steps.tag.outputs.value }}" \
+                      --notes-file dist/early-access/RELEASE-NOTES.md
+
+    publish-crates-io:
+        name: Publish to crates.io
+        needs: verify
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v7
+
+            - uses: dtolnay/rust-toolchain@stable
+
+            - name: Publish crate
+              env:
+                  CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
+              run: cargo publish --locked

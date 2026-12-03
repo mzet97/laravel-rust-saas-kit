@@ -3,7 +3,14 @@ name = "laravel-rust-saas-kit"
 version = "0.1.0"
 edition = "2024"
 rust-version = "1.99"
-publish = false
+description = "Commercial SaaS starter kit on Laravel for Rust: auth, organizations and RBAC, Stripe/Asaas billing, durable workflows, usage metering, files, webhooks, AI gateway and platform admin."
+license-file = "LICENSE"
+repository = "https://github.com/mzet97/laravel-rust-saas-kit"
+homepage = "https://github.com/mzet97/laravel-rust-saas-kit"
+documentation = "https://github.com/mzet97/laravel-rust-saas-kit/tree/main/docs"
+readme = "README.md"
+keywords = ["saas", "starter-kit", "laravel", "billing", "multi-tenancy"]
+categories = ["web-programming", "development-tools"]
 
 # Keep `app` as the library name when renaming the package.
 [lib]

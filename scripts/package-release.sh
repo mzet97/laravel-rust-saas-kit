@@ -33,22 +33,23 @@ tar -czf "$OUT/laravel-rust-saas-kit-pro-$VERSION.tar.gz" -C "$OUT" pro-src
 
 # --- Notes + checksums ---
 {
-    echo "# Laravel Rust SaaS Kit — Early Access $VERSION"
+    echo "# Laravel Rust SaaS Kit $VERSION"
     echo
-    echo "Local release candidate. NOT published; no charges are made anywhere."
+    echo "First public release. Source: https://github.com/mzet97/laravel-rust-saas-kit"
     echo
     echo "## Editions in this package"
     echo "- Community build: minimal composition (Cargo pro feature off), builds and tests standalone after setup."
-    echo "- Full build: everything, behind the default Cargo pro feature. Both builds share the project license: open source with a revenue donation clause (above US 10k/month attributable revenue -> 1% monthly donation; draft, legal review pending)."
+    echo "- Full build: everything, behind the default Cargo pro feature. Both builds share the project license: fair-code with a revenue donation clause (above US 10k/month attributable revenue -> 1% monthly donation; draft, legal review pending)."
     echo
     echo "## Verification at packaging time"
-    echo "- Pro: 94 Rust tests + Playwright E2E (2 flows) green; Community (generated artifact): 22 tests green standalone."
-    echo "- cargo audit / npm audit: 0 vulnerabilities. SBOM: python3 scripts/generate-sbom.py"
+    echo "- Full build: 97 Rust tests + Playwright E2E (3 flows) green; Community edition tested in CI (--no-default-features)."
+    echo "- CI gates: cargo fmt, clippy -D warnings, licensing audit, 100% rustdoc audit (scripts/check-docs.sh)."
+    echo "- Stripe validated end-to-end live in sandbox (hosted checkout, signed webhooks, activation from invoice.paid)."
     echo "- Benchmarks, backup drill and chaos drills: see docs/release-checklist.md"
     echo
     echo "## Known limitations (honest list)"
-    echo "- Stripe checkout/webhooks are NOT included yet (sandbox credentials pending); Asaas Pix creation is included behind its provider boundary."
     echo "- See docs/known-limitations.md for the full list. No feature is announced beyond what its tests prove."
+    echo "- The draft license requires legal review; the donation clause enforceability is not legal advice."
 } > "$OUT/RELEASE-NOTES.md"
 
 cd "$OUT"
