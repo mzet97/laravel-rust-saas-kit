@@ -37,6 +37,7 @@ pub async fn features_page(auth: Auth<User>) -> laravel::Result<Page> {
 pub fn docs_topics() -> Vec<serde_json::Value> {
     [
         ("getting-started", "Getting Started", "Getting Started"),
+        ("start-here", "Getting Started", "Start Here (No Experience Needed)"),
         ("tutorial-first-app", "Getting Started", "Tutorial: Your First App"),
         ("tutorial-team-and-billing", "Getting Started", "Tutorial: Team & Billing"),
         ("tutorial-integrate-and-ship", "Getting Started", "Tutorial: Integrate & Ship"),

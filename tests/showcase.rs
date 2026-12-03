@@ -10,6 +10,7 @@ async fn features_and_docs_pages_render_for_guests(app: Application) {
 async fn every_docs_topic_renders_and_unknown_slugs_are_404(app: Application) {
     for slug in [
         "getting-started",
+        "start-here",
         "tutorial-first-app",
         "tutorial-team-and-billing",
         "tutorial-integrate-and-ship",

@@ -72,136 +72,151 @@ npm run build`}</CodeBlock>
     },
 
     {
+        slug: 'start-here',
+        group: 'Getting Started',
+        title: 'Start Here (No Experience Needed)',
+        description: 'Never used a terminal or an API? Read this first — every word explained.',
+        toc: [
+            { id: 'what-is-this', label: 'What is this kit?' },
+            { id: 'words', label: 'Words we will use' },
+            { id: 'two-ways', label: 'The two ways to use it' },
+            { id: 'your-first-ten-minutes', label: 'Your first ten minutes' },
+        ],
+        body: (
+            <>
+                <h3 id="what-is-this">What is this kit?</h3>
+                <p>
+                    This kit is a ready-made foundation for a paid online service (a "SaaS"). Instead of building login,
+                    teams, payments and file uploads yourself — work that takes weeks and breaks in expensive ways — you
+                    start from this working application and add the part that makes your product unique. The application
+                    you are reading about right now is not a picture or a mock-up: it is the real program, running, with
+                    a real database. You can click every button in these tutorials and the data will still be there
+                    tomorrow.
+                </p>
+                <h3 id="words">Words we will use</h3>
+                <p>
+                    <strong>Terminal</strong> — a window where you type commands as text instead of clicking. Every
+                    tutorial tells you exactly what to type; you never need to invent a command.{' '}
+                    <strong>Tenant / organization</strong> — one customer's private workspace. Everything a customer
+                    creates lives inside their organization and is invisible to every other organization.{' '}
+                    <strong>Demo account</strong> — the ready-made login <code>demo@example.com</code> (password{' '}
+                    <code>correct-horse-battery</code>) that lets you explore without registering. <strong>API</strong>{' '}
+                    — a way for programs, not people, to talk to the app; an <strong>API key</strong> is the password a
+                    program uses. <strong>Webhook</strong> — the app telephoning another program when something happens
+                    ("a new project was created"). <strong>Workflow</strong> — a background process that can wait days
+                    and survives restarts, like a very patient assistant with a perfect notebook.
+                </p>
+                <h3 id="two-ways">The two ways to use it</h3>
+                <p>
+                    <strong>1. Click around first (recommended).</strong> Log in with the demo account and follow{' '}
+                    <Link href="/docs/tutorial-first-app">Tutorial: Your First App</Link>. You need nothing installed
+                    beyond a browser, and every step tells you where to click and what you should see.{' '}
+                    <strong>2. Run it yourself.</strong> When you are ready to build your own product on the kit, follow{' '}
+                    <Link href="/docs/getting-started">Getting Started</Link> to install it on your machine. That is the
+                    only part that needs the terminal, and each command is given to you to copy.
+                </p>
+                <h3 id="your-first-ten-minutes">Your first ten minutes</h3>
+                <p>
+                    <strong>Minute 0–2:</strong> open <code>http://127.0.0.1:8000/login</code>, type the demo e-mail and
+                    password above, and click the login button. <strong>Result:</strong> you land on the Dashboard and
+                    your name is greeted at the top.
+                </p>
+                <p>
+                    <strong>Minute 2–5:</strong> read the box titled "Try the whole kit in 5 minutes" on the Dashboard.
+                    It is a checklist the app fills in by itself as you complete real tasks — it is counting your real
+                    data, not playing a video. <strong>Minute 5–10:</strong> click each word in the left-hand menu once
+                    (Projects, Organizations, Billing &amp; Usage, Files, Workflows) just to see where things live. Do
+                    not worry about breaking anything: this is a demo, and the next tutorial rebuilds everything step by
+                    step anyway.
+                </p>
+                <p>
+                    <strong>Good to know:</strong> if a page ever shows a white screen or an old version, refresh with{' '}
+                    <code>Ctrl+Shift+R</code>. If a page says 404 for the admin area, you are logged in with an account
+                    that is not a platform administrator — the demo account is one, a freshly registered account is not,
+                    on purpose.
+                </p>
+            </>
+        ),
+    },
+
+    {
         slug: 'tutorial-first-app',
         group: 'Getting Started',
         title: 'Tutorial: Your First App',
-        description: 'Register, watch onboarding run, create a project, and search with Ctrl+K.',
+        description: 'Seven tiny steps: log in, create a project, search for it, and meet the background worker.',
         toc: [
             { id: 'before-you-begin', label: 'Before you begin' },
-            { id: 'step-1', label: '1. Create your account' },
-            { id: 'step-2', label: '2. Meet your organization' },
-            { id: 'step-3', label: '3. Create a project' },
-            { id: 'step-4', label: '4. Search everything' },
-            { id: 'what-you-built', label: 'What you built' },
+            { id: 'steps', label: 'The seven steps' },
+            { id: 'what-you-built', label: 'What you just did' },
             { id: 'next-steps', label: 'Next steps' },
         ],
         body: (
             <>
                 <h3 id="before-you-begin">Before you begin</h3>
                 <p>
-                    This tutorial assumes you finished <Link href="/docs/getting-started">Getting Started</Link> and the
-                    app is running at <code>http://127.0.0.1:8000</code> with PostgreSQL, Redis, MinIO and Mailpit up.
-                    You will use the kit exactly the way your own customers will: sign up in the browser, let the
-                    platform provision your tenant in the background, and create real, persisted data. Nothing in this
-                    tutorial is mocked — every screen you touch writes to the same database your production users would
-                    write to, and every background process you will watch is the real queue worker and workflow engine
-                    of the framework.
+                    You need only a web browser and ten quiet minutes. You do not need to install anything, type any
+                    command, or know how to program. If any word below is new to you, read
+                    <Link href="/docs/start-here">Start Here</Link> first — it explains every term in plain language.
+                    Follow the steps in order and check the <strong>Result</strong> after each one before moving on; if
+                    a result does not match, the step tells you the usual reason and the fix.
+                </p>
+                <h3 id="steps">The seven steps</h3>
+                <p>
+                    <strong>Step 1 — Open the login page.</strong> In your browser, go to{' '}
+                    <code>http://127.0.0.1:8000/login</code>. <strong>Result:</strong> a black page with two boxes
+                    labelled Email and Password. If you instead see the colorful landing page, you typed the address
+                    without <code>/login</code> — add it and press Enter.
                 </p>
                 <p>
-                    By the end you will have: a verified account, an organization you own, a persisted project, and a
-                    working mental model of how tenants, workflows and search fit together. That model is the foundation
-                    for the next two tutorials, where you add a team, turn on billing, and integrate with the API.
-                </p>
-                <h3 id="step-1">1. Create your account</h3>
-                <p>
-                    Open <code>/register</code> and create an account with a real-looking e-mail address — for example{' '}
-                    <code>you@example.com</code>. The form validates the name, the e-mail format and a confirmed
-                    password, hashes the password, and creates the user row. Two things then happen that are worth
-                    noticing, because they show how this kit is put together.
+                    <strong>Step 2 — Log in as the demo user.</strong> Click the Email box and type{' '}
+                    <code>demo@example.com</code>. Click the Password box and type <code>correct-horse-battery</code>{' '}
+                    (all lower-case, with the hyphens). Click the login button. <strong>Result:</strong> the Dashboard
+                    opens and greets "Demo User". If the page shakes or shows an error under a box, the password was
+                    mistyped — the most common mistake is a missing hyphen.
                 </p>
                 <p>
-                    First, you receive a signed, expiring verification link. In development it lands in Mailpit at{' '}
-                    <code>http://127.0.0.1:8025</code>, so open that inbox, find the message, and click the link. The
-                    link is signed by the framework; tampering with the user id or the hash in the URL makes it fail,
-                    which is exactly the property you want before you trust an e-mail address with password resets and
-                    invitations later.
+                    <strong>Step 3 — Find the checklist.</strong> Stay on the Dashboard and look for the bordered box
+                    titled "Try the whole kit in 5 minutes". <strong>Result:</strong> six lines, some already ticked
+                    with a green check because the demo account already has data. This box is not a video: it re-checks
+                    your real data every time the page loads.
                 </p>
                 <p>
-                    Second — and this is the important one — registration starts the durable <code>OnboardUser</code>{' '}
-                    workflow exactly once for your user. Click <code>Workflows</code> in the sidebar now and find the
-                    run: it is persisted in the framework's own <code>workflow_runs</code> table, the same table the
-                    queue worker reads. The run provisions your initial organization, then sleeps for three days in
-                    durable state, then wakes up and counts your projects. Kill the worker, restart the server, come
-                    back tomorrow: the run is still there, in the same state. That is the difference between a durable
-                    workflow and a delayed job, and it is why onboarding, trial lifecycle, data export and organization
-                    deletion are all built on this engine in the kit.
-                </p>
-                <CodeBlock file="src/workflows/onboard_user.rs">{`#[workflow]
-impl OnboardUser {
-    async fn handle(self, run: &Run) -> laravel::Result<()> {
-        run.step("provision initial organization", …).await?;
-        run.sleep(3.days()).await?;
-        let projects = run.step("count projects", …).await?;
-        if projects == 0 {
-            run.step("flag getting-started tips", …).await?;
-        }
-        Ok(())
-    }
-}`}</CodeBlock>
-                <p>
-                    <strong>Good to know:</strong> the workflow starts exactly once per user because it is dispatched
-                    with a unique key. Replays — a retried job, a double-submitted form, a redelivered event — do not
-                    create a second organization. Whenever you write side effects into a step, keep them idempotent the
-                    way <code>ensure_initial_organization</code> is: check-then-create, safe to run twice.
-                </p>
-                <h3 id="step-2">2. Meet your organization</h3>
-                <p>
-                    Log in and look at the dashboard. The guided tour at the top — "Try the whole kit in 5 minutes" — is
-                    computed from your live tenant data, not from a script: it checks whether your organization has a
-                    project, a second member, a file, an API key, a webhook endpoint and a subscription, and ticks each
-                    one off as you complete it during these tutorials. Under it, your projects list is empty for now.
+                    <strong>Step 4 — Open Projects.</strong> Click <strong>Projects</strong> in the left-hand menu.{' '}
+                    <strong>Result:</strong> a list of project names with a small status pill (for example "active") on
+                    the right. These are real rows in the database, not examples drawn on the page.
                 </p>
                 <p>
-                    The organization the workflow provisioned is your tenant. Everything you create from here on —
-                    projects, files, subscriptions, usage — is stamped with its id, and every query the app makes is
-                    scoped by it. You never pass a tenant id from the browser and have it trusted: the tenant is
-                    resolved from your authenticated membership on every request. If you later join a second
-                    organization, you switch tenants explicitly under <code>Organizations</code>, and the session
-                    remembers which tenant is active.
-                </p>
-                <h3 id="step-3">3. Create a project</h3>
-                <p>
-                    Follow the first tour step to <code>Projects</code> and create a project called{' '}
-                    <code>Website relaunch</code>. The create form is validated by a typed input struct; an empty name
-                    comes back as a structured 422 error, rendered next to the field, instead of a generic failure page.
-                    Create a second one called <code>Mobile app</code> so search has something interesting to find. Both
-                    rows are real: refresh the page, restart the server, log out and back in — they persist, because
-                    they were written through the typed model layer into PostgreSQL, inside your tenant scope.
+                    <strong>Step 5 — Create your own project.</strong> Find the field for a new project name, type{' '}
+                    <code>My first project</code>, and click the create button. <strong>Result:</strong> "My first
+                    project" appears in the list immediately, and the first line of the Dashboard checklist is ticked
+                    when you go back. If nothing appears, the name was probably empty — an empty name is refused with a
+                    message, on purpose, so bad data cannot be saved.
                 </p>
                 <p>
-                    Notice the status pill next to each project. Projects are the kit's removable example module: they
-                    demonstrate the pattern — typed model, tenant-scoped handler, validated input, broadcast event —
-                    that you will copy for your own domain objects with <code>saas-kit make:module</code>. Deleting the
-                    module removes the example without touching the SaaS core.
-                </p>
-                <h3 id="step-4">4. Search everything</h3>
-                <p>
-                    Press <code>Ctrl+K</code> (or <code>Cmd+K</code> on macOS) anywhere in the app and type{' '}
-                    <code>web</code>. The command palette queries the session-authenticated search endpoint, which
-                    searches projects, files and organizations — but only inside tenants you belong to, and only the
-                    record types your role may read. A viewer in another organization searching the same word gets an
-                    empty result set, not your project with the name redacted: the filters live in the queries
-                    themselves, so results, snippets and counts can never leak across tenants.
+                    <strong>Step 6 — Search for it with the keyboard.</strong> Hold the <code>Ctrl</code> key and press{' '}
+                    <code>K</code> (on a Mac, hold <code>Cmd</code> instead). A search box appears in the middle of the
+                    screen. Type <code>first</code>. <strong>Result:</strong> "My first project" is listed under the
+                    heading Projects. Press <code>Esc</code> to close the box. You just used the same search your
+                    customers would use — and it only ever shows things inside organizations you belong to.
                 </p>
                 <p>
-                    Try the negative case too, because it is the one your security review will ask about: search for a
-                    word that only exists in a tenant you do not belong to. The answer is "No results in your
-                    organizations", indistinguishable from a word that exists nowhere. That indistinguishability is
-                    deliberate — the same 404-over-403 principle hides foreign projects, files and organizations
-                    throughout the kit.
+                    <strong>Step 7 — Look at the invisible worker.</strong> Click <strong>Workflows</strong> in the
+                    left-hand menu. <strong>Result:</strong> a table of background processes with statuses such as
+                    "waiting". Each row is a real process that can wait for days and continue after the server restarts.
+                    You do not need to do anything with them — just know they exist, because the next steps rely on
+                    them.
                 </p>
-                <h3 id="what-you-built">What you built</h3>
+                <h3 id="what-you-built">What you just did</h3>
                 <p>
-                    You now have a verified user, a provisioned tenant, two persisted projects and a search surface —
-                    and, more importantly, you have seen the three ideas the whole kit is organized around: tenants are
-                    proven by membership, long-running work is durable and observable, and isolation is enforced in
-                    queries rather than in presentation. Every module you meet next is a variation on those themes.
+                    Without writing a single line of code, you used the four ideas the whole product is built on: an
+                    account that proves who you are, an organization that keeps your data private from everyone else's,
+                    real data that survives refreshes and restarts, and background processes that keep working while you
+                    do something else. Every later tutorial is one of those ideas, opened up.
                 </p>
                 <h3 id="next-steps">Next steps</h3>
                 <p>
-                    Continue to <Link href="/docs/tutorial-team-and-billing">Tutorial: Team &amp; Billing</Link> to
-                    invite a teammate with a role, activate a subscription through Stripe's hosted checkout in test
-                    mode, and read the usage metering that those actions produce.
+                    Continue to <Link href="/docs/tutorial-team-and-billing">Tutorial: Team &amp; Billing</Link> — still
+                    clicking only, still with a result to check after every step.
                 </p>
             </>
         ),
@@ -210,130 +225,77 @@ impl OnboardUser {
         slug: 'tutorial-team-and-billing',
         group: 'Getting Started',
         title: 'Tutorial: Team & Billing',
-        description: 'Invite a member, assign roles, subscribe with Stripe sandbox, and read usage.',
+        description: 'Invite a teammate, understand roles, and see a subscription and usage counting.',
         toc: [
             { id: 'before-you-begin', label: 'Before you begin' },
-            { id: 'step-1', label: '1. Invite a teammate' },
-            { id: 'step-2', label: '2. Subscribe (Stripe sandbox)' },
-            { id: 'step-3', label: '3. Read usage' },
-            { id: 'what-you-built', label: 'What you built' },
+            { id: 'steps', label: 'The seven steps' },
+            { id: 'what-you-built', label: 'What you just did' },
             { id: 'next-steps', label: 'Next steps' },
         ],
         body: (
             <>
                 <h3 id="before-you-begin">Before you begin</h3>
                 <p>
-                    This tutorial continues from <Link href="/docs/tutorial-first-app">Your First App</Link>: you have
-                    an account, an organization and two projects. Now you will do the two things that turn a single-user
-                    app into a SaaS — add a team with roles, and charge for it. Both are worth doing slowly the first
-                    time, because the details (single-use invitations, webhook-driven activation, idempotent metering)
-                    are exactly the places where hand-rolled implementations quietly go wrong in production.
+                    Finish <Link href="/docs/tutorial-first-app">Tutorial: Your First App</Link> first and stay logged
+                    in as the demo user. This tutorial adds the two things that make software sellable: other people on
+                    your team, each allowed to do only their job, and a subscription that a customer pays for. As
+                    before: do a step, check its <strong>Result</strong>, then continue.
                 </p>
-                <h3 id="step-1">1. Invite a teammate</h3>
+                <h3 id="steps">The seven steps</h3>
                 <p>
-                    Open <code>Organizations</code> and invite a second e-mail address — a plus-address of your own,
-                    such as <code>you+teammate@example.com</code>, works well because Mailpit will catch the message.
-                    Pick the <code>member</code> role for now. When you send the invitation, three protections apply
-                    that you should know about before you build on this flow: only the invitation's SHA-256 hash is
-                    stored, so a leaked database does not leak usable invite links; the invitation expires; and it can
-                    be accepted exactly once, after which the same link is dead.
+                    <strong>Step 1 — Go back to the Dashboard.</strong> Click <strong>Dashboard</strong> in the
+                    left-hand menu. <strong>Result:</strong> the checklist box again. Notice which lines are already
+                    ticked — the app remembered everything from the previous tutorial because it is stored in a
+                    database, not in the page.
                 </p>
                 <p>
-                    The e-mail itself is sent by the queued <code>SendInvitationEmail</code> job with retries and
-                    backoff. If the mail server is down, the job retries instead of failing your request, and if it
-                    ultimately fails it lands in <code>failed_jobs</code> where the platform admin can inspect it. Open
-                    the invitation in Mailpit, accept it in a private browser window (so you are not logged in as
-                    yourself), and set a password. You are now two users in one tenant.
-                </p>
-                <CodeBlock file="src/jobs/send_invitation_email.rs">{`#[job(tries = 3, backoff = [10.seconds(), 1.minutes()],
-      timeout = 30.seconds())]
-impl SendInvitationEmail {
-    pub async fn handle(self) -> laravel::Result<()> {
-        laravel::mail::to(&self.email)
-            .send(MemberInvited { /* … */ }).await?;
-        Ok(())
-    }
-}`}</CodeBlock>
-                <p>
-                    Now experiment with roles, because the role matrix is enforced in the backend and the UI will not
-                    warn you about all of it. As the owner, change your teammate to <code>viewer</code>, then, in their
-                    window, try to create a project: the mutation is refused server-side. Change them to{' '}
-                    <code>billing</code> and notice what they can and cannot see — the billing role exists so a finance
-                    colleague can manage the subscription without becoming an admin. Finally, read the ownership rules
-                    before you ever need them: only an owner can transfer ownership, the transfer keeps a valid owner at
-                    all times, and an organization can never be left ownerless. These are invariants in code, tested
-                    automatically, not conventions in a README.
+                    <strong>Step 2 — Open Organizations.</strong> Click <strong>Organizations</strong> in the left-hand
+                    menu. <strong>Result:</strong> your organization (for the demo account, "Demo Company") with its
+                    members listed. You are the owner — the most powerful role.
                 </p>
                 <p>
-                    <strong>Good to know:</strong> every one of these actions — invitation sent, role changed, member
-                    removed, ownership transferred — is written to the append-only audit trail. As platform admin you
-                    can read it under <code>Platform Admin → Audit Logs</code>; as an owner you will meet the same trail
-                    again when something needs explaining to a customer.
-                </p>
-                <h3 id="step-2">2. Subscribe (Stripe sandbox)</h3>
-                <p>
-                    Open <code>Billing &amp; Usage</code>. Before any money moves, understand the shape of the flow,
-                    because it is the opposite of what most demos do: the browser never activates anything. You choose a
-                    plan, the app creates a hosted checkout session with the provider, you pay on the provider's page,
-                    and the subscription in this app changes state only when a signed webhook arrives and is verified,
-                    deduplicated and applied to the state machine. If the webhook never comes, the subscription never
-                    activates — that is a feature, because webhooks can be replayed and verified, while browser
-                    redirects can be faked by anyone.
+                    <strong>Step 3 — Invite a teammate.</strong> Find the invite form, type a second e-mail address you
+                    can invent, such as <code>teammate@example.com</code>, choose the role <strong>member</strong>, and
+                    send the invitation. <strong>Result:</strong> the invitation appears as pending. In a real
+                    installation an e-mail would now be sent; locally it lands in the fake inbox called Mailpit.
                 </p>
                 <p>
-                    With the test keys from your <code>.env</code> in place, start the Starter plan and complete the
-                    hosted checkout with the test card <code>4242 4242 4242 4242</code>, any future expiry and any CVC.
-                    While you do that, have the webhook forwarding running so Stripe can reach your machine:
-                </p>
-                <CodeBlock file="terminal">{`stripe listen --forward-to localhost:8000/api/webhooks/stripe
-# then pay in the hosted checkout with 4242 4242 4242 4242`}</CodeBlock>
-                <p>
-                    Back in the app, the subscription shows <code>active</code>. What happened under the hood: the
-                    checkout completion created the subscription record, and the <code>invoice.paid</code> event moved
-                    it to active through the state machine below. Provider event ids are stored, so if Stripe retries
-                    the same event — it will, at least once, in real life — the second delivery is acknowledged and
-                    ignored instead of double-applying. Cancel from the same page and watch the state move again;
-                    reactivate and it returns. Money is handled as integer minor units everywhere, so there are no
-                    floating-point surprises in proration or totals.
-                </p>
-                <CodeBlock file="src/support/billing.rs (state machine)">{`trialing -> active -> past_due -> active
-     |          |           |
-     +----------+-----------+-> canceled`}</CodeBlock>
-                <p>
-                    <strong>Good to know:</strong> if the app is configured with the fake payment provider, everything
-                    appears to work locally with no network at all — which is precisely why the fake provider is refused
-                    at boot when the environment is production. A misconfigured production deploy fails loudly at
-                    startup instead of silently recording subscriptions that were never paid.
-                </p>
-                <h3 id="step-3">3. Read usage</h3>
-                <p>
-                    Stay on <code>Billing &amp; Usage</code> and read the usage panel. Usage is metered per tenant, per
-                    metric, per period — API requests and AI tokens are the built-in metrics — and it is recorded
-                    through a single idempotent entry point: every consumption carries an idempotency key, and the
-                    check, the limit test, the record insert and the counter increment run in one transaction that locks
-                    the counter row. Two concurrent requests cannot jointly sneak past a plan limit, and a rejected
-                    consumption writes nothing at all.
+                    <strong>Step 4 — Read the invitation e-mail.</strong> Open a new browser tab and go to{' '}
+                    <code>http://127.0.0.1:8025</code>. <strong>Result:</strong> the Mailpit inbox with the invitation
+                    message. This inbox catches every e-mail the local app sends, so nothing ever reaches a real person
+                    while you experiment.
                 </p>
                 <p>
-                    To see it move, use the AI Playground for a chat (the next tutorial configures it) or make a few API
-                    calls with an API key, then reload the billing page. The number you see is an aggregate counter,
-                    backed by individual usage records you can audit. When usage approaches a plan limit, the same check
-                    that records consumption is the one that refuses it — there is no second, forgettable code path for
-                    enforcement.
+                    <strong>Step 5 — Look at Billing.</strong> Back in the app, click{' '}
+                    <strong>Billing &amp; Usage</strong>. <strong>Result:</strong> your current plan, its status, and a
+                    usage table. For the demo account a subscription is already active — it was paid earlier with a
+                    pretend card, which the next step explains.
                 </p>
-                <h3 id="what-you-built">What you built</h3>
                 <p>
-                    Your tenant now has two members with different roles, an active subscription whose state you can
-                    trace to specific provider events, and metering you can trust under retries and concurrency. You
-                    also have the audit entries to prove all of it happened. This is the commercial core of the kit;
-                    everything else is reach.
+                    <strong>Step 6 — Understand the pretend card.</strong> Real customers pay with real cards on the
+                    payment company’s page (Stripe). While developing, Stripe provides the pretend card number{' '}
+                    <code>4242 4242 4242 4242</code> with any future date and any three-digit code. It moves no money,
+                    but everything else — the receipt, the success message, the subscription turning active — behaves
+                    exactly as it will with real cards.
+                </p>
+                <p>
+                    <strong>Step 7 — Check the usage numbers.</strong> On the same Billing page, find the usage numbers
+                    (API requests and AI tokens for the current month). <strong>Result:</strong> small numbers that grow
+                    as the app is used. The app counts usage in a way that cannot double-count when a request is retried
+                    — the same event, sent twice, is counted once.
+                </p>
+                <h3 id="what-you-built">What you just did</h3>
+                <p>
+                    Your workspace now has an invitation in flight, a clear picture of roles (owner, admin, billing,
+                    member, viewer — from "can do everything" to "can only look"), an active subscription, and usage
+                    that is counted once per real event. Those four pieces — team, roles, payment, counting — are the
+                    commercial heart of the product, and you operated all of them without a terminal.
                 </p>
                 <h3 id="next-steps">Next steps</h3>
                 <p>
-                    Continue to <Link href="/docs/tutorial-integrate-and-ship">Tutorial: Integrate &amp; Ship</Link> for
-                    API keys, outgoing webhooks and files — or go deeper on this page's topics with{' '}
-                    <Link href="/docs/guide-billing">Guide: Billing with Stripe &amp; Asaas</Link> and{' '}
-                    <Link href="/docs/guide-tenancy-rbac">Guide: Multi-Tenancy &amp; RBAC</Link>.
+                    Continue to <Link href="/docs/tutorial-integrate-and-ship">Tutorial: Integrate &amp; Ship</Link>
+                    for files, API keys and webhooks — or read the longer explanations in
+                    <Link href="/docs/guide-billing">Guide: Billing</Link> when you want the "why" behind each step.
                 </p>
             </>
         ),
@@ -342,113 +304,89 @@ impl SendInvitationEmail {
         slug: 'tutorial-integrate-and-ship',
         group: 'Getting Started',
         title: 'Tutorial: Integrate & Ship',
-        description: 'API keys, outgoing webhooks, private files, and the production checklist.',
+        description:
+            'Upload files, create an API key, meet webhooks and the AI — then the shipping checklist in plain words.',
         toc: [
             { id: 'before-you-begin', label: 'Before you begin' },
-            { id: 'step-1', label: '1. Create an API key' },
-            { id: 'step-2', label: '2. Register a webhook' },
-            { id: 'step-3', label: '3. Upload a file' },
-            { id: 'step-4', label: '4. Ship checklist' },
+            { id: 'steps', label: 'The seven steps' },
+            { id: 'ship', label: 'What "shipping" means here' },
             { id: 'next-steps', label: 'Next steps' },
         ],
         body: (
             <>
                 <h3 id="before-you-begin">Before you begin</h3>
                 <p>
-                    This final tutorial connects your tenant to the outside world — machines calling your API, your app
-                    calling other systems, and files moving in and out — and then walks the checklist that separates
-                    this local demo from a production deployment. It assumes you completed{' '}
-                    <Link href="/docs/tutorial-team-and-billing">Team &amp; Billing</Link>, so your organization has a
-                    second member and an active subscription.
+                    Finish the first two tutorials and stay logged in as the demo user. This last one connects your
+                    workspace to the outside world — files in and out, a key for other programs, messages to other
+                    systems, and the AI — using clicks only. The very end explains, in plain words, what changes when
+                    this demo becomes a real product real customers pay for.
                 </p>
-                <h3 id="step-1">1. Create an API key</h3>
+                <h3 id="steps">The seven steps</h3>
                 <p>
-                    Open <code>Settings → API Keys</code> and create a key named <code>ci</code>. The full token is
-                    displayed exactly once, on this screen, and never again — the database stores only its SHA-256 hash,
-                    so neither you nor an attacker with a database dump can recover it later. Copy it now, then call the
-                    versioned API the way an integration would:
-                </p>
-                <CodeBlock file="terminal">{`curl http://127.0.0.1:8000/api/v1/projects \
-  -H "Authorization: Bearer <your-key>"
-
-curl -X POST http://127.0.0.1:8000/api/v1/projects \
-  -H "Authorization: Bearer <your-key>" \
-  -H "Content-Type: application/json" \
-  -d '{"name": "Created by API"}'`}</CodeBlock>
-                <p>
-                    The project you create appears immediately in the web UI, because it is the same tenant, the same
-                    model and the same authorization rules — the API is not a separate application bolted on the side.
-                    Keys can be scoped, can expire, and can be revoked; revoking this one and repeating the call is a
-                    worthwhile thirty seconds, because you will see the 401 your integrators will see. Your teammate's
-                    key, if they create one, lists only what their role allows: the token guard authenticates the key,
-                    then the same RBAC you met in the UI decides what it may do.
+                    <strong>Step 1 — Upload a file.</strong> Click <strong>Files</strong> in the left-hand menu, choose
+                    any small file from your computer (a photo or a text file is perfect), give it a name if asked, and
+                    upload it. <strong>Result:</strong> the file appears in the list with its size. It is stored
+                    privately, inside your organization only.
                 </p>
                 <p>
-                    <strong>Good to know:</strong> treat a leaked key like a leaked password — revoke first, investigate
-                    second. Because only hashes are stored, rotation is cheap: issue a new key, switch the integration,
-                    revoke the old one. The audit trail records issuance and revocation with the actor and timestamp.
-                </p>
-                <h3 id="step-2">2. Register a webhook</h3>
-                <p>
-                    Open <code>Settings → Webhooks</code> and register an endpoint you control — a request-bin style URL
-                    is perfect for this tutorial. When domain events fire in your tenant (a project is created, a member
-                    joins), the app delivers a signed JSON payload: the signature is an HMAC over the timestamp and the
-                    raw body, so your receiver can verify that the delivery genuinely came from this app and was not
-                    replayed from an old capture. Deliveries are retried with backoff and every attempt is recorded, so
-                    the deliveries list under the endpoint is your first debugging stop when an integration partner says
-                    "we never received it".
+                    <strong>Step 2 — Download it back.</strong> Click the download action next to your file.{' '}
+                    <strong>Result:</strong> the file downloads. Behind the scenes the app gave you a special link that
+                    stops working after five minutes — like a temporary key to a locker — so the link can be shared
+                    briefly but never works forever.
                 </p>
                 <p>
-                    Create a project now and watch the delivery arrive. Then look at the recorded attempt: status code,
-                    timing, and the payload that was sent. Two protections deserve your attention before you point
-                    webhooks at real systems. First, endpoint URLs are validated against server-side request forgery —
-                    addresses that resolve to private or metadata ranges are refused, and the check considers where the
-                    name resolves, not just how it looks. Second, the signing secret belongs to the endpoint: rotate it
-                    by replacing the endpoint, and have receivers accept the current secret before you cut over.
-                </p>
-                <h3 id="step-3">3. Upload a file</h3>
-                <p>
-                    Open <code>Files</code> and upload something — a PDF, an image, a text file. The upload is checked
-                    against your plan's byte limit before it is stored, and the object lands in storage under your
-                    tenant's namespace (<code>tenants/&lt;organization&gt;/…</code>), never in a shared flat bucket
-                    where a guessed key could reach another customer's data. Download it again: the link you receive is
-                    a signed URL that expires in five minutes, which is the right default for anything you would not
-                    want forwarded around indefinitely.
+                    <strong>Step 3 — Try to break the privacy (you cannot).</strong> Notice the file belongs to your
+                    organization only. There is no button anywhere that shows another organization’s files, and guessing
+                    another file’s address answers "not found" — exactly as if it never existed. That is deliberate: the
+                    app would rather pretend something does not exist than confirm it belongs to someone else.
                 </p>
                 <p>
-                    Locally, storage is MinIO through the S3-compatible disk; in production the same code talks to real
-                    S3 by configuration alone. Files whose database rows disappear — a tenant deleted, an upload
-                    abandoned mid-flight — are pruned by the orphan-cleanup job, so storage does not silently grow
-                    forever. As with webhooks, the negative case matters: a file id from another tenant answers 404,
-                    exactly as if it had never existed.
-                </p>
-                <h3 id="step-4">4. Ship checklist</h3>
-                <p>
-                    You have now exercised every commercial module of the kit as a user. Turning this into a production
-                    service is a short, explicit checklist rather than a research project. Run{' '}
-                    <code>saas-kit doctor</code> on the target machine and fix everything it flags. Replace every test
-                    credential with production credentials, and confirm the app refuses to boot with the fake payment
-                    provider in the production environment. Run the queue worker and the scheduler under a supervisor so
-                    workflows and jobs survive restarts, and put the readiness endpoint (<code>/api/health/ready</code>)
-                    behind your load balancer — it degrades to a 503 JSON when the database is unreachable instead of
-                    failing behind session middleware. Take a database backup before every migration, and remember that
-                    migrations here are forward-only: a rollback is a new forward migration, never an edited old one.
+                    <strong>Step 4 — Create an API key.</strong> Click <strong>API Keys</strong> in the left-hand menu,
+                    type the name <code>my first key</code>, and create it. <strong>Result:</strong> a long secret is
+                    shown once, with a warning. Copy it somewhere safe right now: for security, the app stores only a
+                    fingerprint of the key, so nobody — not even you, later — can display it again. Lose it, and you
+                    simply create a new one and delete the old.
                 </p>
                 <p>
-                    Finally, decide your observability before you need it at 3 a.m.: OpenTelemetry is configured by
-                    environment, the admin console shows live operational metrics with written definitions, and the
-                    audit trail plus webhook delivery records answer most "what happened" questions without SSH. The
-                    full treatment, including the threat model, is in{' '}
-                    <Link href="/docs/deployment-and-security">Deployment &amp; Security</Link>.
+                    <strong>Step 5 — Register a webhook (optional, look only).</strong> Click <strong>Webhooks</strong>{' '}
+                    in the left-hand menu and look at the form without submitting. A webhook is the app telephoning
+                    another program when something happens. You do not need a second program for this tutorial — just
+                    know the form exists for when you connect one.
+                </p>
+                <p>
+                    <strong>Step 6 — Say hello to the AI.</strong> Click <strong>AI Playground</strong>, type{' '}
+                    <code>Hello, what can you do?</code>, and send. <strong>Result:</strong> either a streamed reply, or
+                    a clear message that AI is not configured on this installation. Both are correct behavior: the app
+                    never pretends to answer with a fake robot when no AI provider is connected.
+                </p>
+                <p>
+                    <strong>Step 7 — Finish the checklist.</strong> Return to the <strong>Dashboard</strong>.{' '}
+                    <strong>Result:</strong> most or all of the six checklist lines are now ticked. Everything you
+                    ticked was counted from your real data — projects, members, files, keys and subscription — not from
+                    watching you click.
+                </p>
+                <h3 id="ship">What "shipping" means here</h3>
+                <p>
+                    "Shipping" means putting this app on a server where real customers can reach it. Four things change,
+                    and none of them is mysterious. <strong>Real keys replace pretend ones</strong> — the payment and AI
+                    companies issue real credentials, and the app refuses to start in production mode with pretend ones,
+                    so a mistake fails loudly instead of silently. <strong>Workers run permanently</strong> — the
+                    background processes you saw under Workflows are kept running by the server, so invitations,
+                    payments and waiting workflows continue while you sleep.
+                    <strong>Backups happen before changes</strong> — the database is copied before each upgrade, and
+                    upgrades only ever move forward. <strong>Someone watches the health page</strong> — the app reports
+                    "ready" or honestly "not ready" at <code>/api/health/ready</code> so problems are found by machines
+                    before customers find them. The detailed, technical version of this list lives in
+                    <Link href="/docs/deployment-and-security">Deployment &amp; Security</Link> for when you — or your
+                    developer — are ready for it.
                 </p>
                 <h3 id="next-steps">Next steps</h3>
                 <p>
-                    From here, the <Link href="/docs/guide-authentication">Guides</Link> go one module at a time with
-                    the reasoning behind each design, the reference section documents every surface precisely, and{' '}
-                    <Link href="/docs/rust-api-reference">the Rust API Reference</Link> covers every public item in the
-                    codebase. When you start building your own product on top, generate your first module with{' '}
-                    <code>saas-kit make:module</code> and keep your code outside the core, so kit upgrades stay a merge,
-                    not a rewrite.
+                    You have now operated every part of the product as a user. When you want to understand how a part
+                    works inside, the <Link href="/docs/guide-authentication">Guides</Link> explain one part at a time,
+                    and when you want exact technical facts, the Reference section and the
+                    <Link href="/docs/rust-api-reference">Rust API Reference</Link> contain all of them. There is no
+                    wrong order from here — pick the page whose title matches your question.
                 </p>
             </>
         ),
