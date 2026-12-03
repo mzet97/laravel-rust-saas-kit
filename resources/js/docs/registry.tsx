@@ -77,45 +77,131 @@ npm run build`}</CodeBlock>
         title: 'Tutorial: Your First App',
         description: 'Register, watch onboarding run, create a project, and search with Ctrl+K.',
         toc: [
+            { id: 'before-you-begin', label: 'Before you begin' },
             { id: 'step-1', label: '1. Create your account' },
-            { id: 'step-2', label: '2. Create a project' },
-            { id: 'step-3', label: '3. Search everything' },
+            { id: 'step-2', label: '2. Meet your organization' },
+            { id: 'step-3', label: '3. Create a project' },
+            { id: 'step-4', label: '4. Search everything' },
+            { id: 'what-you-built', label: 'What you built' },
             { id: 'next-steps', label: 'Next steps' },
         ],
         body: (
             <>
+                <h3 id="before-you-begin">Before you begin</h3>
                 <p>
-                    In this tutorial you will use the kit the way your customers will: sign up, let the onboarding
-                    workflow provision your organization, and create real data.
+                    This tutorial assumes you finished <Link href="/docs/getting-started">Getting Started</Link> and the
+                    app is running at <code>http://127.0.0.1:8000</code> with PostgreSQL, Redis, MinIO and Mailpit up.
+                    You will use the kit exactly the way your own customers will: sign up in the browser, let the
+                    platform provision your tenant in the background, and create real, persisted data. Nothing in this
+                    tutorial is mocked — every screen you touch writes to the same database your production users would
+                    write to, and every background process you will watch is the real queue worker and workflow engine
+                    of the framework.
+                </p>
+                <p>
+                    By the end you will have: a verified account, an organization you own, a persisted project, and a
+                    working mental model of how tenants, workflows and search fit together. That model is the foundation
+                    for the next two tutorials, where you add a team, turn on billing, and integrate with the API.
                 </p>
                 <h3 id="step-1">1. Create your account</h3>
                 <p>
-                    Open <code>/register</code>, create an account, and verify the e-mail from Mailpit (
-                    <code>http://127.0.0.1:8025</code>). Registration starts the durable <code>OnboardUser</code>{' '}
-                    workflow exactly once per user: it provisions your initial organization, sleeps three days in
-                    persisted state, then counts projects.
+                    Open <code>/register</code> and create an account with a real-looking e-mail address — for example{' '}
+                    <code>you@example.com</code>. The form validates the name, the e-mail format and a confirmed
+                    password, hashes the password, and creates the user row. Two things then happen that are worth
+                    noticing, because they show how this kit is put together.
                 </p>
-                <CodeBlock file="src/workflows/onboard_user.rs">{`run.step("provision initial organization", …).await?;
-run.sleep(3.days()).await?;
-let projects = run.step("count projects", …).await?;`}</CodeBlock>
                 <p>
-                    <strong>Good to know:</strong> you can watch that run live under <code>Workflows</code> in the app —
-                    it reads the framework's own <code>workflow_runs</code> table.
+                    First, you receive a signed, expiring verification link. In development it lands in Mailpit at{' '}
+                    <code>http://127.0.0.1:8025</code>, so open that inbox, find the message, and click the link. The
+                    link is signed by the framework; tampering with the user id or the hash in the URL makes it fail,
+                    which is exactly the property you want before you trust an e-mail address with password resets and
+                    invitations later.
                 </p>
-                <h3 id="step-2">2. Create a project</h3>
                 <p>
-                    On the dashboard, follow the guided tour and create your first project. Projects belong to your
-                    organization, never to a client-supplied tenant id.
+                    Second — and this is the important one — registration starts the durable <code>OnboardUser</code>{' '}
+                    workflow exactly once for your user. Click <code>Workflows</code> in the sidebar now and find the
+                    run: it is persisted in the framework's own <code>workflow_runs</code> table, the same table the
+                    queue worker reads. The run provisions your initial organization, then sleeps for three days in
+                    durable state, then wakes up and counts your projects. Kill the worker, restart the server, come
+                    back tomorrow: the run is still there, in the same state. That is the difference between a durable
+                    workflow and a delayed job, and it is why onboarding, trial lifecycle, data export and organization
+                    deletion are all built on this engine in the kit.
                 </p>
-                <h3 id="step-3">3. Search everything</h3>
+                <CodeBlock file="src/workflows/onboard_user.rs">{`#[workflow]
+impl OnboardUser {
+    async fn handle(self, run: &Run) -> laravel::Result<()> {
+        run.step("provision initial organization", …).await?;
+        run.sleep(3.days()).await?;
+        let projects = run.step("count projects", …).await?;
+        if projects == 0 {
+            run.step("flag getting-started tips", …).await?;
+        }
+        Ok(())
+    }
+}`}</CodeBlock>
                 <p>
-                    Press <code>Ctrl+K</code> anywhere in the app and type the project name. Search is filtered by your
-                    memberships and roles — foreign tenants return zero results, not errors.
+                    <strong>Good to know:</strong> the workflow starts exactly once per user because it is dispatched
+                    with a unique key. Replays — a retried job, a double-submitted form, a redelivered event — do not
+                    create a second organization. Whenever you write side effects into a step, keep them idempotent the
+                    way <code>ensure_initial_organization</code> is: check-then-create, safe to run twice.
+                </p>
+                <h3 id="step-2">2. Meet your organization</h3>
+                <p>
+                    Log in and look at the dashboard. The guided tour at the top — "Try the whole kit in 5 minutes" — is
+                    computed from your live tenant data, not from a script: it checks whether your organization has a
+                    project, a second member, a file, an API key, a webhook endpoint and a subscription, and ticks each
+                    one off as you complete it during these tutorials. Under it, your projects list is empty for now.
+                </p>
+                <p>
+                    The organization the workflow provisioned is your tenant. Everything you create from here on —
+                    projects, files, subscriptions, usage — is stamped with its id, and every query the app makes is
+                    scoped by it. You never pass a tenant id from the browser and have it trusted: the tenant is
+                    resolved from your authenticated membership on every request. If you later join a second
+                    organization, you switch tenants explicitly under <code>Organizations</code>, and the session
+                    remembers which tenant is active.
+                </p>
+                <h3 id="step-3">3. Create a project</h3>
+                <p>
+                    Follow the first tour step to <code>Projects</code> and create a project called{' '}
+                    <code>Website relaunch</code>. The create form is validated by a typed input struct; an empty name
+                    comes back as a structured 422 error, rendered next to the field, instead of a generic failure page.
+                    Create a second one called <code>Mobile app</code> so search has something interesting to find. Both
+                    rows are real: refresh the page, restart the server, log out and back in — they persist, because
+                    they were written through the typed model layer into PostgreSQL, inside your tenant scope.
+                </p>
+                <p>
+                    Notice the status pill next to each project. Projects are the kit's removable example module: they
+                    demonstrate the pattern — typed model, tenant-scoped handler, validated input, broadcast event —
+                    that you will copy for your own domain objects with <code>saas-kit make:module</code>. Deleting the
+                    module removes the example without touching the SaaS core.
+                </p>
+                <h3 id="step-4">4. Search everything</h3>
+                <p>
+                    Press <code>Ctrl+K</code> (or <code>Cmd+K</code> on macOS) anywhere in the app and type{' '}
+                    <code>web</code>. The command palette queries the session-authenticated search endpoint, which
+                    searches projects, files and organizations — but only inside tenants you belong to, and only the
+                    record types your role may read. A viewer in another organization searching the same word gets an
+                    empty result set, not your project with the name redacted: the filters live in the queries
+                    themselves, so results, snippets and counts can never leak across tenants.
+                </p>
+                <p>
+                    Try the negative case too, because it is the one your security review will ask about: search for a
+                    word that only exists in a tenant you do not belong to. The answer is "No results in your
+                    organizations", indistinguishable from a word that exists nowhere. That indistinguishability is
+                    deliberate — the same 404-over-403 principle hides foreign projects, files and organizations
+                    throughout the kit.
+                </p>
+                <h3 id="what-you-built">What you built</h3>
+                <p>
+                    You now have a verified user, a provisioned tenant, two persisted projects and a search surface —
+                    and, more importantly, you have seen the three ideas the whole kit is organized around: tenants are
+                    proven by membership, long-running work is durable and observable, and isolation is enforced in
+                    queries rather than in presentation. Every module you meet next is a variation on those themes.
                 </p>
                 <h3 id="next-steps">Next steps</h3>
                 <p>
                     Continue to <Link href="/docs/tutorial-team-and-billing">Tutorial: Team &amp; Billing</Link> to
-                    invite a teammate and activate a subscription.
+                    invite a teammate with a role, activate a subscription through Stripe's hosted checkout in test
+                    mode, and read the usage metering that those actions produce.
                 </p>
             </>
         ),
@@ -126,41 +212,128 @@ let projects = run.step("count projects", …).await?;`}</CodeBlock>
         title: 'Tutorial: Team & Billing',
         description: 'Invite a member, assign roles, subscribe with Stripe sandbox, and read usage.',
         toc: [
+            { id: 'before-you-begin', label: 'Before you begin' },
             { id: 'step-1', label: '1. Invite a teammate' },
             { id: 'step-2', label: '2. Subscribe (Stripe sandbox)' },
             { id: 'step-3', label: '3. Read usage' },
+            { id: 'what-you-built', label: 'What you built' },
             { id: 'next-steps', label: 'Next steps' },
         ],
         body: (
             <>
+                <h3 id="before-you-begin">Before you begin</h3>
+                <p>
+                    This tutorial continues from <Link href="/docs/tutorial-first-app">Your First App</Link>: you have
+                    an account, an organization and two projects. Now you will do the two things that turn a single-user
+                    app into a SaaS — add a team with roles, and charge for it. Both are worth doing slowly the first
+                    time, because the details (single-use invitations, webhook-driven activation, idempotent metering)
+                    are exactly the places where hand-rolled implementations quietly go wrong in production.
+                </p>
                 <h3 id="step-1">1. Invite a teammate</h3>
                 <p>
-                    Under <code>Organizations</code>, invite an e-mail and pick a role (owner, admin, billing, member,
-                    viewer). Invitations are hashed, expiring and single-use; the e-mail arrives via the queued{' '}
-                    <code>SendInvitationEmail</code> job.
+                    Open <code>Organizations</code> and invite a second e-mail address — a plus-address of your own,
+                    such as <code>you+teammate@example.com</code>, works well because Mailpit will catch the message.
+                    Pick the <code>member</code> role for now. When you send the invitation, three protections apply
+                    that you should know about before you build on this flow: only the invitation's SHA-256 hash is
+                    stored, so a leaked database does not leak usable invite links; the invitation expires; and it can
+                    be accepted exactly once, after which the same link is dead.
                 </p>
                 <p>
-                    <strong>Good to know:</strong> a viewer cannot create projects — RBAC is enforced in the backend on
-                    every mutation, not hidden in the UI.
+                    The e-mail itself is sent by the queued <code>SendInvitationEmail</code> job with retries and
+                    backoff. If the mail server is down, the job retries instead of failing your request, and if it
+                    ultimately fails it lands in <code>failed_jobs</code> where the platform admin can inspect it. Open
+                    the invitation in Mailpit, accept it in a private browser window (so you are not logged in as
+                    yourself), and set a password. You are now two users in one tenant.
+                </p>
+                <CodeBlock file="src/jobs/send_invitation_email.rs">{`#[job(tries = 3, backoff = [10.seconds(), 1.minutes()],
+      timeout = 30.seconds())]
+impl SendInvitationEmail {
+    pub async fn handle(self) -> laravel::Result<()> {
+        laravel::mail::to(&self.email)
+            .send(MemberInvited { /* … */ }).await?;
+        Ok(())
+    }
+}`}</CodeBlock>
+                <p>
+                    Now experiment with roles, because the role matrix is enforced in the backend and the UI will not
+                    warn you about all of it. As the owner, change your teammate to <code>viewer</code>, then, in their
+                    window, try to create a project: the mutation is refused server-side. Change them to{' '}
+                    <code>billing</code> and notice what they can and cannot see — the billing role exists so a finance
+                    colleague can manage the subscription without becoming an admin. Finally, read the ownership rules
+                    before you ever need them: only an owner can transfer ownership, the transfer keeps a valid owner at
+                    all times, and an organization can never be left ownerless. These are invariants in code, tested
+                    automatically, not conventions in a README.
+                </p>
+                <p>
+                    <strong>Good to know:</strong> every one of these actions — invitation sent, role changed, member
+                    removed, ownership transferred — is written to the append-only audit trail. As platform admin you
+                    can read it under <code>Platform Admin → Audit Logs</code>; as an owner you will meet the same trail
+                    again when something needs explaining to a customer.
                 </p>
                 <h3 id="step-2">2. Subscribe (Stripe sandbox)</h3>
                 <p>
-                    Open <code>Billing &amp; Usage</code> and start the Starter plan. With test keys configured you are
-                    redirected to Stripe hosted checkout; pay with card <code>4242 4242 4242 4242</code>. The signed
-                    webhook — never the browser redirect — activates the subscription.
+                    Open <code>Billing &amp; Usage</code>. Before any money moves, understand the shape of the flow,
+                    because it is the opposite of what most demos do: the browser never activates anything. You choose a
+                    plan, the app creates a hosted checkout session with the provider, you pay on the provider's page,
+                    and the subscription in this app changes state only when a signed webhook arrives and is verified,
+                    deduplicated and applied to the state machine. If the webhook never comes, the subscription never
+                    activates — that is a feature, because webhooks can be replayed and verified, while browser
+                    redirects can be faked by anyone.
+                </p>
+                <p>
+                    With the test keys from your <code>.env</code> in place, start the Starter plan and complete the
+                    hosted checkout with the test card <code>4242 4242 4242 4242</code>, any future expiry and any CVC.
+                    While you do that, have the webhook forwarding running so Stripe can reach your machine:
+                </p>
+                <CodeBlock file="terminal">{`stripe listen --forward-to localhost:8000/api/webhooks/stripe
+# then pay in the hosted checkout with 4242 4242 4242 4242`}</CodeBlock>
+                <p>
+                    Back in the app, the subscription shows <code>active</code>. What happened under the hood: the
+                    checkout completion created the subscription record, and the <code>invoice.paid</code> event moved
+                    it to active through the state machine below. Provider event ids are stored, so if Stripe retries
+                    the same event — it will, at least once, in real life — the second delivery is acknowledged and
+                    ignored instead of double-applying. Cancel from the same page and watch the state move again;
+                    reactivate and it returns. Money is handled as integer minor units everywhere, so there are no
+                    floating-point surprises in proration or totals.
                 </p>
                 <CodeBlock file="src/support/billing.rs (state machine)">{`trialing -> active -> past_due -> active
      |          |           |
      +----------+-----------+-> canceled`}</CodeBlock>
+                <p>
+                    <strong>Good to know:</strong> if the app is configured with the fake payment provider, everything
+                    appears to work locally with no network at all — which is precisely why the fake provider is refused
+                    at boot when the environment is production. A misconfigured production deploy fails loudly at
+                    startup instead of silently recording subscriptions that were never paid.
+                </p>
                 <h3 id="step-3">3. Read usage</h3>
                 <p>
-                    The same page shows period usage per metric. Consumption is idempotent: replaying the same key
-                    records nothing twice, and plan limits are enforced inside the recording transaction.
+                    Stay on <code>Billing &amp; Usage</code> and read the usage panel. Usage is metered per tenant, per
+                    metric, per period — API requests and AI tokens are the built-in metrics — and it is recorded
+                    through a single idempotent entry point: every consumption carries an idempotency key, and the
+                    check, the limit test, the record insert and the counter increment run in one transaction that locks
+                    the counter row. Two concurrent requests cannot jointly sneak past a plan limit, and a rejected
+                    consumption writes nothing at all.
+                </p>
+                <p>
+                    To see it move, use the AI Playground for a chat (the next tutorial configures it) or make a few API
+                    calls with an API key, then reload the billing page. The number you see is an aggregate counter,
+                    backed by individual usage records you can audit. When usage approaches a plan limit, the same check
+                    that records consumption is the one that refuses it — there is no second, forgettable code path for
+                    enforcement.
+                </p>
+                <h3 id="what-you-built">What you built</h3>
+                <p>
+                    Your tenant now has two members with different roles, an active subscription whose state you can
+                    trace to specific provider events, and metering you can trust under retries and concurrency. You
+                    also have the audit entries to prove all of it happened. This is the commercial core of the kit;
+                    everything else is reach.
                 </p>
                 <h3 id="next-steps">Next steps</h3>
                 <p>
-                    Continue to <Link href="/docs/tutorial-integrate-and-ship">Tutorial: Integrate &amp; Ship</Link>, or
-                    go deeper with <Link href="/docs/guide-billing">Guide: Billing with Stripe &amp; Asaas</Link>.
+                    Continue to <Link href="/docs/tutorial-integrate-and-ship">Tutorial: Integrate &amp; Ship</Link> for
+                    API keys, outgoing webhooks and files — or go deeper on this page's topics with{' '}
+                    <Link href="/docs/guide-billing">Guide: Billing with Stripe &amp; Asaas</Link> and{' '}
+                    <Link href="/docs/guide-tenancy-rbac">Guide: Multi-Tenancy &amp; RBAC</Link>.
                 </p>
             </>
         ),
@@ -171,39 +344,111 @@ let projects = run.step("count projects", …).await?;`}</CodeBlock>
         title: 'Tutorial: Integrate & Ship',
         description: 'API keys, outgoing webhooks, private files, and the production checklist.',
         toc: [
+            { id: 'before-you-begin', label: 'Before you begin' },
             { id: 'step-1', label: '1. Create an API key' },
             { id: 'step-2', label: '2. Register a webhook' },
             { id: 'step-3', label: '3. Upload a file' },
             { id: 'step-4', label: '4. Ship checklist' },
+            { id: 'next-steps', label: 'Next steps' },
         ],
         body: (
             <>
+                <h3 id="before-you-begin">Before you begin</h3>
+                <p>
+                    This final tutorial connects your tenant to the outside world — machines calling your API, your app
+                    calling other systems, and files moving in and out — and then walks the checklist that separates
+                    this local demo from a production deployment. It assumes you completed{' '}
+                    <Link href="/docs/tutorial-team-and-billing">Team &amp; Billing</Link>, so your organization has a
+                    second member and an active subscription.
+                </p>
                 <h3 id="step-1">1. Create an API key</h3>
                 <p>
-                    Under <code>Settings → API Keys</code>, create a key. The full token is shown exactly once; only its
-                    SHA-256 hash is stored. Call the API with it:
+                    Open <code>Settings → API Keys</code> and create a key named <code>ci</code>. The full token is
+                    displayed exactly once, on this screen, and never again — the database stores only its SHA-256 hash,
+                    so neither you nor an attacker with a database dump can recover it later. Copy it now, then call the
+                    versioned API the way an integration would:
                 </p>
                 <CodeBlock file="terminal">{`curl http://127.0.0.1:8000/api/v1/projects \
-  -H "Authorization: Bearer <your-key>"`}</CodeBlock>
+  -H "Authorization: Bearer <your-key>"
+
+curl -X POST http://127.0.0.1:8000/api/v1/projects \
+  -H "Authorization: Bearer <your-key>" \
+  -H "Content-Type: application/json" \
+  -d '{"name": "Created by API"}'`}</CodeBlock>
+                <p>
+                    The project you create appears immediately in the web UI, because it is the same tenant, the same
+                    model and the same authorization rules — the API is not a separate application bolted on the side.
+                    Keys can be scoped, can expire, and can be revoked; revoking this one and repeating the call is a
+                    worthwhile thirty seconds, because you will see the 401 your integrators will see. Your teammate's
+                    key, if they create one, lists only what their role allows: the token guard authenticates the key,
+                    then the same RBAC you met in the UI decides what it may do.
+                </p>
+                <p>
+                    <strong>Good to know:</strong> treat a leaked key like a leaked password — revoke first, investigate
+                    second. Because only hashes are stored, rotation is cheap: issue a new key, switch the integration,
+                    revoke the old one. The audit trail records issuance and revocation with the actor and timestamp.
+                </p>
                 <h3 id="step-2">2. Register a webhook</h3>
                 <p>
-                    Under <code>Settings → Webhooks</code>, register an HTTPS endpoint. Deliveries are signed (HMAC over
-                    timestamp + payload), retried and recorded; public URLs are SSRF-validated.
+                    Open <code>Settings → Webhooks</code> and register an endpoint you control — a request-bin style URL
+                    is perfect for this tutorial. When domain events fire in your tenant (a project is created, a member
+                    joins), the app delivers a signed JSON payload: the signature is an HMAC over the timestamp and the
+                    raw body, so your receiver can verify that the delivery genuinely came from this app and was not
+                    replayed from an old capture. Deliveries are retried with backoff and every attempt is recorded, so
+                    the deliveries list under the endpoint is your first debugging stop when an integration partner says
+                    "we never received it".
+                </p>
+                <p>
+                    Create a project now and watch the delivery arrive. Then look at the recorded attempt: status code,
+                    timing, and the payload that was sent. Two protections deserve your attention before you point
+                    webhooks at real systems. First, endpoint URLs are validated against server-side request forgery —
+                    addresses that resolve to private or metadata ranges are refused, and the check considers where the
+                    name resolves, not just how it looks. Second, the signing secret belongs to the endpoint: rotate it
+                    by replacing the endpoint, and have receivers accept the current secret before you cut over.
                 </p>
                 <h3 id="step-3">3. Upload a file</h3>
                 <p>
-                    Under <code>Files</code>, upload any file. It lands in your tenant namespace under the plan byte
-                    limit, and downloads are 5-minute signed URLs.
+                    Open <code>Files</code> and upload something — a PDF, an image, a text file. The upload is checked
+                    against your plan's byte limit before it is stored, and the object lands in storage under your
+                    tenant's namespace (<code>tenants/&lt;organization&gt;/…</code>), never in a shared flat bucket
+                    where a guessed key could reach another customer's data. Download it again: the link you receive is
+                    a signed URL that expires in five minutes, which is the right default for anything you would not
+                    want forwarded around indefinitely.
+                </p>
+                <p>
+                    Locally, storage is MinIO through the S3-compatible disk; in production the same code talks to real
+                    S3 by configuration alone. Files whose database rows disappear — a tenant deleted, an upload
+                    abandoned mid-flight — are pruned by the orphan-cleanup job, so storage does not silently grow
+                    forever. As with webhooks, the negative case matters: a file id from another tenant answers 404,
+                    exactly as if it had never existed.
                 </p>
                 <h3 id="step-4">4. Ship checklist</h3>
                 <p>
-                    Before production: run <code>saas-kit doctor</code>, set real provider keys (the fake payment
-                    provider is forbidden in production), put workers and the scheduler under a supervisor, and read{' '}
-                    <Link href="/docs/deployment-and-security">Deployment &amp; Security</Link>.
+                    You have now exercised every commercial module of the kit as a user. Turning this into a production
+                    service is a short, explicit checklist rather than a research project. Run{' '}
+                    <code>saas-kit doctor</code> on the target machine and fix everything it flags. Replace every test
+                    credential with production credentials, and confirm the app refuses to boot with the fake payment
+                    provider in the production environment. Run the queue worker and the scheduler under a supervisor so
+                    workflows and jobs survive restarts, and put the readiness endpoint (<code>/api/health/ready</code>)
+                    behind your load balancer — it degrades to a 503 JSON when the database is unreachable instead of
+                    failing behind session middleware. Take a database backup before every migration, and remember that
+                    migrations here are forward-only: a rollback is a new forward migration, never an edited old one.
                 </p>
                 <p>
-                    <strong>Good to know:</strong> you have now used every commercial module of the kit end-to-end. The
-                    Guides section goes deeper on each one.
+                    Finally, decide your observability before you need it at 3 a.m.: OpenTelemetry is configured by
+                    environment, the admin console shows live operational metrics with written definitions, and the
+                    audit trail plus webhook delivery records answer most "what happened" questions without SSH. The
+                    full treatment, including the threat model, is in{' '}
+                    <Link href="/docs/deployment-and-security">Deployment &amp; Security</Link>.
+                </p>
+                <h3 id="next-steps">Next steps</h3>
+                <p>
+                    From here, the <Link href="/docs/guide-authentication">Guides</Link> go one module at a time with
+                    the reasoning behind each design, the reference section documents every surface precisely, and{' '}
+                    <Link href="/docs/rust-api-reference">the Rust API Reference</Link> covers every public item in the
+                    codebase. When you start building your own product on top, generate your first module with{' '}
+                    <code>saas-kit make:module</code> and keep your code outside the core, so kit upgrades stay a merge,
+                    not a rewrite.
                 </p>
             </>
         ),
@@ -217,32 +462,76 @@ let projects = run.step("count projects", …).await?;`}</CodeBlock>
             { id: 'concepts', label: 'Concepts' },
             { id: 'steps', label: 'Steps' },
             { id: 'example', label: 'Example' },
+            { id: 'good-to-know', label: 'Good to know' },
+            { id: 'troubleshooting', label: 'Troubleshooting' },
             { id: 'next-steps', label: 'Next steps' },
         ],
         body: (
             <>
                 <h3 id="concepts">Concepts</h3>
                 <p>
-                    Authentication proves who the user is; session management tracks that state across requests;
-                    authorization decides what they may touch. The kit implements the first two here and covers
-                    authorization in <Link href="/docs/guide-tenancy-rbac">Multi-Tenancy &amp; RBAC</Link>.
+                    Three different problems are usually lumped together under "auth", and separating them is what makes
+                    the rest of the system easy to reason about. Authentication proves the user is who they claim to be
+                    — here, an e-mail address plus a password that is hashed before it is ever stored. Session
+                    management tracks that proof across requests, so the user does not re-authenticate on every page.
+                    Authorization — what an authenticated user may actually touch — is a separate layer, covered by the
+                    tenancy guide, and keeping it separate is deliberate: a perfectly authenticated user from another
+                    tenant must still see nothing of yours.
+                </p>
+                <p>
+                    Around those three sit the flows attackers actually target: e-mail verification, which establishes
+                    that the address belongs to the user before it is trusted with resets and invitations, and password
+                    reset, which must never reveal whether an address exists. Both use signed, expiring links, and the
+                    reset flow answers identically for known and unknown addresses.
                 </p>
                 <h3 id="steps">Steps</h3>
                 <p>
-                    <strong>1.</strong> Registration validates input, hashes the password and starts onboarding.{' '}
-                    <strong>2.</strong> E-mail verification uses signed, expiring links. <strong>3.</strong> Password
-                    reset never reveals whether an e-mail exists (anti-enumeration).
+                    <strong>1. Create the account.</strong> Registration runs declarative validation on a typed input
+                    struct, hashes the password, creates the user, starts the onboarding workflow exactly once, and
+                    sends the signed verification link. Invalid input returns a structured 422 with per-field messages —
+                    never a stack trace, never a partial write.
+                </p>
+                <p>
+                    <strong>2. Verify the e-mail.</strong> The link carries the user id and a signed hash. Tampering
+                    with either fails verification, and unverified addresses can be re-sent the link from the notice
+                    page. In development the message lands in Mailpit; in production it goes through your configured
+                    mailer, queued with retries.
+                </p>
+                <p>
+                    <strong>3. Reset a forgotten password.</strong> Requesting a reset always shows the same
+                    confirmation, whether or not the address exists, and issues a single-use, expiring token only when
+                    it does. This anti-enumeration behavior is the difference between a reset form and a free "is this
+                    e-mail a customer?" oracle.
+                </p>
+                <p>
+                    <strong>4. Use the API separately.</strong> Machine access does not reuse the session cookie. API
+                    keys and personal tokens are bearer credentials whose SHA-256 hashes are stored; the token guard
+                    authenticates the hash, and RBAC then applies exactly as it does in the browser.
                 </p>
                 <h3 id="example">Example</h3>
-                <CodeBlock file="src/routes/web.rs">{`route.get("/verify-email/{id}/{hash}", verification::verify);
-route.post("/forgot-password", passwords::send_reset_link);`}</CodeBlock>
+                <CodeBlock file="src/routes/web.rs">{`route.get("/login", auth::show_login);
+route.post("/login", auth::login);
+route.get("/verify-email/{id}/{hash}", verification::verify);
+route.post("/forgot-password", passwords::send_reset_link);
+route.post("/reset-password", passwords::reset_password);`}</CodeBlock>
+                <h3 id="good-to-know">Good to know</h3>
                 <p>
-                    <strong>Good to know:</strong> API access is separate — hashed bearer tokens, never the session
-                    cookie. See <Link href="/docs/public-api">Public API</Link>.
+                    Sessions and API tokens are different credentials for different clients — do not accept the session
+                    cookie on API routes or bearer tokens as browser sessions. Password hashing, cookie flags and CSRF
+                    protection come from the framework; the kit’s job is to never weaken them, which is why you will
+                    find no hand-rolled crypto anywhere in the auth layer.
+                </p>
+                <h3 id="troubleshooting">Troubleshooting</h3>
+                <p>
+                    If verification e-mails never arrive, check Mailpit (or your mailer) before touching code — the job
+                    retries with backoff, so a mail outage looks exactly like a delay. If a reset link reports as
+                    invalid, it has expired or been used; request a fresh one rather than extending token lifetimes. If
+                    API calls return 401 with a valid-looking key, the key was revoked, expired, or copied with
+                    whitespace — only hashes are stored, so staff cannot "look up" a lost key; issue a new one.
                 </p>
                 <h3 id="next-steps">Next steps</h3>
                 <p>
-                    Continue with <Link href="/docs/identity-and-sessions">Identity &amp; Sessions (reference)</Link>.
+                    Reference: <Link href="/docs/identity-and-sessions">Identity & Sessions (reference)</Link>.
                 </p>
             </>
         ),
@@ -256,33 +545,75 @@ route.post("/forgot-password", passwords::send_reset_link);`}</CodeBlock>
             { id: 'concepts', label: 'Concepts' },
             { id: 'steps', label: 'Steps' },
             { id: 'example', label: 'Example' },
+            { id: 'good-to-know', label: 'Good to know' },
+            { id: 'troubleshooting', label: 'Troubleshooting' },
             { id: 'next-steps', label: 'Next steps' },
         ],
         body: (
             <>
                 <h3 id="concepts">Concepts</h3>
                 <p>
-                    The tenant is resolved from an authenticated membership — never from a client-supplied id.
-                    Cross-tenant existence is hidden with 404s, and every mutation checks the role server-side.
+                    Multi-tenancy in this kit is shared-schema with a strict rule: the tenant is always resolved from an
+                    authenticated user’s membership, and never trusted from a client-supplied identifier. A request that
+                    names an organization the user does not belong to is indistinguishable from one naming an
+                    organization that does not exist — both answer 404. That single decision removes whole classes of
+                    information disclosure: no error messages, counts, timings or search results that confirm another
+                    tenant’s data exists.
+                </p>
+                <p>
+                    Inside a tenant, five roles — owner, admin, billing, member, viewer — are enforced in the backend on
+                    every mutation. Hiding a button from a viewer is a courtesy; refusing the request server-side is the
+                    control. Membership changes are themselves guarded: role changes and removals check the actor's
+                    role, and ownership transfer preserves a valid-owner invariant so a tenant can never be orphaned.
                 </p>
                 <h3 id="steps">Steps</h3>
                 <p>
-                    <strong>1.</strong> Resolve <code>TenantContext</code> from the user. <strong>2.</strong> Scope
-                    every query by organization. <strong>3.</strong> Gate mutations with{' '}
-                    <code>tenant.can(permission)</code>.
+                    <strong>1. Resolve the tenant from the user.</strong> Every handler begins by building a
+                    TenantContext from the authenticated user and their membership. Handlers that act on a
+                    session-selected organization verify that membership at resolution time; there is no code path where
+                    a request parameter alone selects the tenant.
+                </p>
+                <p>
+                    <strong>2. Scope every query.</strong> Projects, files, subscriptions, usage, invitations and audit
+                    entries are all filtered by organization in the query itself. Search does the same, which is why
+                    foreign tenants contribute zero results and zero counts rather than redacted ones.
+                </p>
+                <p>
+                    <strong>3. Gate mutations by role.</strong> Before a write, the handler asks the tenant context
+                    whether the role permits the permission (for example files.write or billing.manage). Reads follow
+                    the same rule, so a viewer cannot enumerate what they cannot use.
+                </p>
+                <p>
+                    <strong>4. Change membership carefully.</strong> Invitations are hashed, expiring and single-use.
+                    Role changes, removals and ownership transfer are audit-logged with actor and target, and the last
+                    owner cannot be removed or demoted.
                 </p>
                 <h3 id="example">Example</h3>
-                <CodeBlock file="src/support/tenancy.rs">{`let membership = OrganizationMembership::first_where(
+                <CodeBlock file="src/support/tenancy.rs">{`/// The tenant is always resolved from an authenticated user
+/// membership — never trusted from a client-supplied id alone.
+let membership = OrganizationMembership::first_where(
     OrganizationMembership::organization_id.eq(organization_id)
         & OrganizationMembership::user_id.eq(user.id),
-).await?;`}</CodeBlock>
+).await?;
+// No membership -> None -> handlers answer 404, never data.`}</CodeBlock>
+                <h3 id="good-to-know">Good to know</h3>
                 <p>
-                    <strong>Good to know:</strong> transferring ownership keeps a valid-owner invariant — an
-                    organization can never be left ownerless.
+                    Tenant isolation is only as strong as the newest query. When you add a model, scope it by
+                    organization in the query and add a cross-tenant test that asserts 404 — the suite has examples for
+                    projects, files, search and invitations. Treat any unscoped query as a security bug, not a style
+                    issue.
+                </p>
+                <h3 id="troubleshooting">Troubleshooting</h3>
+                <p>
+                    A user who "cannot see" an organization they were invited to has usually not accepted the
+                    invitation, or is logged in with a different e-mail than the invited one — the membership binds to
+                    the accepting user. A 403 where you expected success is a role problem; a 404 where you expected a
+                    record is usually a tenant problem: check which organization is active in the session before
+                    debugging the record itself.
                 </p>
                 <h3 id="next-steps">Next steps</h3>
                 <p>
-                    Reference: <Link href="/docs/tenancy-and-rbac">Tenancy, Organizations &amp; RBAC</Link>.
+                    Reference: <Link href="/docs/tenancy-and-rbac">Tenancy, Organizations & RBAC (reference)</Link>.
                 </p>
             </>
         ),
@@ -296,33 +627,75 @@ route.post("/forgot-password", passwords::send_reset_link);`}</CodeBlock>
             { id: 'concepts', label: 'Concepts' },
             { id: 'steps', label: 'Steps' },
             { id: 'example', label: 'Example' },
+            { id: 'good-to-know', label: 'Good to know' },
+            { id: 'troubleshooting', label: 'Troubleshooting' },
             { id: 'next-steps', label: 'Next steps' },
         ],
         body: (
             <>
                 <h3 id="concepts">Concepts</h3>
                 <p>
-                    Checkout is hosted by the provider; subscription state is driven only by signed, deduplicated
-                    webhooks and mapped into the internal state machine. Money is integer minor units.
+                    Billing is the module where optimism costs money, so the kit is deliberately conservative. Checkout
+                    is hosted by the provider, which keeps card data entirely off your servers. Subscription state
+                    inside the app changes only in response to signed webhooks that have been verified, deduplicated by
+                    provider event id, and applied to an explicit state machine — never because a browser returned from
+                    a success page. Money is stored as integer minor units, so totals and proration never accumulate
+                    floating-point error.
+                </p>
+                <p>
+                    Two providers sit behind the same boundary: Stripe for cards internationally, Asaas for Pix in
+                    Brazil. Your product code talks to plans and subscriptions; provider differences (checkout URLs,
+                    webhook signatures, Pix charges and expiry) stay inside the provider layer. A third "provider", the
+                    fake, exists for local development and automated tests — and is refused at boot in production,
+                    because a billing system that silently pretends to charge is worse than one that refuses to start.
                 </p>
                 <h3 id="steps">Steps</h3>
                 <p>
-                    <strong>1.</strong> Configure keys in <code>.env</code>. <strong>2.</strong> Subscribe from{' '}
-                    <code>/billing</code>. <strong>3.</strong> Forward webhooks (
-                    <code>stripe listen --forward-to localhost:8000/api/webhooks/stripe</code>). <strong>4.</strong>{' '}
-                    Watch activation from <code>invoice.paid</code>.
+                    <strong>1. Configure credentials through typed config.</strong> Keys are read from the typed
+                    services configuration populated from your environment — never scattered getenv calls. Set the
+                    Stripe secret, publishable and webhook signing secrets, choose test mode first, and restart so the
+                    config snapshot is coherent.
+                </p>
+                <p>
+                    <strong>2. Subscribe through hosted checkout.</strong> From Billing & Usage, starting a plan creates
+                    a checkout session and redirects. Pay with the provider test instruments (Stripe test card 4242…).
+                    Returning to the app does not activate anything by itself.
+                </p>
+                <p>
+                    <strong>3. Deliver and verify webhooks.</strong> Forward events to /api/webhooks/stripe with the
+                    Stripe CLI in development, or configure the endpoint in the dashboard in production. Each event
+                    signature is verified against the signing secret, its id is recorded for deduplication, and only
+                    then is it applied: checkout completion creates the subscription, invoice.paid activates it, payment
+                    failure moves it toward past_due, and the recovery workflow takes over from there.
+                </p>
+                <p>
+                    <strong>4. Meter what the plan includes.</strong> Entitlements derive from the active plan;
+                    consumption (API requests, AI tokens) is recorded idempotently with per-plan limits enforced in the
+                    recording transaction, so billing and metering can never disagree about which period or plan
+                    applied.
                 </p>
                 <h3 id="example">Example</h3>
                 <CodeBlock file="terminal">{`stripe listen --forward-to localhost:8000/api/webhooks/stripe
-# pay in hosted checkout with 4242 4242 4242 4242 (test mode)`}</CodeBlock>
+# pay in hosted checkout with 4242 4242 4242 4242 (test mode)
+# activation arrives as invoice.paid — never from the redirect`}</CodeBlock>
+                <h3 id="good-to-know">Good to know</h3>
                 <p>
-                    <strong>Good to know:</strong> the fake provider is dev-only and is rejected at boot in production;
-                    redirects never activate subscriptions.
+                    Webhooks are at-least-once: Stripe will retry, and your handler must be idempotent, which is why
+                    event ids are stored before application. Keep the raw provider ids on the subscription for
+                    reconciliation, and never edit subscription state by hand in the database — drive it with events, or
+                    you will create states the state machine cannot leave.
+                </p>
+                <h3 id="troubleshooting">Troubleshooting</h3>
+                <p>
+                    Paid but still trialing almost always means the webhook did not arrive or failed signature
+                    verification: check the forwarding CLI is running, that the signing secret in .env matches the one
+                    the CLI printed for this session (it changes per listen session), and that the app was restarted
+                    after editing .env. If the app refuses to boot mentioning the fake provider, the environment is
+                    marked production with no real provider configured — set real keys or fix the environment name.
                 </p>
                 <h3 id="next-steps">Next steps</h3>
                 <p>
-                    Reference: <Link href="/docs/billing-and-plans">Billing, Plans &amp; Subscriptions</Link> and{' '}
-                    <Link href="/docs/entitlements-and-metering">Entitlements &amp; Usage Metering</Link>.
+                    Reference: <Link href="/docs/billing-and-plans">Billing, Plans & Subscriptions (reference)</Link>.
                 </p>
             </>
         ),
@@ -336,20 +709,51 @@ route.post("/forgot-password", passwords::send_reset_link);`}</CodeBlock>
             { id: 'concepts', label: 'Concepts' },
             { id: 'steps', label: 'Steps' },
             { id: 'example', label: 'Example' },
+            { id: 'good-to-know', label: 'Good to know' },
+            { id: 'troubleshooting', label: 'Troubleshooting' },
             { id: 'next-steps', label: 'Next steps' },
         ],
         body: (
             <>
                 <h3 id="concepts">Concepts</h3>
                 <p>
-                    A workflow is a sequence of persisted steps with durable sleeps. If the worker dies mid-run, the run
-                    resumes from the last completed step — proven by a kill-and-recover drill.
+                    A durable workflow is a business process that the framework persists step by step: what has run,
+                    what it returned, and when to wake up next all live in database tables, not in worker memory. That
+                    is the right tool for processes that span minutes to days — onboarding that follows up after three
+                    days, a trial that warns before it ends, an export that assembles a tenant’s data, a deletion that
+                    must complete even if the deploy happens mid-way. Jobs are for single units of work; workflows are
+                    for processes with a past and a future.
+                </p>
+                <p>
+                    Durability changes how you write code. Any step may be the last thing that ran before a crash, so
+                    side effects must be idempotent: provisioning checks before it creates, export writes to a
+                    deterministic location, deletion tolerates already-deleted rows. In exchange you get semantics that
+                    are painful to hand-build: sleeps that do not hold a worker, resumes after restarts, and a complete,
+                    inspectable history in the workflow_runs table — the same table the app’s Workflows page shows your
+                    operators.
                 </p>
                 <h3 id="steps">Steps</h3>
                 <p>
-                    <strong>1.</strong> Define steps with idempotent side effects. <strong>2.</strong> Sleep with{' '}
-                    <code>run.sleep(...)</code> instead of holding a worker. <strong>3.</strong> Watch runs in the app's{' '}
-                    <code>Workflows</code> page.
+                    <strong>1. Write steps as idempotent units.</strong> Each step should be safe to run twice, because
+                    "exactly once" across a crash boundary is not a promise any queue can keep. Prefer
+                    check-then-create, upserts, and unique keys — the onboarding workflow’s ensure_initial_organization
+                    is the pattern to copy.
+                </p>
+                <p>
+                    <strong>2. Sleep durably, not in a worker.</strong> run.sleep(3.days()) persists a wake time and
+                    releases everything. The worker pool stays free for real work, and a restart during the sleep
+                    changes nothing about when the run resumes.
+                </p>
+                <p>
+                    <strong>3. Start workflows exactly once.</strong> Dispatch with a unique key tied to the business
+                    event (one onboarding per user, one deletion per organization request). The store enforces
+                    uniqueness, so redelivered events cannot fork a second process.
+                </p>
+                <p>
+                    <strong>4. Operate from the runs table.</strong> The Workflows page in the app lists runs, statuses
+                    and errors from workflow_runs. A failed run tells you which step failed; fix the cause, and the run
+                    persisted context is your evidence — do not delete runs to "clean up", they are the audit trail of
+                    the process.
                 </p>
                 <h3 id="example">Example</h3>
                 <CodeBlock file="src/workflows/onboard_user.rs">{`#[workflow]
@@ -357,16 +761,30 @@ impl OnboardUser {
     async fn handle(self, run: &Run) -> laravel::Result<()> {
         run.step("provision initial organization", …).await?;
         run.sleep(3.days()).await?;
+        let projects = run.step("count projects", …).await?;
+        if projects == 0 {
+            run.step("flag getting-started tips", …).await?;
+        }
         Ok(())
     }
 }`}</CodeBlock>
+                <h3 id="good-to-know">Good to know</h3>
                 <p>
-                    <strong>Good to know:</strong> side effects must be safe to replay —{' '}
-                    <code>ensure_initial_organization</code> is idempotent by design.
+                    Prove durability to yourself once: start onboarding for a fresh user, kill the queue worker
+                    mid-sleep, restart it, and watch the run resume — the kit’s recovery drill does exactly this in
+                    tests. Workflows that must act at a wall-clock moment (trial ending) should compute wake times from
+                    persisted timestamps, not from when the step happened to execute.
+                </p>
+                <h3 id="troubleshooting">Troubleshooting</h3>
+                <p>
+                    A run stuck in waiting usually means no worker is consuming the workflow queue — check queue:work is
+                    running and pointed at the same database and Redis. A run that fails at the same step repeatedly is
+                    telling you the step side effect is not replay-safe or its input went stale; read the stored error
+                    on the run before changing code, and fix the step rather than deleting the run.
                 </p>
                 <h3 id="next-steps">Next steps</h3>
                 <p>
-                    Reference: <Link href="/docs/workflows-and-queues">Workflows, Queues &amp; Scheduler</Link>.
+                    Reference: <Link href="/docs/workflows-and-queues">Workflows, Queues & Scheduler (reference)</Link>.
                 </p>
             </>
         ),
@@ -380,37 +798,75 @@ impl OnboardUser {
             { id: 'concepts', label: 'Concepts' },
             { id: 'steps', label: 'Steps' },
             { id: 'example', label: 'Example' },
+            { id: 'good-to-know', label: 'Good to know' },
+            { id: 'troubleshooting', label: 'Troubleshooting' },
             { id: 'next-steps', label: 'Next steps' },
         ],
         body: (
             <>
                 <h3 id="concepts">Concepts</h3>
                 <p>
-                    Files are private by default, stored under the tenant namespace, and downloaded through signed URLs
-                    that expire in five minutes. Foreign files are invisible (404).
+                    File handling combines three concerns that demos usually fake and production cannot: isolation (a
+                    tenant must never reach another tenant’s objects), economics (storage is a plan dimension, so byte
+                    limits belong in the upload path, not in a monthly report), and distribution (downloading a private
+                    file needs a credential that expires). The kit’s answers are respectively: tenant namespacing with
+                    membership-checked access, plan byte limits enforced before storage, and signed download URLs with a
+                    five-minute lifetime.
+                </p>
+                <p>
+                    Storage itself is deliberately boring: the S3-compatible disk runs against MinIO locally and real S3
+                    in production with no code change, and an orphan-cleanup job prunes objects whose database rows are
+                    gone, so abandoned uploads and deleted tenants do not leak storage forever.
                 </p>
                 <h3 id="steps">Steps</h3>
                 <p>
-                    <strong>1.</strong> Upload under <code>Files</code> (plan byte limit enforced). <strong>2.</strong>{' '}
-                    Download via the signed link. <strong>3.</strong> Let the orphan-cleanup job prune unreferenced
-                    objects.
+                    <strong>1. Upload inside the tenant namespace.</strong> Uploads from Files (or the API, base64) are
+                    authorized against the tenant, measured against the plan byte limit, and stored under
+                    tenants/&lt;organization&gt;/…. The StoredFile row and the object are written as one logical
+                    operation; a rejected upload stores nothing.
+                </p>
+                <p>
+                    <strong>2. Download through signed URLs.</strong> Downloads mint a signed URL valid for five
+                    minutes. Anyone holding the link can use it until it expires — treat links like short-lived
+                    passwords, and prefer re-minting over extending lifetimes.
+                </p>
+                <p>
+                    <strong>3. Enforce privacy in the handler.</strong> Every file operation resolves the tenant from
+                    membership and checks the record belongs to it. Foreign ids answer 404, identical to missing ones,
+                    so id enumeration learns nothing.
+                </p>
+                <p>
+                    <strong>4. Let cleanup prune orphans.</strong> The scheduled job removes objects with no database
+                    row. If you delete tenants or files in bulk, run it on demand rather than reaching into the bucket
+                    by hand.
                 </p>
                 <h3 id="example">Example</h3>
                 <CodeBlock file="src/http/handlers/files.rs">{`fn tenant_file(file: &StoredFile, tenant: &TenantContext)
     -> laravel::Result<()>
 {
     if file.organization_id != tenant.organization.id {
-        laravel::abort!(404);
+        laravel::abort!(404); // foreign files are invisible
     }
     Ok(())
-}`}</CodeBlock>
+}
+// Uploads land under "tenants/{org_id}/…" with the plan's
+// byte limit enforced; downloads are 5-minute signed URLs.`}</CodeBlock>
+                <h3 id="good-to-know">Good to know</h3>
                 <p>
-                    <strong>Good to know:</strong> storage runs on S3/MinIO with the same code path — only the disk
-                    configuration changes.
+                    Signed URLs move access control from "who asks" to "who holds the link" for five minutes. That is
+                    the right trade for downloads and previews, and the wrong one for anything resembling a permanent
+                    share feature — build sharing as its own authorized record, not as a longer-lived URL.
+                </p>
+                <h3 id="troubleshooting">Troubleshooting</h3>
+                <p>
+                    Uploads rejected with a limit error mean the plan byte budget for the tenant is exhausted — check
+                    usage on Billing & Usage before raising limits blindly. A 404 on a file you just uploaded is almost
+                    always a tenant mismatch: confirm the active organization in the session matches the one used at
+                    upload. If objects accumulate, verify the orphan-cleanup job is scheduled and the worker is running.
                 </p>
                 <h3 id="next-steps">Next steps</h3>
                 <p>
-                    Reference: <Link href="/docs/files-and-storage">Files &amp; Storage</Link>.
+                    Reference: <Link href="/docs/files-and-storage">Files & Storage (reference)</Link>.
                 </p>
             </>
         ),
@@ -424,32 +880,75 @@ impl OnboardUser {
             { id: 'concepts', label: 'Concepts' },
             { id: 'steps', label: 'Steps' },
             { id: 'example', label: 'Example' },
+            { id: 'good-to-know', label: 'Good to know' },
+            { id: 'troubleshooting', label: 'Troubleshooting' },
             { id: 'next-steps', label: 'Next steps' },
         ],
         body: (
             <>
                 <h3 id="concepts">Concepts</h3>
                 <p>
-                    Each organization may bring its own provider key (encrypted at rest). Tokens are metered per tenant
-                    before calls, so plan limits apply to AI usage like any other metric.
+                    The AI gateway exists so your product can offer AI features without hard-wiring one provider into
+                    your domain code or one API key into your deployment. Each organization may bring its own provider
+                    key — stored encrypted at rest — and the gateway speaks to the provider behind a single boundary,
+                    persists conversations with their history, streams replies to the playground and the API, and,
+                    critically, meters tokens per tenant through the same idempotent metering that governs API usage, so
+                    plan limits apply to AI spend exactly like anything else.
+                </p>
+                <p>
+                    Equally important is what the gateway refuses to do: with no provider configured it reports the
+                    missing configuration instead of inventing answers. There is no silent fake in production paths,
+                    because a demo that pretends to call a model teaches operators to trust output that never came from
+                    one.
                 </p>
                 <h3 id="steps">Steps</h3>
                 <p>
-                    <strong>1.</strong> Configure the provider under <code>AI Playground</code> settings.{' '}
-                    <strong>2.</strong> Chat with streamed replies and persisted history. <strong>3.</strong> Read token
-                    usage on <code>Billing &amp; Usage</code>.
+                    <strong>1. Configure the provider per organization.</strong> Set the provider, model and key under
+                    the AI settings (API: PUT /v1/ai/config). The key is encrypted before storage and never returned by
+                    the API again — reads show configuration state, not secrets. Platform-level defaults can come from
+                    the environment for single-tenant deployments.
+                </p>
+                <p>
+                    <strong>2. Chat with history and streaming.</strong> The playground posts to the chat endpoints;
+                    replies stream when the provider supports it, and the conversation is persisted with its messages so
+                    context survives page reloads and can be audited later. Token counts are captured from the provider
+                    response.
+                </p>
+                <p>
+                    <strong>3. Meter before you trust the bill.</strong> Consumption is recorded against the
+                    organization with an idempotency key per request. A retried request does not double-charge the
+                    tenant allowance, and a tenant over its plan limit is refused before the provider call is made —
+                    enforcement order matters, or limits leak money.
+                </p>
+                <p>
+                    <strong>4. Read usage where you read all usage.</strong> AI tokens surface on Billing & Usage
+                    alongside API requests. If a tenant disputes usage, the underlying usage records — metric, amount,
+                    period, key — are the evidence, not a dashboard screenshot.
                 </p>
                 <h3 id="example">Example</h3>
                 <CodeBlock file="src/routes/api.rs">{`route.post("/v1/ai/chat", ai::api_chat);
 route.post("/v1/ai/chat/stream", ai::api_chat_stream);
+route.get("/v1/ai/config", ai::show_config);
 route.put("/v1/ai/config", ai::update_config); // BYOK, encrypted`}</CodeBlock>
+                <h3 id="good-to-know">Good to know</h3>
                 <p>
-                    <strong>Good to know:</strong> without a configured key the playground reports the missing
-                    configuration instead of silently falling back to a fake provider.
+                    Upstream token-level streaming depends on the provider and model; where upstream streaming is
+                    unavailable the gateway still persists the conversation and meters the completed call. Design your
+                    UI for "reply arrives progressively when possible", and never promise per-token streaming in your
+                    own marketing that the provider cannot guarantee.
+                </p>
+                <h3 id="troubleshooting">Troubleshooting</h3>
+                <p>
+                    "AI is not configured" means neither the organization key nor platform defaults are set — add one
+                    under AI settings and reload. A chat that fails mid-stream leaves the conversation persisted up to
+                    the failure; retrying creates a new metered request, so do not auto-retry in a tight loop. Usage
+                    that looks double-counted after a timeout is usually two distinct requests with distinct idempotency
+                    keys; check the keys before suspecting the counter.
                 </p>
                 <h3 id="next-steps">Next steps</h3>
                 <p>
-                    Next: <Link href="/docs/entitlements-and-metering">Entitlements &amp; Usage Metering</Link>.
+                    Reference:{' '}
+                    <Link href="/docs/entitlements-and-metering">Entitlements & Usage Metering (reference)</Link>.
                 </p>
             </>
         ),
