@@ -5,6 +5,7 @@ use crate::http::middleware::{HandleInertiaRequests, example_middleware, securit
 use crate::models::User;
 use crate::routes;
 
+/// Configure.
 pub fn configure() -> ApplicationBuilder {
     Application::configure()
         .with_migrations(laravel::db::migrations!("database/migrations"))
@@ -28,6 +29,7 @@ pub fn configure() -> ApplicationBuilder {
         })
 }
 
+/// Create.
 pub fn create() -> Application {
     configure().create()
 }

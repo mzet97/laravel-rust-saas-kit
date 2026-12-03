@@ -8,6 +8,7 @@ use crate::http::handlers::{
 };
 use crate::http::handlers::{auth, dashboard, health, passwords, profile, projects, showcase, verification, welcome};
 
+/// Routes.
 pub fn routes(route: &mut Router) {
     route.get("/", welcome::show);
     route.get("/features", showcase::features_page);

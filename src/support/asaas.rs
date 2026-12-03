@@ -11,17 +11,24 @@ use serde_json::json;
 
 use crate::support::billing::Money;
 
+/// Asaas provider.
 pub struct AsaasProvider {
+    /// Base url.
     pub base_url: String,
+    /// Api key.
     pub api_key: String,
 }
 
+/// Pix charge.
 pub struct PixCharge {
+    /// Unique identifier.
     pub id: String,
+    /// Current lifecycle status.
     pub status: String,
 }
 
 impl AsaasProvider {
+    /// From env.
     pub fn from_env() -> Result<Self, String> {
         let api_key = std::env::var("ASAAS_API_KEY").map_err(|_| "ASAAS_API_KEY is not configured".to_string())?;
         let base_url =

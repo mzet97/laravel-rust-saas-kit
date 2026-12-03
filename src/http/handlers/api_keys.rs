@@ -11,17 +11,23 @@ use crate::support::tenancy::TenantContext;
 
 #[laravel::input]
 #[validate(authenticated)]
+/// New api key.
 pub struct NewApiKey {
     #[validate(required, max_length(255))]
+    /// Display name.
     pub name: String,
+    /// Scopes.
     pub scopes: Option<String>,
+    /// Expires in days.
     pub expires_in_days: Option<i64>,
 }
 
+/// Hash token.
 pub fn hash_token(token: &str) -> String {
     hex::encode(Sha256::digest(token))
 }
 
+/// Index.
 pub async fn index(user: Authenticated<User>) -> laravel::Result<Json<Vec<ApiKey>>> {
     let tenant = TenantContext::initial_for_user(&user).await?;
     let keys = ApiKey::query()
@@ -33,6 +39,7 @@ pub async fn index(user: Authenticated<User>) -> laravel::Result<Json<Vec<ApiKey
     Ok(Json(keys))
 }
 
+/// Store.
 pub async fn store(
     user: Authenticated<User>,
     Valid(input): Valid<NewApiKey>,
@@ -76,6 +83,7 @@ pub async fn store(
     })))
 }
 
+/// Destroy.
 pub async fn destroy(user: Authenticated<User>, key: ApiKey) -> laravel::Result<Json<serde_json::Value>> {
     let tenant = TenantContext::initial_for_user(&user).await?;
     if key.organization_id != tenant.organization.id {
@@ -103,6 +111,7 @@ pub async fn destroy(user: Authenticated<User>, key: ApiKey) -> laravel::Result<
 
 // ---- Web page ----
 
+/// Web page.
 pub async fn web_page(user: Authenticated<User>) -> laravel::Result<laravel::inertia::Page> {
     let tenant = TenantContext::initial_for_user(&user).await?;
     let keys = ApiKey::query()
@@ -117,6 +126,7 @@ pub async fn web_page(user: Authenticated<User>) -> laravel::Result<laravel::ine
     ))
 }
 
+/// Web store.
 pub async fn web_store(user: Authenticated<User>, Valid(input): Valid<NewApiKey>) -> laravel::Result<Redirect> {
     let tenant = TenantContext::initial_for_user(&user).await?;
     if !tenant.can("api.manage") {
@@ -142,6 +152,7 @@ pub async fn web_store(user: Authenticated<User>, Valid(input): Valid<NewApiKey>
     Ok(Redirect::back().with("status", format!("API key created — copy it now: {token}")))
 }
 
+/// Web destroy.
 pub async fn web_destroy(user: Authenticated<User>, key: ApiKey) -> laravel::Result<Redirect> {
     let tenant = TenantContext::initial_for_user(&user).await?;
     if key.organization_id != tenant.organization.id {

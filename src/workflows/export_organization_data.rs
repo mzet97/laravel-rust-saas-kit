@@ -10,7 +10,9 @@ use crate::models::{OrganizationMembership, Project, StoredFile};
 /// goes through the normal signed-download path (SPEC-014).
 #[derive(Queueable)]
 pub struct ExportOrganizationData {
+    /// Organization (tenant) this record belongs to.
     pub organization_id: i64,
+    /// User this record belongs to.
     pub user_id: i64,
 }
 

@@ -1,3 +1,5 @@
+//! Mod module.
+
 #[cfg(feature = "pro")]
 pub mod ai;
 #[cfg(feature = "pro")]

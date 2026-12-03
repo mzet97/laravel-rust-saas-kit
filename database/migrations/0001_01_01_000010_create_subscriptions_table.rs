@@ -1,3 +1,5 @@
+//! Migration: 01 01 000010 create subscriptions table. Forward-only; never edit after release.
+
 use laravel::db::AnyTransaction;
 
 pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {

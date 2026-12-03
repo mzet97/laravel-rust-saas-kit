@@ -1,6 +1,7 @@
 use laravel::inertia::{self, Props, props};
 use laravel::prelude::*;
 
+/// Handle inertia requests.
 pub struct HandleInertiaRequests;
 
 impl inertia::Middleware for HandleInertiaRequests {

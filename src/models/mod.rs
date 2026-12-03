@@ -15,6 +15,7 @@ mod membership;
 #[cfg(feature = "pro")]
 mod notification_preference;
 #[cfg(feature = "pro")]
+/// Organization.
 pub mod organization;
 mod project;
 #[cfg(feature = "pro")]

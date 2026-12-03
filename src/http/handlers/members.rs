@@ -10,14 +10,18 @@ use crate::support::tenancy::TenantContext;
 
 #[laravel::input]
 #[validate(authenticated)]
+/// Change role.
 pub struct ChangeRole {
     #[validate(required)]
+    /// Role within the organization (owner/admin/billing/member/viewer).
     pub role: String,
 }
 
 #[laravel::input]
 #[validate(authenticated)]
+/// Transfer ownership.
 pub struct TransferOwnership {
+    /// User this record belongs to.
     pub user_id: i64,
 }
 
@@ -57,6 +61,7 @@ async fn guard_not_last_owner(organization: &Organization, membership: &Organiza
     Ok(())
 }
 
+/// Change role.
 pub async fn change_role(
     user: Authenticated<User>,
     organization: Organization,
@@ -94,6 +99,7 @@ pub async fn change_role(
     Ok(Json(json!({ "id": membership_id, "role": input.role })))
 }
 
+/// Remove.
 pub async fn remove(
     user: Authenticated<User>,
     organization: Organization,
@@ -124,6 +130,7 @@ pub async fn remove(
     Ok(Json(json!({ "removed": membership_id })))
 }
 
+/// Transfer ownership.
 pub async fn transfer_ownership(
     user: Authenticated<User>,
     organization: Organization,

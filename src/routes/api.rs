@@ -11,6 +11,7 @@ use crate::http::handlers::{
 };
 use crate::http::handlers::{health, profile, projects, showcase};
 
+/// Routes.
 pub fn routes(route: &mut Router) {
     route.get("/version", async || Json(json!({ "laravel": laravel::VERSION })));
     route.get("/capabilities", showcase::api_capabilities);

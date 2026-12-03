@@ -3,6 +3,7 @@ use laravel::model::{create, update};
 use crate::models::{Organization, Subscription};
 use crate::support::billing::{Plan, SubscriptionStatus, catalog};
 
+/// Plan by slug.
 pub fn plan_by_slug(slug: &str) -> Option<Plan> {
     catalog().into_iter().find(|p| p.slug == slug)
 }

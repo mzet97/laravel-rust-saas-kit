@@ -2,6 +2,7 @@ use laravel::model::create;
 
 use crate::models::AuditLog;
 
+/// Record.
 pub async fn record(
     user_id: Option<i64>,
     organization_id: Option<i64>,

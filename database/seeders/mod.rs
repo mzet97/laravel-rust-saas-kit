@@ -3,6 +3,7 @@ use laravel::model::create;
 
 use crate::models::User;
 
+/// Database.
 #[seeder(default, without_events)]
 pub async fn database() -> laravel::Result<()> {
     create!(User::factory() {

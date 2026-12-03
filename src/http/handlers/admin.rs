@@ -15,6 +15,7 @@ fn require_platform_admin(user: &User) -> laravel::Result<()> {
     Ok(())
 }
 
+/// Overview.
 pub async fn overview(user: Authenticated<User>) -> laravel::Result<Page> {
     require_platform_admin(&user)?;
 
@@ -38,6 +39,7 @@ pub async fn overview(user: Authenticated<User>) -> laravel::Result<Page> {
     ))
 }
 
+/// Audit.
 pub async fn audit(user: Authenticated<User>) -> laravel::Result<Page> {
     require_platform_admin(&user)?;
 
@@ -51,12 +53,16 @@ pub async fn audit(user: Authenticated<User>) -> laravel::Result<Page> {
 
 #[laravel::input]
 #[validate(authenticated)]
+/// Update flag.
 pub struct UpdateFlag {
     #[validate(required)]
+    /// Display name.
     pub name: String,
+    /// Value.
     pub value: Option<serde_json::Value>,
 }
 
+/// User flags.
 pub async fn user_flags(user: Authenticated<User>, target: User) -> laravel::Result<Json<serde_json::Value>> {
     require_platform_admin(&user)?;
 
@@ -70,6 +76,7 @@ pub async fn user_flags(user: Authenticated<User>, target: User) -> laravel::Res
     Ok(Json(serde_json::json!({ "user_id": target.id, "flags": states })))
 }
 
+/// Update user flag.
 pub async fn update_user_flag(
     user: Authenticated<User>,
     target: User,

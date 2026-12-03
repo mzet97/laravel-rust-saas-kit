@@ -8,6 +8,7 @@ use crate::models::User;
 #[cfg(feature = "pro")]
 use crate::support::tenancy::TenantContext;
 
+/// Routes.
 pub fn routes(channel: &mut Channels) {
     // Private per-organization channel: members only (SPEC-020, Pro).
     #[cfg(feature = "pro")]

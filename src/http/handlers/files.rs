@@ -11,13 +11,16 @@ use crate::support::tenancy::TenantContext;
 
 #[laravel::input]
 #[validate(authenticated)]
+/// New file.
 pub struct NewFile {
     #[validate(required, max_length(255))]
+    /// Display name.
     pub name: String,
     /// Base64-encoded content (API uploads). Multipart form uploads use
     /// the same authorization and limit rules when added to the web UI.
     #[validate(required)]
     pub content_base64: String,
+    /// Content type.
     pub content_type: Option<String>,
 }
 
@@ -29,6 +32,7 @@ fn tenant_file(file: &StoredFile, tenant: &TenantContext) -> laravel::Result<()>
     Ok(())
 }
 
+/// Api index.
 pub async fn api_index(user: Authenticated<User>) -> laravel::Result<Json<Vec<StoredFile>>> {
     let tenant = TenantContext::initial_for_user(&user).await?;
     let files = StoredFile::query()
@@ -40,6 +44,7 @@ pub async fn api_index(user: Authenticated<User>) -> laravel::Result<Json<Vec<St
     Ok(Json(files))
 }
 
+/// Api store.
 pub async fn api_store(user: Authenticated<User>, Valid(input): Valid<NewFile>) -> laravel::Result<Json<StoredFile>> {
     let tenant = TenantContext::initial_for_user(&user).await?;
     if !tenant.can("files.write") {
@@ -104,6 +109,7 @@ pub async fn api_store(user: Authenticated<User>, Valid(input): Valid<NewFile>) 
     Ok(Json(file))
 }
 
+/// Api download.
 pub async fn api_download(user: Authenticated<User>, file: StoredFile) -> laravel::Result<Json<serde_json::Value>> {
     let tenant = TenantContext::initial_for_user(&user).await?;
     tenant_file(&file, &tenant)?;
@@ -117,6 +123,7 @@ pub async fn api_download(user: Authenticated<User>, file: StoredFile) -> larave
     Ok(Json(json!({ "url": url, "expires_in_seconds": 300 })))
 }
 
+/// Api destroy.
 pub async fn api_destroy(user: Authenticated<User>, file: StoredFile) -> laravel::Result<Json<serde_json::Value>> {
     let tenant = TenantContext::initial_for_user(&user).await?;
     tenant_file(&file, &tenant)?;
@@ -149,10 +156,13 @@ use laravel::inertia::{self, props};
 
 #[laravel::input]
 #[validate(authenticated)]
+/// Web upload.
 pub struct WebUpload {
+    /// File.
     pub file: HttpUploadedFile,
 }
 
+/// Web page.
 pub async fn web_page(user: Authenticated<User>) -> laravel::Result<laravel::inertia::Page> {
     let tenant = TenantContext::initial_for_user(&user).await?;
     let files = StoredFile::query()
@@ -167,6 +177,7 @@ pub async fn web_page(user: Authenticated<User>) -> laravel::Result<laravel::ine
     ))
 }
 
+/// Web store.
 pub async fn web_store(user: Authenticated<User>, Valid(input): Valid<WebUpload>) -> laravel::Result<Redirect> {
     let tenant = TenantContext::initial_for_user(&user).await?;
     if !tenant.can("files.write") {
@@ -224,6 +235,7 @@ pub async fn web_store(user: Authenticated<User>, Valid(input): Valid<WebUpload>
     Ok(Redirect::back().with("status", "File uploaded."))
 }
 
+/// Web download.
 pub async fn web_download(user: Authenticated<User>, file: StoredFile) -> laravel::Result<Redirect> {
     let tenant = TenantContext::initial_for_user(&user).await?;
     tenant_file(&file, &tenant)?;
@@ -233,6 +245,7 @@ pub async fn web_download(user: Authenticated<User>, file: StoredFile) -> larave
     Ok(Redirect::to(&url))
 }
 
+/// Web destroy.
 pub async fn web_destroy(user: Authenticated<User>, file: StoredFile) -> laravel::Result<Redirect> {
     let tenant = TenantContext::initial_for_user(&user).await?;
     tenant_file(&file, &tenant)?;

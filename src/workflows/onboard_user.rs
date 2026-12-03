@@ -12,6 +12,7 @@ use crate::models::{Project, User};
 /// `ensure_initial_organization` is safe to replay.
 #[derive(Queueable)]
 pub struct OnboardUser {
+    /// User this record belongs to.
     pub user_id: i64,
 }
 

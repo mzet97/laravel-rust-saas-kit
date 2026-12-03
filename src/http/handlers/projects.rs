@@ -13,9 +13,12 @@ use crate::support::tenancy::TenantContext;
 
 #[laravel::input(fills = Project)]
 #[validate(authenticated)]
+/// New project.
 pub struct NewProject {
     #[validate(required, max_length(255))]
+    /// Display name.
     pub name: String,
+    /// Description.
     pub description: Option<String>,
 }
 
@@ -41,6 +44,7 @@ async fn check_project_limit(organization_id: i64, used: i64) -> laravel::Result
 }
 
 #[cfg(feature = "pro")]
+/// Index.
 pub async fn index(user: Authenticated<User>, session: Session) -> laravel::Result<Page> {
     let tenant = active_tenant(&user, &session).await?;
     let projects = Project::query()
@@ -56,6 +60,7 @@ pub async fn index(user: Authenticated<User>, session: Session) -> laravel::Resu
 }
 
 #[cfg(not(feature = "pro"))]
+/// Index.
 pub async fn index(user: Authenticated<User>) -> laravel::Result<Page> {
     // Community edition: single-tenant, owner-scoped projects.
     let projects = Project::query()
@@ -71,6 +76,7 @@ pub async fn index(user: Authenticated<User>) -> laravel::Result<Page> {
 }
 
 #[cfg(feature = "pro")]
+/// Store.
 pub async fn store(user: Authenticated<User>, Valid(input): Valid<NewProject>) -> laravel::Result<Redirect> {
     let tenant = tenant(&user).await?;
     if !tenant.can("projects.write") {
@@ -104,6 +110,7 @@ pub async fn store(user: Authenticated<User>, Valid(input): Valid<NewProject>) -
 }
 
 #[cfg(not(feature = "pro"))]
+/// Store.
 pub async fn store(user: Authenticated<User>, Valid(input): Valid<NewProject>) -> laravel::Result<Redirect> {
     create!(Project {
         user: &*user,
@@ -116,6 +123,7 @@ pub async fn store(user: Authenticated<User>, Valid(input): Valid<NewProject>) -
 }
 
 #[cfg(feature = "pro")]
+/// Destroy.
 pub async fn destroy(user: Authenticated<User>, session: Session, project: Project) -> laravel::Result<Redirect> {
     let tenant = active_tenant(&user, &session).await?;
     let in_tenant = project.organization_id == Some(tenant.organization.id);
@@ -143,6 +151,7 @@ pub async fn destroy(user: Authenticated<User>, session: Session, project: Proje
 }
 
 #[cfg(not(feature = "pro"))]
+/// Destroy.
 pub async fn destroy(user: Authenticated<User>, project: Project) -> laravel::Result<Redirect> {
     if project.user_id != user.id {
         laravel::abort!(404);
@@ -155,6 +164,7 @@ pub async fn destroy(user: Authenticated<User>, project: Project) -> laravel::Re
 }
 
 #[cfg(feature = "pro")]
+/// Api index.
 pub async fn api_index(user: Authenticated<User>) -> laravel::Result<Json<Vec<Project>>> {
     let tenant = tenant(&user).await?;
     let projects = Project::query()
@@ -167,6 +177,7 @@ pub async fn api_index(user: Authenticated<User>) -> laravel::Result<Json<Vec<Pr
 }
 
 #[cfg(not(feature = "pro"))]
+/// Api index.
 pub async fn api_index(user: Authenticated<User>) -> laravel::Result<Json<Vec<Project>>> {
     let projects = Project::query()
         .filter(Project::user_id.eq(user.id))
@@ -178,6 +189,7 @@ pub async fn api_index(user: Authenticated<User>) -> laravel::Result<Json<Vec<Pr
 }
 
 #[cfg(feature = "pro")]
+/// Api store.
 pub async fn api_store(
     user: Authenticated<User>,
     form: laravel::validation::ValidRequest<NewProject>,
@@ -243,6 +255,7 @@ pub async fn api_store(
 }
 
 #[cfg(not(feature = "pro"))]
+/// Api store.
 pub async fn api_store(user: Authenticated<User>, Valid(input): Valid<NewProject>) -> laravel::Result<Json<Project>> {
     let project = create!(Project {
         user: &*user,

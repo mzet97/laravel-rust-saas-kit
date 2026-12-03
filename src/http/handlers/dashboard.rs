@@ -12,6 +12,7 @@ use crate::support::tenancy::TenantContext;
 
 #[laravel::auth::page(home)]
 #[cfg(feature = "pro")]
+/// Show.
 pub async fn show(user: Authenticated<User>, session: Session) -> laravel::Result<Page> {
     let active: Option<i64> = session.get(ACTIVE_ORGANIZATION_KEY);
     let tenant = TenantContext::active_for_user(&user, active).await?;
@@ -50,6 +51,7 @@ pub async fn show(user: Authenticated<User>, session: Session) -> laravel::Resul
 
 #[laravel::auth::page(home)]
 #[cfg(not(feature = "pro"))]
+/// Show.
 pub async fn show(user: Authenticated<User>) -> laravel::Result<Page> {
     let projects = Project::query()
         .filter(Project::user_id.eq(user.id))

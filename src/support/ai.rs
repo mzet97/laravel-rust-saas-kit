@@ -6,21 +6,29 @@
 use laravel::http::client;
 use serde_json::json;
 
+/// Completion.
 pub struct Completion {
+    /// Text.
     pub text: String,
+    /// Tokens.
     pub tokens: i64,
 }
 
+/// Ai provider.
 pub trait AiProvider {
+    /// Display name.
     fn name(&self) -> &'static str;
+    /// Is fake.
     fn is_fake(&self) -> bool {
         false
     }
 }
 
+/// Fake ai provider.
 pub struct FakeAiProvider;
 
 impl FakeAiProvider {
+    /// Complete.
     pub fn complete(message: &str) -> Completion {
         let tokens = ((message.len() as i64) / 4).max(1) + 16;
         Completion {
@@ -37,17 +45,22 @@ impl FakeAiProvider {
 /// (`AI_BASE_URL`, `AI_API_KEY`, `AI_MODEL`). Any endpoint speaking the
 /// OpenAI chat shape works; nothing provider-specific is hard-coded.
 pub struct OpenAiCompatibleProvider {
+    /// Base url.
     pub base_url: String,
+    /// Api key.
     pub api_key: String,
+    /// Model.
     pub model: String,
 }
 
 impl OpenAiCompatibleProvider {
+    /// Complete.
     pub async fn complete(&self, message: &str) -> laravel::Result<Completion> {
         self.complete_messages(&[("user".to_string(), message.to_string())])
             .await
     }
 
+    /// Complete messages.
     pub async fn complete_messages(&self, messages: &[(String, String)]) -> laravel::Result<Completion> {
         let history: Vec<serde_json::Value> = messages
             .iter()
@@ -117,12 +130,16 @@ pub fn configured_provider(app_env: &str) -> Result<ConfiguredProvider, String> 
     }
 }
 
+/// Configured provider.
 pub enum ConfiguredProvider {
+    /// Fake.
     Fake,
+    /// Open ai compatible.
     OpenAiCompatible(OpenAiCompatibleProvider),
 }
 
 impl ConfiguredProvider {
+    /// Display name.
     pub fn name(&self) -> &'static str {
         match self {
             Self::Fake => "fake",
@@ -130,6 +147,7 @@ impl ConfiguredProvider {
         }
     }
 
+    /// Complete.
     pub async fn complete(&self, message: &str) -> laravel::Result<Completion> {
         match self {
             Self::Fake => Ok(FakeAiProvider::complete(message)),
@@ -137,6 +155,7 @@ impl ConfiguredProvider {
         }
     }
 
+    /// Complete messages.
     pub async fn complete_messages(&self, messages: &[(String, String)]) -> laravel::Result<Completion> {
         match self {
             Self::Fake => {

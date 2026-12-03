@@ -1,3 +1,5 @@
+//! Database module.
+
 use laravel::config::database::{ConnectionConfig, Database};
 use laravel::config::{self, Env};
 

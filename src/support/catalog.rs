@@ -8,12 +8,19 @@
 use serde::Serialize;
 
 #[derive(Debug, Clone, Serialize)]
+/// Capability.
 pub struct Capability {
+    /// Str.
     pub name: &'static str,
+    /// Str.
     pub framework: &'static str,
+    /// Str.
     pub edition: &'static str, // Community | Pro | Both
-    pub status: &'static str,  // available | in_progress | planned
+    /// Str.
+    pub status: &'static str, // available | in_progress | planned
+    /// Str.
     pub description: &'static str,
+    /// Str.
     pub used_in: &'static str,
 }
 
@@ -35,6 +42,7 @@ fn cap(
     }
 }
 
+/// Catalog.
 pub fn catalog() -> Vec<Capability> {
     vec![
         cap(

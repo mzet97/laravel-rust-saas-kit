@@ -8,17 +8,24 @@ use laravel::http::client;
 
 use crate::support::billing::{Money, SubscriptionStatus};
 
+/// Stripe provider.
 pub struct StripeProvider {
+    /// Secret key.
     pub secret_key: String,
+    /// Base url.
     pub base_url: String,
 }
 
+/// Checkout session.
 pub struct CheckoutSession {
+    /// Unique identifier.
     pub id: String,
+    /// Url.
     pub url: String,
 }
 
 impl StripeProvider {
+    /// From env.
     pub fn from_env() -> Result<Self, String> {
         let secret_key =
             std::env::var("STRIPE_SECRET_KEY").map_err(|_| "STRIPE_SECRET_KEY is not configured".to_string())?;
@@ -31,6 +38,7 @@ impl StripeProvider {
         request.header("authorization", format!("Bearer {}", self.secret_key))
     }
 
+    /// Create customer.
     pub async fn create_customer(&self, email: &str, name: &str) -> laravel::Result<String> {
         let response = self
             .auth(client::post(format!("{}/customers", self.base_url)))
@@ -81,6 +89,7 @@ impl StripeProvider {
         })
     }
 
+    /// Create portal session.
     pub async fn create_portal_session(&self, customer_id: &str, return_url: &str) -> laravel::Result<String> {
         let response = self
             .auth(client::post(format!("{}/billing_portal/sessions", self.base_url)))
@@ -105,6 +114,7 @@ pub fn map_stripe_status(stripe_status: &str) -> SubscriptionStatus {
     }
 }
 
+/// Checkout urls.
 pub fn checkout_urls() -> (String, String) {
     let app_url = laravel::config().app.url.clone();
     (
@@ -113,6 +123,7 @@ pub fn checkout_urls() -> (String, String) {
     )
 }
 
+/// Portal return url.
 pub fn portal_return_url() -> String {
     let app_url = laravel::config().app.url.clone();
     format!("{app_url}/dashboard")

@@ -6,6 +6,7 @@ use crate::http::handlers::dashboard;
 use crate::models::User;
 
 #[laravel::auth::page(verification_notice)]
+/// Notice.
 pub async fn notice(user: Authenticated<User>) -> Response {
     if user.has_verified_email() {
         return Redirect::intended(dashboard::show, ()).into_response();
@@ -14,6 +15,7 @@ pub async fn notice(user: Authenticated<User>) -> Response {
     inertia::render("auth/VerifyEmail", props! { "email" => &user.email }).into_response()
 }
 
+/// Resend.
 pub async fn resend(user: Authenticated<User>, verification: EmailVerification<User>) -> laravel::Result<Redirect> {
     if user.has_verified_email() {
         return Ok(Redirect::intended(dashboard::show, ()));
@@ -25,6 +27,7 @@ pub async fn resend(user: Authenticated<User>, verification: EmailVerification<U
 }
 
 #[laravel::auth::page(verify_email)]
+/// Verify.
 pub async fn verify(verification: EmailVerification<User>) -> laravel::Result<Redirect> {
     verification.verify().await?;
 

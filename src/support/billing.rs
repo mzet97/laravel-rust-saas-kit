@@ -7,12 +7,16 @@
 use std::collections::BTreeMap;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+/// Money.
 pub struct Money {
+    /// Minor units.
     pub minor_units: i64,
+    /// Currency.
     pub currency: String,
 }
 
 impl Money {
+    /// New.
     pub fn new(minor_units: i64, currency: &str) -> Self {
         Self {
             minor_units,
@@ -22,12 +26,19 @@ impl Money {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+/// Subscription status.
 pub enum SubscriptionStatus {
+    /// Trialing.
     Trialing,
+    /// Active.
     Active,
+    /// Past due.
     PastDue,
+    /// Paused.
     Paused,
+    /// Canceled.
     Canceled,
+    /// Expired.
     Expired,
 }
 
@@ -53,6 +64,7 @@ impl SubscriptionStatus {
         )
     }
 
+    /// As str.
     pub fn as_str(self) -> &'static str {
         match self {
             Self::Trialing => "trialing",
@@ -66,10 +78,15 @@ impl SubscriptionStatus {
 }
 
 #[derive(Debug, Clone)]
+/// Plan.
 pub struct Plan {
+    /// Str.
     pub slug: &'static str,
+    /// Str.
     pub name: &'static str,
+    /// Monthly.
     pub monthly: Money,
+    /// Yearly.
     pub yearly: Money,
     /// Quantitative limits; `None` means unlimited. Keys: users.max,
     /// storage.max_bytes, api.requests.monthly, projects.max, webhooks.max.
@@ -185,6 +202,7 @@ pub fn within_limit(plan: &Plan, key: &str, used: i64) -> bool {
     }
 }
 
+/// Switch enabled.
 pub fn switch_enabled(plan: &Plan, key: &str) -> bool {
     plan.switches.get(key).copied().unwrap_or(false)
 }
@@ -193,10 +211,13 @@ pub fn switch_enabled(plan: &Plan, key: &str) -> bool {
 /// checkout (never raw card data); Asaas is optional (Brazil); the fake
 /// provider exists for tests/demos and must never run in production.
 pub trait PaymentProvider {
+    /// Display name.
     fn name(&self) -> &'static str;
+    /// Is test only.
     fn is_test_only(&self) -> bool;
 }
 
+/// Fake payment provider.
 pub struct FakePaymentProvider;
 
 impl PaymentProvider for FakePaymentProvider {
@@ -209,6 +230,7 @@ impl PaymentProvider for FakePaymentProvider {
 }
 
 impl FakePaymentProvider {
+    /// Ensure allowed.
     pub fn ensure_allowed(app_env: &str) -> Result<(), String> {
         if app_env == "production" {
             return Err("FakePaymentProvider is forbidden in production (SPEC-007)".to_string());
@@ -217,6 +239,7 @@ impl FakePaymentProvider {
     }
 }
 
+/// Stripe provider.
 pub struct StripeProvider;
 
 impl PaymentProvider for StripeProvider {

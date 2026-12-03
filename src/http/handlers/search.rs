@@ -6,8 +6,10 @@ use crate::models::{Organization, OrganizationMembership, Project, StoredFile, U
 use crate::support::tenancy::TenantContext;
 
 #[laravel::query]
+/// Search query.
 pub struct SearchQuery {
     #[serde(default)]
+    /// Q.
     pub q: String,
 }
 

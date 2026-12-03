@@ -10,6 +10,7 @@ pub struct PruneExpiredInvitations;
 
 #[job]
 impl PruneExpiredInvitations {
+    /// Handle.
     pub async fn handle(self) -> laravel::Result<()> {
         let now = laravel::now().timestamp();
 

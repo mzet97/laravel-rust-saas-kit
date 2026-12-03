@@ -5,6 +5,7 @@ use crate::models::{AppNotification, NotificationPreference};
 /// Categories whose delivery cannot be muted (security-critical).
 pub const TRANSACTIONAL: &str = "transactional";
 
+/// Preference.
 pub async fn preference(user_id: i64, category: &str) -> laravel::Result<Option<NotificationPreference>> {
     NotificationPreference::first_where(
         NotificationPreference::user_id.eq(user_id) & NotificationPreference::category.eq(category),
@@ -19,6 +20,7 @@ pub async fn notify_user(user_id: i64, organization_id: Option<i64>, title: &str
     notify_categorized(user_id, organization_id, "operational", title, body, None).await
 }
 
+/// Notify categorized.
 pub async fn notify_categorized(
     user_id: i64,
     organization_id: Option<i64>,

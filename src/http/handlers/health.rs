@@ -4,6 +4,7 @@ use serde_json::json;
 
 use crate::models::User;
 
+/// Live.
 pub async fn live() -> Json<serde_json::Value> {
     Json(json!({ "status": "ok" }))
 }

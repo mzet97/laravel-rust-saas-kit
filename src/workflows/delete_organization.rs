@@ -13,6 +13,7 @@ use crate::support::billing::SubscriptionStatus;
 /// blobs are reclaimed by the orphan-cleanup job, SPEC-014 T-004).
 #[derive(Queueable)]
 pub struct DeleteOrganization {
+    /// Organization (tenant) this record belongs to.
     pub organization_id: i64,
 }
 

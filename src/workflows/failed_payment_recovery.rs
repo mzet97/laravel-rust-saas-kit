@@ -12,6 +12,7 @@ use crate::support::billing::SubscriptionStatus;
 /// the subscription back to active) completes the run harmlessly.
 #[derive(Queueable)]
 pub struct FailedPaymentRecovery {
+    /// Subscription id.
     pub subscription_id: i64,
 }
 

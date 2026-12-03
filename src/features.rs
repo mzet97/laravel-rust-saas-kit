@@ -9,6 +9,7 @@ pub fn early_access(_user: &User) -> bool {
     false
 }
 
+/// Beta workflows.
 #[flag]
 pub fn beta_workflows(_user: &User) -> bool {
     false

@@ -10,11 +10,14 @@ use crate::workflows::trial_lifecycle::TrialLifecycle;
 
 #[laravel::input]
 #[validate(authenticated)]
+/// Subscribe request.
 pub struct SubscribeRequest {
     #[validate(required)]
+    /// Plan slug.
     pub plan_slug: String,
 }
 
+/// Show subscription.
 pub async fn show_subscription(user: Authenticated<User>) -> laravel::Result<Json<serde_json::Value>> {
     let tenant = TenantContext::initial_for_user(&user).await?;
     let plan = billing::plan_for_organization(tenant.organization.id).await?;
@@ -27,6 +30,7 @@ pub async fn show_subscription(user: Authenticated<User>) -> laravel::Result<Jso
     })))
 }
 
+/// Subscribe.
 pub async fn subscribe(
     user: Authenticated<User>,
     Valid(input): Valid<SubscribeRequest>,
@@ -115,6 +119,7 @@ pub async fn subscribe(
     })))
 }
 
+/// Cancel.
 pub async fn cancel(user: Authenticated<User>) -> laravel::Result<Json<serde_json::Value>> {
     let tenant = TenantContext::initial_for_user(&user).await?;
     if !tenant.can("billing.manage") {
@@ -141,11 +146,15 @@ pub async fn cancel(user: Authenticated<User>) -> laravel::Result<Json<serde_jso
 
 #[laravel::input]
 #[validate(authenticated)]
+/// Asaas pix request.
 pub struct AsaasPixRequest {
     #[validate(required, max_length(255))]
+    /// Customer name.
     pub customer_name: String,
     #[validate(required, email)]
+    /// Customer email.
     pub customer_email: String,
+    /// Value cents.
     pub value_cents: i64,
 }
 
@@ -194,6 +203,7 @@ pub async fn asaas_pix(
     })))
 }
 
+/// Portal.
 pub async fn portal(user: Authenticated<User>) -> laravel::Result<Json<serde_json::Value>> {
     let tenant = TenantContext::initial_for_user(&user).await?;
     if !tenant.can("billing.manage") {
@@ -221,6 +231,7 @@ pub async fn portal(user: Authenticated<User>) -> laravel::Result<Json<serde_jso
 
 // ---- Web pages (session-authenticated app) ----
 
+/// Page.
 pub async fn page(user: Authenticated<User>) -> laravel::Result<laravel::inertia::Page> {
     let tenant = TenantContext::initial_for_user(&user).await?;
     let plan = billing::plan_for_organization(tenant.organization.id).await?;
@@ -264,11 +275,14 @@ pub async fn page(user: Authenticated<User>) -> laravel::Result<laravel::inertia
 
 #[laravel::input]
 #[validate(authenticated)]
+/// Web subscribe.
 pub struct WebSubscribe {
     #[validate(required)]
+    /// Plan slug.
     pub plan_slug: String,
 }
 
+/// Web subscribe.
 pub async fn web_subscribe(user: Authenticated<User>, Valid(input): Valid<WebSubscribe>) -> laravel::Result<Redirect> {
     // Reuse the API flow by delegating to the same provider decision:
     // Stripe when configured (redirect to hosted Checkout), else fake.
@@ -306,6 +320,7 @@ pub async fn web_subscribe(user: Authenticated<User>, Valid(input): Valid<WebSub
     Ok(Redirect::back().with("status", "Subscription started (fake provider, local only)."))
 }
 
+/// Web cancel.
 pub async fn web_cancel(user: Authenticated<User>) -> laravel::Result<Redirect> {
     let tenant = TenantContext::initial_for_user(&user).await?;
     if let Some(subscription) = billing::current_subscription(tenant.organization.id).await? {

@@ -6,6 +6,7 @@ pub fn create() -> Application {
     configure().create()
 }
 
+/// Configure.
 pub fn configure() -> ApplicationBuilder {
     crate::configure()
         .for_testing(env!("CARGO_MANIFEST_DIR"))

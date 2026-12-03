@@ -1,3 +1,5 @@
+//! Migration: 01 01 000009 create organization invitations table. Forward-only; never edit after release.
+
 use laravel::db::AnyTransaction;
 
 pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {

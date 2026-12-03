@@ -7,6 +7,7 @@ use sha2::Sha256;
 
 type HmacSha256 = Hmac<Sha256>;
 
+/// Verify signature.
 pub fn verify_signature(payload: &str, signature_header: &str, secret: &str, now_unix: i64) -> Result<(), String> {
     let mut timestamp: Option<i64> = None;
     let mut signatures = Vec::new();

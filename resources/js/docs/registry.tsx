@@ -609,6 +609,11 @@ cargo clippy --all-targets -- -D warnings
 cargo test --locked
 npm run types:check && npm run check && npm run build`}</CodeBlock>
                 <p>
+                    Documentation is gated at 100%: <code>scripts/check-docs.sh</code> fails CI unless every public
+                    Rust item carries rustdoc in both editions and every source file is documented. Generate the API
+                    reference locally with <code>cargo doc --open</code>.
+                </p>
+                <p>
                     Tests need the local PostgreSQL and Redis from Compose; the suite refreshes the database per test.
                 </p>
                 <h3 id="coverage">What is covered</h3>

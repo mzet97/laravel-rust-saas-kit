@@ -11,13 +11,17 @@ use crate::support::tenancy::TenantContext;
 
 #[laravel::input]
 #[validate(authenticated)]
+/// New organization.
 pub struct NewOrganization {
     #[validate(required, max_length(255))]
+    /// Display name.
     pub name: String,
 }
 
+/// A c t i v e  o r g a n i z a t i o n  k e y.
 pub const ACTIVE_ORGANIZATION_KEY: &str = "active_organization_id";
 
+/// Switch.
 pub async fn switch(
     user: Authenticated<User>,
     organization: Organization,
@@ -45,6 +49,7 @@ pub async fn switch(
     Ok(Redirect::route(dashboard::show, ()))
 }
 
+/// Index.
 pub async fn index(user: Authenticated<User>, session: Session) -> laravel::Result<Page> {
     let memberships = OrganizationMembership::query()
         .filter(OrganizationMembership::user_id.eq(user.id))
@@ -68,6 +73,7 @@ pub async fn index(user: Authenticated<User>, session: Session) -> laravel::Resu
     ))
 }
 
+/// Store.
 pub async fn store(user: Authenticated<User>, Valid(input): Valid<NewOrganization>) -> laravel::Result<Redirect> {
     let slug = format!("{}-{}", input.name.slug(), laravel::str::random(6).to_lowercase());
 
@@ -97,6 +103,7 @@ pub async fn store(user: Authenticated<User>, Valid(input): Valid<NewOrganizatio
     Ok(Redirect::route(index, ()))
 }
 
+/// Request deletion.
 pub async fn request_deletion(
     user: Authenticated<User>,
     organization: Organization,
@@ -135,6 +142,7 @@ pub async fn request_deletion(
     })))
 }
 
+/// Export data.
 pub async fn export_data(
     user: Authenticated<User>,
     organization: Organization,

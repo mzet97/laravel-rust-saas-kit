@@ -2,6 +2,7 @@ use laravel::inertia::{self, Page, props};
 
 use crate::support::catalog;
 
+/// Show.
 pub async fn show() -> Page {
     let capabilities = catalog::catalog();
     let available = capabilities.iter().filter(|c| c.status == "available").count();

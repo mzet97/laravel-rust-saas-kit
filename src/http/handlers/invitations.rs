@@ -10,10 +10,13 @@ use crate::support::tenancy::TenantContext;
 
 #[laravel::input]
 #[validate(authenticated)]
+/// New invitation.
 pub struct NewInvitation {
     #[transform(lowercase)]
     #[validate(required, email)]
+    /// E-mail address.
     pub email: String,
+    /// Role within the organization (owner/admin/billing/member/viewer).
     pub role: Option<String>,
 }
 
@@ -83,6 +86,7 @@ pub async fn store(
     })))
 }
 
+/// Accept.
 pub async fn accept(
     user: Authenticated<User>,
     Params(token): Params<String>,

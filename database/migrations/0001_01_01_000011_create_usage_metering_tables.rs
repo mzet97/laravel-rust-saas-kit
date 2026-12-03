@@ -1,3 +1,5 @@
+//! Migration: 01 01 000011 create usage metering tables. Forward-only; never edit after release.
+
 use laravel::db::AnyTransaction;
 
 pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {

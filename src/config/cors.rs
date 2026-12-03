@@ -1,3 +1,5 @@
+//! Cors module.
+
 use laravel::config;
 use laravel::config::cors::{Allowed, Cors};
 use laravel::time::ToSpan;

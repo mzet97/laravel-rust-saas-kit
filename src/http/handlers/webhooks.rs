@@ -10,12 +10,16 @@ use crate::support::webhooks;
 
 #[laravel::input]
 #[validate(authenticated)]
+/// New webhook endpoint.
 pub struct NewWebhookEndpoint {
     #[validate(required, max_length(2048))]
+    /// Url.
     pub url: String,
+    /// Events.
     pub events: Option<String>,
 }
 
+/// Index.
 pub async fn index(user: Authenticated<User>) -> laravel::Result<Json<Vec<WebhookEndpoint>>> {
     let tenant = TenantContext::initial_for_user(&user).await?;
     let endpoints = WebhookEndpoint::query()
@@ -27,6 +31,7 @@ pub async fn index(user: Authenticated<User>) -> laravel::Result<Json<Vec<Webhoo
     Ok(Json(endpoints))
 }
 
+/// Store.
 pub async fn store(
     user: Authenticated<User>,
     Valid(input): Valid<NewWebhookEndpoint>,
@@ -68,6 +73,7 @@ pub async fn store(
     })))
 }
 
+/// Destroy.
 pub async fn destroy(user: Authenticated<User>, endpoint: WebhookEndpoint) -> laravel::Result<Json<serde_json::Value>> {
     let tenant = TenantContext::initial_for_user(&user).await?;
     if endpoint.organization_id != tenant.organization.id {
@@ -84,6 +90,7 @@ pub async fn destroy(user: Authenticated<User>, endpoint: WebhookEndpoint) -> la
     Ok(Json(json!({ "deleted": endpoint_id })))
 }
 
+/// Deliveries.
 pub async fn deliveries(
     user: Authenticated<User>,
     endpoint: WebhookEndpoint,
@@ -105,6 +112,7 @@ pub async fn deliveries(
 
 // ---- Web page ----
 
+/// Web page.
 pub async fn web_page(user: Authenticated<User>) -> laravel::Result<laravel::inertia::Page> {
     let tenant = TenantContext::initial_for_user(&user).await?;
     let endpoints = WebhookEndpoint::query()
@@ -119,6 +127,7 @@ pub async fn web_page(user: Authenticated<User>) -> laravel::Result<laravel::ine
     ))
 }
 
+/// Web store.
 pub async fn web_store(
     user: Authenticated<User>,
     Valid(input): Valid<NewWebhookEndpoint>,
@@ -147,6 +156,7 @@ pub async fn web_store(
     ))
 }
 
+/// Web destroy.
 pub async fn web_destroy(user: Authenticated<User>, endpoint: WebhookEndpoint) -> laravel::Result<Redirect> {
     let tenant = TenantContext::initial_for_user(&user).await?;
     if endpoint.organization_id != tenant.organization.id {

@@ -11,6 +11,7 @@ pub struct PruneOrphanFiles;
 
 #[job]
 impl PruneOrphanFiles {
+    /// Handle.
     pub async fn handle(self) -> laravel::Result<()> {
         let files = StoredFile::query().get().await?;
 

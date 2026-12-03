@@ -1,6 +1,7 @@
 //! Server-side message catalog for transactional e-mails (SPEC-024).
 //! Locales: en-US (fallback), pt-BR, es-ES.
 
+/// Invitation subject.
 pub fn invitation_subject(locale: &str, organization: &str) -> String {
     match locale {
         "pt-BR" => format!("Você foi convidado para {organization}"),
@@ -9,6 +10,7 @@ pub fn invitation_subject(locale: &str, organization: &str) -> String {
     }
 }
 
+/// Invitation body.
 pub fn invitation_body(locale: &str, organization: &str, role: &str, accept_url: &str) -> String {
     match locale {
         "pt-BR" => format!(

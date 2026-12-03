@@ -9,11 +9,13 @@ use crate::support::webhooks;
 /// Retries with backoff; every attempt updates the delivery record.
 #[derive(Queueable)]
 pub struct DeliverWebhook {
+    /// Delivery id.
     pub delivery_id: i64,
 }
 
 #[job(tries = 3, backoff = [10.seconds(), 1.minutes()], timeout = 30.seconds())]
 impl DeliverWebhook {
+    /// Handle.
     pub async fn handle(self) -> laravel::Result<()> {
         let delivery = WebhookDelivery::find_or_fail(self.delivery_id).await?;
         let endpoint = WebhookEndpoint::find_or_fail(delivery.webhook_endpoint_id).await?;

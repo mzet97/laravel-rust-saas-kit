@@ -12,21 +12,29 @@ use crate::support::tenancy::TenantContext;
 
 #[laravel::input]
 #[validate(authenticated)]
+/// Chat request.
 pub struct ChatRequest {
     #[validate(required, max_length(8000))]
+    /// Message.
     pub message: String,
+    /// Conversation id.
     pub conversation_id: Option<i64>,
 }
 
 #[laravel::input]
 #[validate(authenticated)]
+/// Ai config request.
 pub struct AiConfigRequest {
     #[validate(required)]
+    /// Provider.
     pub provider: String,
+    /// Model.
     pub model: Option<String>,
+    /// Api key.
     pub api_key: Option<String>,
 }
 
+/// Show config.
 pub async fn show_config(user: Authenticated<User>) -> laravel::Result<Json<serde_json::Value>> {
     let tenant = TenantContext::initial_for_user(&user).await?;
     let config = AiProviderConfig::first_where(AiProviderConfig::organization_id.eq(tenant.organization.id)).await?;
@@ -41,6 +49,7 @@ pub async fn show_config(user: Authenticated<User>) -> laravel::Result<Json<serd
     }))
 }
 
+/// Update config.
 pub async fn update_config(
     user: Authenticated<User>,
     Valid(input): Valid<AiConfigRequest>,
@@ -185,6 +194,7 @@ async fn run_chat(
     })
 }
 
+/// Api chat.
 pub async fn api_chat(
     user: Authenticated<User>,
     form: laravel::validation::ValidRequest<ChatRequest>,
@@ -222,6 +232,7 @@ pub async fn api_chat_stream(user: Authenticated<User>, Valid(input): Valid<Chat
     }))
 }
 
+/// Playground.
 pub async fn playground(user: Authenticated<User>) -> laravel::Result<Page> {
     let _ = &user;
     Ok(inertia::render(
@@ -230,6 +241,7 @@ pub async fn playground(user: Authenticated<User>) -> laravel::Result<Page> {
     ))
 }
 
+/// Playground chat.
 pub async fn playground_chat(user: Authenticated<User>, Valid(input): Valid<ChatRequest>) -> laravel::Result<Page> {
     let outcome = run_chat(&user, &input.message, input.conversation_id, &laravel::str::random(32)).await?;
 

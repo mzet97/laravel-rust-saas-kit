@@ -7,12 +7,16 @@
 use crate::models::{Organization, OrganizationMembership, User};
 
 #[derive(Debug, Clone)]
+/// Tenant context.
 pub struct TenantContext {
+    /// Organization.
     pub organization: Organization,
+    /// Role within the organization (owner/admin/billing/member/viewer).
     pub role: String,
 }
 
 impl TenantContext {
+    /// For user.
     pub async fn for_user(user: &User, organization_id: i64) -> laravel::Result<Option<Self>> {
         let membership = OrganizationMembership::first_where(
             OrganizationMembership::organization_id.eq(organization_id) & OrganizationMembership::user_id.eq(user.id),
@@ -59,6 +63,7 @@ impl TenantContext {
         Self::initial_for_user(user).await
     }
 
+    /// Can.
     pub fn can(&self, permission: &str) -> bool {
         // RBAC matrix expands in SPEC-005; owners/admins hold all current permissions.
         match self.role.as_str() {

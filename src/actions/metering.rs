@@ -10,6 +10,7 @@ pub fn current_period() -> String {
     laravel::now().format("%Y-%m")
 }
 
+/// Used in period.
 pub async fn used_in_period(organization_id: i64, metric: &str, period: &str) -> laravel::Result<i64> {
     let counter = UsageCounter::first_where(
         UsageCounter::organization_id.eq(organization_id)

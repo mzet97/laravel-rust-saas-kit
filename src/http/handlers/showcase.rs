@@ -59,11 +59,13 @@ pub fn docs_topics() -> Vec<serde_json::Value> {
     .collect()
 }
 
+/// Docs index.
 pub async fn docs_index() -> Page {
     let topics = docs_topics();
     inertia::render("Docs/Show", props! { topics, current => "getting-started" })
 }
 
+/// Docs show.
 pub async fn docs_show(Params(slug): Params<String>) -> laravel::Result<Page> {
     let topics = docs_topics();
     if !topics.iter().any(|t| t["slug"].as_str() == Some(slug.as_str())) {
@@ -73,6 +75,7 @@ pub async fn docs_show(Params(slug): Params<String>) -> laravel::Result<Page> {
     Ok(inertia::render("Docs/Show", props! { topics, current => slug }))
 }
 
+/// Api capabilities.
 pub async fn api_capabilities() -> Json<serde_json::Value> {
     Json(json!({ "capabilities": catalog::catalog() }))
 }

@@ -6,6 +6,7 @@ use serde_json::json;
 
 use crate::models::{AppNotification, NotificationPreference, User};
 
+/// Index.
 pub async fn index(user: Authenticated<User>) -> laravel::Result<Json<serde_json::Value>> {
     let notifications = AppNotification::query()
         .filter(AppNotification::user_id.eq(user.id))
@@ -25,6 +26,7 @@ pub async fn index(user: Authenticated<User>) -> laravel::Result<Json<serde_json
     })))
 }
 
+/// Mark read.
 pub async fn mark_read(
     user: Authenticated<User>,
     notification: AppNotification,
@@ -48,13 +50,18 @@ pub async fn mark_read(
 
 #[laravel::input]
 #[validate(authenticated)]
+/// Update preference.
 pub struct UpdatePreference {
     #[validate(required)]
+    /// Category.
     pub category: String,
+    /// In app.
     pub in_app: bool,
+    /// Mail.
     pub mail: bool,
 }
 
+/// Preferences.
 pub async fn preferences(user: Authenticated<User>) -> laravel::Result<Json<serde_json::Value>> {
     let prefs = NotificationPreference::query()
         .filter(NotificationPreference::user_id.eq(user.id))
@@ -65,6 +72,7 @@ pub async fn preferences(user: Authenticated<User>) -> laravel::Result<Json<serd
     Ok(Json(json!({ "preferences": prefs })))
 }
 
+/// Update preference.
 pub async fn update_preference(
     user: Authenticated<User>,
     Valid(input): Valid<UpdatePreference>,
@@ -107,6 +115,7 @@ pub async fn update_preference(
 
 // ---- Web page ----
 
+/// Web page.
 pub async fn web_page(user: Authenticated<User>) -> laravel::Result<laravel::inertia::Page> {
     let notifications = AppNotification::query()
         .filter(AppNotification::user_id.eq(user.id))
@@ -122,6 +131,7 @@ pub async fn web_page(user: Authenticated<User>) -> laravel::Result<laravel::ine
     Ok(inertia::render("Notifications/Index", props! { notifications, unread }))
 }
 
+/// Web mark read.
 pub async fn web_mark_read(user: Authenticated<User>, notification: AppNotification) -> laravel::Result<Redirect> {
     if notification.user_id != user.id {
         laravel::abort!(404);

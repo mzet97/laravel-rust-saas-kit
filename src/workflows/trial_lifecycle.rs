@@ -11,6 +11,7 @@ use crate::support::billing::SubscriptionStatus;
 /// provider); one canceled during the trial is left alone.
 #[derive(Queueable)]
 pub struct TrialLifecycle {
+    /// Subscription id.
     pub subscription_id: i64,
 }
 
