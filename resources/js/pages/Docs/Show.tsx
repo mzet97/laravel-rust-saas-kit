@@ -13,7 +13,7 @@ interface Props {
     current: string;
 }
 
-const groups = ['Getting Started', 'Guides', 'Core Concepts', 'Commerce', 'Operations', 'Reference'];
+const groups = ['Getting Started', 'Guides', 'AI & Agents', 'Core Concepts', 'Commerce', 'Operations', 'Reference'];
 
 export default function Show({ topics, current }: Props) {
     const topic = registry.find((t) => t.slug === current) ?? registry[0];

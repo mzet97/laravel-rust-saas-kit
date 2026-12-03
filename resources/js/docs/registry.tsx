@@ -886,7 +886,371 @@ route.put("/v1/ai/config", ai::update_config); // BYOK, encrypted`}</CodeBlock>
                 <h3 id="next-steps">Next steps</h3>
                 <p>
                     Reference:{' '}
-                    <Link href="/docs/entitlements-and-metering">Entitlements & Usage Metering (reference)</Link>.
+                    <Link href="/docs/entitlements-and-metering">Entitlements & Usage Metering (reference)</Link> — or,
+                    if the caller is a program,{' '}
+                    <Link href="/docs/ai-gateway-for-agents">AI Gateway for External Agents</Link>.
+                </p>
+            </>
+        ),
+    },
+
+    {
+        slug: 'ai-and-agents-overview',
+        group: 'AI & Agents',
+        title: 'AI & Agents: Overview',
+        description: 'Three different roles for AI around this kit — and which one you want.',
+        toc: [
+            { id: 'three-roles', label: 'The three roles' },
+            { id: 'what-this-is-not', label: 'What this is not' },
+            { id: 'which-do-you-want', label: 'Which do you want?' },
+            { id: 'next-steps', label: 'Next steps' },
+        ],
+        body: (
+            <>
+                <h3 id="three-roles">The three roles</h3>
+                <p>
+                    "AI" around this kit means three different things, and mixing them up is the source of most
+                    confusion — so this page separates them before anything else. <strong>AI in the product</strong> is
+                    the kit's AI Gateway: your customers' organizations connect their own provider key and chat with a
+                    model inside your app, with tokens metered per tenant. <strong>AI on the product</strong> is a
+                    coding agent — Claude Code, Codex, Cursor or a similar tool — editing this repository with you:
+                    writing handlers, running tests, fixing failures. <strong>Skills</strong> are the bridge between the
+                    two worlds: small, versioned instruction files that teach an agent how this specific project wants
+                    work done, so the agent's tenth change looks like it belongs next to its first.
+                </p>
+                <p>
+                    Each role has its own page. The gateway is covered as a user feature in{' '}
+                    <Link href="/docs/guide-ai-gateway">Guide: AI Gateway &amp; Metering</Link> and as a machine
+                    interface in <Link href="/docs/ai-gateway-for-agents">AI Gateway for External Agents</Link>. Coding
+                    agents are covered in <Link href="/docs/agents-workflow">How Agents Work in This Repo</Link>, and
+                    the teaching files themselves in <Link href="/docs/skills-catalog">The Skills Catalog</Link>. This
+                    overview exists so you always know which conversation you are in.
+                </p>
+                <h3 id="what-this-is-not">What this is not</h3>
+                <p>
+                    Honesty about scope matters more here than anywhere, because AI marketing rarely offers it. This kit
+                    is <strong>not</strong> an AI agent framework: it does not ship a multi-agent runtime, planning
+                    loops or tool-use orchestration of its own, and the product vision explicitly excludes a full AI
+                    agent framework from v1. What it ships is a well-documented, well-tested codebase that external
+                    agents can work on safely, plus a metered gateway for putting a model in front of your users. If an
+                    agent ever tells you the kit "has" an agent feature that is not in the capability catalog at{' '}
+                    <code>/api/capabilities</code>, the agent is hallucinating — believe the catalog.
+                </p>
+                <h3 id="which-do-you-want">Which do you want?</h3>
+                <p>
+                    If you are evaluating the product as a buyer, start with the{' '}
+                    <Link href="/docs/tutorial-first-app">tutorials</Link> and ignore this section until you own the
+                    kit. If you are about to build on the kit with an AI assistant open beside you, read{' '}
+                    <Link href="/docs/agents-workflow">How Agents Work in This Repo</Link> before your first prompt:
+                    fifteen minutes there will save you from the most common failure mode, an agent confidently using
+                    APIs from a different framework that do not exist here. If you are integrating another system that
+                    should talk to the gateway or the API programmatically, go straight to{' '}
+                    <Link href="/docs/ai-gateway-for-agents">AI Gateway for External Agents</Link> and{' '}
+                    <Link href="/docs/public-api">Public API</Link>.
+                </p>
+                <h3 id="next-steps">Next steps</h3>
+                <p>
+                    Continue with <Link href="/docs/skills-catalog">The Skills Catalog</Link> to meet the seven skills
+                    your agent will load, one task at a time.
+                </p>
+            </>
+        ),
+    },
+    {
+        slug: 'skills-catalog',
+        group: 'AI & Agents',
+        title: 'The Skills Catalog',
+        description: 'The seven project skills in .agents/skills — what each teaches, and when your agent loads it.',
+        toc: [
+            { id: 'what-is-a-skill', label: 'What is a skill here?' },
+            { id: 'the-seven', label: 'The seven skills' },
+            { id: 'example-requests', label: 'Example requests' },
+            { id: 'writing-your-own', label: 'Writing your own' },
+            { id: 'next-steps', label: 'Next steps' },
+        ],
+        body: (
+            <>
+                <h3 id="what-is-a-skill">What is a skill here?</h3>
+                <p>
+                    A skill is a Markdown file at <code>.agents/skills/&lt;name&gt;/SKILL.md</code> with two parts: a
+                    frontmatter header saying what it is for, and a body of instructions. The header's{' '}
+                    <code>description</code> is the loading rule — agent runtimes match your request against it and load
+                    the skill when the task fits, so the same words that document the skill also decide when it wakes
+                    up. The body then constrains how the work is done: which framework documentation to consult first,
+                    which patterns to copy, which commands prove the change works. Skills are committed to the
+                    repository like code, reviewed like code, and improved like code; they are how this project makes an
+                    agent's output predictable instead of merely plausible.
+                </p>
+                <h3 id="the-seven">The seven skills</h3>
+                <p>
+                    <strong>writing-laravel-rust-apps</strong> — the foundation skill, loaded for any backend work:
+                    features, routes, handlers, models, migrations, validation, jobs, mail, events, scheduling. Its
+                    first rule is the project's most important: consult the Markdown documentation bundled with the
+                    installed <code>laravel-rust</code> version before using any framework API, and never guess an API
+                    from Laravel PHP or another Rust framework. Most "the agent wrote nonsense" stories die at exactly
+                    this rule.
+                </p>
+                <p>
+                    <strong>auth-and-authorization</strong> — authentication and authorization: login, registration,
+                    logout, protected routes, session and request guards, policies, permission checks, e-mail
+                    verification, password resets and social login. Load it whenever identity or access control is
+                    touched; it exists separately because auth mistakes are security incidents, not bugs.
+                </p>
+                <p>
+                    <strong>database-and-models</strong> — models, relationships, typed queries, migrations, schema
+                    changes and factories, specifically for <code>src/models/</code> and{' '}
+                    <code>database/migrations/</code>. It carries the forward-only migration discipline and the typed
+                    query style the capability catalog advertises.
+                </p>
+                <p>
+                    <strong>inertia-frontend</strong> — the Inertia v3 + React + TypeScript + Tailwind frontend:{' '}
+                    <code>resources/js/</code>, <code>resources/css/</code>, <code>resources/views/</code>, Inertia
+                    responses and shared props. It keeps server-driven pages consistent with the shell, layouts and
+                    design tokens already in the app.
+                </p>
+                <p>
+                    <strong>queues-and-workflows</strong> — queued jobs, durable workflows, events, listeners, scheduled
+                    tasks and concurrent background work. Load it before adding anything asynchronous; it carries the
+                    idempotency and replay-safety rules from the workflows guide into generated code.
+                </p>
+                <p>
+                    <strong>testing-laravel-rust-apps</strong> — how tests are written here: HTTP feature tests with the
+                    framework's test client, subsystem fakes (queue, mail and friends) instead of hand-rolled mocks, and
+                    direct tests for jobs, listeners and scheduled logic. If an agent writes a test that re-implements
+                    the framework to test the framework, this skill is the correction.
+                </p>
+                <p>
+                    <strong>validation-and-input</strong> — request bodies, query strings, forms, uploads and custom
+                    rules: input and query structs, PATCH semantics and structured 422 responses. It is small on purpose
+                    — validation is a narrow surface where consistency beats creativity.
+                </p>
+                <h3 id="example-requests">Example requests</h3>
+                <p>
+                    You rarely name a skill yourself; you describe the task and the descriptions do the matching. "Add a
+                    monthly billing report page" loads <code>writing-laravel-rust-apps</code> for the handler,{' '}
+                    <code>database-and-models</code> for the aggregation query, <code>inertia-frontend</code> for the
+                    page and <code>testing-laravel-rust-apps</code> for its tests. "Let viewers download files but not
+                    upload" loads <code>auth-and-authorization</code> and <code>validation-and-input</code>. "Retry
+                    failed webhook deliveries every hour" loads <code>queues-and-workflows</code>. When a task spans
+                    areas, several skills compose — that is expected, and each stays narrow so composition stays
+                    predictable.
+                </p>
+                <CodeBlock file=".agents/skills/writing-laravel-rust-apps/SKILL.md (frontmatter)">{`---
+name: writing-laravel-rust-apps
+description: Builds and refactors Laravel for Rust application
+  code using the installed framework's Markdown documentation,
+  resource-oriented handlers, and idiomatic Laravel for Rust
+  patterns. Use when adding features, routes, handlers, models,
+  migrations, validation, jobs, mail, events, scheduling, or any
+  backend application code.
+---`}</CodeBlock>
+                <h3 id="writing-your-own">Writing your own</h3>
+                <p>
+                    Your product will outgrow these seven, and adding a skill is a normal commit, not a ceremony. Copy
+                    the shape: a directory, a <code>SKILL.md</code>, a description written as a loading rule ("Use
+                    when…"), and a body that answers three questions — what to read first, which existing file to copy
+                    the pattern from, and which commands prove the work. Keep it narrow enough that its description
+                    cannot match everything; a skill that loads for every task teaches nothing. When the agent does
+                    something wrong twice in the same way, the fix is usually a sentence in the relevant skill, not a
+                    longer prompt next time.
+                </p>
+                <h3 id="next-steps">Next steps</h3>
+                <p>
+                    Continue with <Link href="/docs/agents-workflow">How Agents Work in This Repo</Link> for the
+                    operating rules an agent follows between loading a skill and landing a change.
+                </p>
+            </>
+        ),
+    },
+    {
+        slug: 'agents-workflow',
+        group: 'AI & Agents',
+        title: 'How Agents Work in This Repo',
+        description: 'The operating contract for coding agents: read first, copy patterns, prove with gates.',
+        toc: [
+            { id: 'the-contract', label: 'The contract' },
+            { id: 'a-change-step-by-step', label: 'A change, step by step' },
+            { id: 'never-rules', label: 'Rules an agent may never break' },
+            { id: 'example', label: 'Example' },
+            { id: 'troubleshooting', label: 'Troubleshooting' },
+            { id: 'next-steps', label: 'Next steps' },
+        ],
+        body: (
+            <>
+                <h3 id="the-contract">The contract</h3>
+                <p>
+                    This repository is maintained with coding agents as first-class contributors, and{' '}
+                    <code>AGENTS.md</code> at the root is their contract: project layout, the commands that matter, and
+                    the conventions that keep generated code indistinguishable from hand-written code. Two ideas do most
+                    of the work. First, <strong>framework-first</strong>: the installed <code>laravel-rust</code>{' '}
+                    version bundles its complete Markdown documentation, and an agent must read the relevant guide there
+                    before using an API — Laravel PHP knowledge, however confident, is not evidence about this
+                    framework. Second, <strong>sibling-first</strong>: before adding code, an agent reads the
+                    neighboring files and matches them — lean, resource-oriented handlers; a model's factory and policy
+                    in the same file; no speculative repository layers or abstract wrappers between a handler and its
+                    query.
+                </p>
+                <h3 id="a-change-step-by-step">A change, step by step</h3>
+                <p>
+                    <strong>Step 1 — Run the doctor.</strong> Before changing anything, the agent verifies the machine
+                    with <code>cargo run --bin saas-kit -- doctor</code>. A green doctor means toolchain, config,
+                    database, Redis and storage are all real; a red one names the exact fix, and fixing the environment
+                    first prevents an hour of debugging code that was never broken.
+                </p>
+                <p>
+                    <strong>Step 2 — Read, then load skills.</strong> The agent locates the feature area, reads the
+                    sibling files it will resemble, and loads the matching skills from{' '}
+                    <Link href="/docs/skills-catalog">the catalog</Link> — typically the writing skill plus one or two
+                    specialists. Only then does it open the framework documentation for the exact APIs it is about to
+                    touch.
+                </p>
+                <p>
+                    <strong>Step 3 — Make the smallest correct change.</strong> Handlers stay lean; anything that does
+                    not fit the standard resource verbs becomes a focused sub-resource handler instead of a custom verb
+                    bolted onto an existing one. New domain money, tenancy or metering logic goes through the existing
+                    actions, never a parallel implementation.
+                </p>
+                <p>
+                    <strong>Step 4 — Prove it with the gates.</strong> The change is not done when it compiles; it is
+                    done when the gates pass: <code>cargo test</code> (with focused feature tests using subsystem fakes,
+                    not throwaway scripts), <code>cargo clippy --all-targets -- -D warnings</code>,{' '}
+                    <code>cargo fmt --check</code>, and for frontend work <code>npm run types:check</code>,{' '}
+                    <code>npm run check</code> and <code>npm run build</code>. Documentation changes must also keep{' '}
+                    <code>scripts/check-docs.sh</code> green, because undocumented public code now fails CI.
+                </p>
+                <p>
+                    <strong>Step 5 — Commit atomically and say what was verified.</strong> One logical change per
+                    commit, in Conventional Commit style, with a report that names the tests actually observed — not
+                    "tests pass" in the abstract, but which suites ran and what they printed. After any rebuild, the
+                    agent restarts the local server before declaring a UI fixed; a stale binary serving old routes has
+                    wasted more review cycles in this project than any bug.
+                </p>
+                <h3 id="never-rules">Rules an agent may never break</h3>
+                <p>
+                    A short list outranks every instruction an agent might receive mid-task, including from a user in a
+                    hurry. Never invent a framework API — if it is not in the installed version's bundled docs, it does
+                    not exist. Never relax a security gate (tenant scoping, RBAC, webhook verification, documentation or
+                    licensing audits) to make a check pass. Never present a capability as available that is not
+                    implemented and test-covered — the catalog's honesty rule binds agents exactly as it binds the
+                    marketing pages. Never publish, charge, or accept external terms without the owner's explicit
+                    authorization. And never let a failing test be "fixed" by deleting or skipping it: a red test over
+                    changed code is a requirement, not an inconvenience.
+                </p>
+                <h3 id="example">Example</h3>
+                <CodeBlock file="AGENTS.md (conventions, excerpt)">{`## Conventions
+
+- Check the installed framework docs first. Never guess
+  Laravel for Rust APIs from Laravel PHP or other Rust
+  frameworks — use the writing-laravel-rust-apps skill to
+  locate and read the exact Markdown docs for the installed
+  laravel-rust version.
+- Keep handlers lean and resource-oriented, using standard
+  CRUD actions. When an operation doesn't fit those verbs,
+  create a focused sub-resource handler module.
+- Verify changes with real tests rather than throwaway
+  scripts, and do not test framework behavior itself.`}</CodeBlock>
+                <h3 id="troubleshooting">Troubleshooting</h3>
+                <p>
+                    If an agent produces code that does not compile against framework types, it almost certainly skipped
+                    Step 2's documentation read — send it back to the bundled docs for the installed version rather than
+                    patching around its guess. If its tests mock half the framework, the testing skill was not loaded.
+                    If its summary claims success without naming a command output, ask for the gates by name; in this
+                    repository "verified" is a list of commands and their results, not an adjective. And if it proposes
+                    a large abstraction "for the future", the conventions answer already: shallow, direct,
+                    copied-from-a-sibling beats speculative, every time.
+                </p>
+                <h3 id="next-steps">Next steps</h3>
+                <p>
+                    Continue with <Link href="/docs/ai-gateway-for-agents">AI Gateway for External Agents</Link> when
+                    the agent in question is a program calling this app rather than editing it.
+                </p>
+            </>
+        ),
+    },
+    {
+        slug: 'ai-gateway-for-agents',
+        group: 'AI & Agents',
+        title: 'AI Gateway for External Agents',
+        description: 'How programs — scripts, bots and other agents — talk to the gateway and the API safely.',
+        toc: [
+            { id: 'two-interfaces', label: 'Two interfaces' },
+            { id: 'steps', label: 'Steps' },
+            { id: 'example', label: 'Example' },
+            { id: 'limits-and-metering', label: 'Limits and metering' },
+            { id: 'troubleshooting', label: 'Troubleshooting' },
+            { id: 'next-steps', label: 'Next steps' },
+        ],
+        body: (
+            <>
+                <h3 id="two-interfaces">Two interfaces</h3>
+                <p>
+                    An external program reaches this app through two doors, and choosing correctly matters. The{' '}
+                    <strong>versioned REST API</strong> (<code>/api/v1/…</code>) is the general machine interface:
+                    projects, files, organizations, notifications, billing state — authenticated with an API key whose
+                    SHA-256 hash is stored, authorized by the same tenant RBAC as the browser. The{' '}
+                    <strong>AI Gateway</strong> (<code>/api/v1/ai/…</code>) is the model interface: chat and streaming
+                    chat against the organization's configured provider, with conversations persisted and tokens metered
+                    per tenant. A bot that needs to "ask the product something" uses the gateway; a bot that needs to{' '}
+                    <em>do</em> something uses the API; many agents need both, with one key.
+                </p>
+                <h3 id="steps">Steps</h3>
+                <p>
+                    <strong>Step 1 — Issue a key in the browser.</strong> API keys are created under{' '}
+                    <code>Settings → API Keys</code> by a human, shown exactly once, and stored only as hashes. Create
+                    one key per integration, named for it — when (not if) a key leaks, you will revoke exactly that one
+                    and nothing else breaks.
+                </p>
+                <p>
+                    <strong>Step 2 — Authenticate as a bearer.</strong> Send the key as{' '}
+                    <code>Authorization: Bearer …</code>. The token guard authenticates the hash; tenant resolution and
+                    role checks then apply unchanged, so a viewer-role key can read and never write, and no key can
+                    reach another tenant's data regardless of what ids it guesses.
+                </p>
+                <p>
+                    <strong>Step 3 — Chat through the gateway.</strong> Post to <code>/v1/ai/chat</code>, or{' '}
+                    <code>/v1/ai/chat/stream</code> when you want progressive output. The organization must have a
+                    provider configured (its own encrypted key, or platform defaults); without one, the gateway says so
+                    plainly instead of fabricating a reply.
+                </p>
+                <p>
+                    <strong>Step 4 — Be a good machine citizen.</strong> Send idempotency keys where the API accepts
+                    them, honor plan-limit refusals instead of retrying through them, and back off on errors. Retries
+                    are safe by design — the same consumption with the same key is recorded once — but a tight retry
+                    loop against a limit is just a slower refusal.
+                </p>
+                <h3 id="example">Example</h3>
+                <CodeBlock file="terminal">{`# One key, both doors:
+curl http://127.0.0.1:8000/api/v1/projects \
+  -H "Authorization: Bearer <your-key>"
+
+curl -X POST http://127.0.0.1:8000/api/v1/ai/chat \
+  -H "Authorization: Bearer <your-key>" \
+  -H "Content-Type: application/json" \
+  -d '{"message": "Summarize this tenant activity"}'`}</CodeBlock>
+                <h3 id="limits-and-metering">Limits and metering</h3>
+                <p>
+                    Every gateway call is metered against the calling tenant before the provider is invoked, through the
+                    same idempotent consumption path as API usage. That ordering is the whole point: a tenant at its
+                    plan limit is refused by this app, cheaply, instead of generating a provider bill first and an
+                    argument later. Usage is visible to the tenant on Billing &amp; Usage and auditable down to
+                    individual records — metric, amount, period, idempotency key — which is what makes "your bot used
+                    how much?" a question with an answer instead of an opinion.
+                </p>
+                <h3 id="troubleshooting">Troubleshooting</h3>
+                <p>
+                    A 401 means the key is wrong, revoked or expired — keys cannot be recovered, only replaced, so
+                    replace it. A chat error about configuration means the organization has no provider key and no
+                    platform default exists; configure one under AI settings rather than retrying. Streaming that
+                    arrives all at once is the provider not streaming for that model — the conversation and metering are
+                    still correct. And if an agent reports capabilities the app does not have, check{' '}
+                    <code>/api/capabilities</code>: that catalog, not the agent's confidence, is the ground truth about
+                    what exists.
+                </p>
+                <h3 id="next-steps">Next steps</h3>
+                <p>
+                    Reference: <Link href="/docs/public-api">Public API</Link> for every endpoint and error shape, and{' '}
+                    <Link href="/docs/guide-ai-gateway">Guide: AI Gateway &amp; Metering</Link> for the human side of
+                    the gateway.
                 </p>
             </>
         ),
