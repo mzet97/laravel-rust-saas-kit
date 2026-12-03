@@ -25,6 +25,7 @@ async fn every_docs_topic_renders_and_unknown_slugs_are_404(app: Application) {
         "public-api",
         "saas-kit-cli",
         "testing",
+        "rust-api-reference",
         "editions-and-roadmap",
     ] {
         app.get(format!("/docs/{slug}")).await.assert_ok();

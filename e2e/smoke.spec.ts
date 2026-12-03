@@ -18,7 +18,9 @@ test('landing, features and docs render', async ({ page }) => {
     await page.goto(BASE + '/docs/workflows-and-queues');
     await expect(page.getByText('src/workflows/onboard_user.rs')).toBeVisible();
     await page.getByRole('button', { name: 'Copy code from src/workflows/onboard_user.rs' }).click();
-    await expect(page.getByRole('button', { name: 'Copy code from src/workflows/onboard_user.rs' })).toHaveText('Copied');
+    await expect(page.getByRole('button', { name: 'Copy code from src/workflows/onboard_user.rs' })).toHaveText(
+        'Copied',
+    );
 });
 
 test('register, dashboard and project creation flow', async ({ page }) => {

@@ -1,4 +1,4 @@
-//! Mod module.
+//! Support services shared across modules.
 
 #[cfg(feature = "pro")]
 pub mod ai;

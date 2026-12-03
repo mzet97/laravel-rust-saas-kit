@@ -609,8 +609,8 @@ cargo clippy --all-targets -- -D warnings
 cargo test --locked
 npm run types:check && npm run check && npm run build`}</CodeBlock>
                 <p>
-                    Documentation is gated at 100%: <code>scripts/check-docs.sh</code> fails CI unless every public
-                    Rust item carries rustdoc in both editions and every source file is documented. Generate the API
+                    Documentation is gated at 100%: <code>scripts/check-docs.sh</code> fails CI unless every public Rust
+                    item carries rustdoc in both editions and every source file is documented. Generate the API
                     reference locally with <code>cargo doc --open</code>.
                 </p>
                 <p>
@@ -666,6 +666,46 @@ cargo run --bin laravel-rust-saas-kit  # http://127.0.0.1:8000`}</CodeBlock>
                     Releases are versioned with upgrade guides; customer modules live outside the core so updates do not
                     rewrite your code. There is no license server and no phone-home: activation is simply downloading
                     with your Gumroad receipt email.
+                </p>
+            </>
+        ),
+    },
+    {
+        slug: 'rust-api-reference',
+        group: 'Reference',
+        title: 'Rust API Reference (100% of the Code)',
+        description: 'Every public Rust item in the kit is documented — browse the generated reference.',
+        toc: [
+            { id: 'open', label: 'Open the reference' },
+            { id: 'module-map', label: 'Module map' },
+            { id: 'gate', label: 'The 100% gate' },
+        ],
+        body: (
+            <>
+                <h3 id="open">Open the reference</h3>
+                <p>
+                    The complete Rust API reference is generated from the source with <code>cargo doc</code> and served
+                    by this site: <a href="/rustdoc/app/index.html">open the Rust API reference</a>. Every module,
+                    struct, field and function in the kit is there, with the same doc comments shipped in the source.
+                </p>
+                <CodeBlock file="terminal">{`sh scripts/build-rustdoc.sh   # regenerates public/rustdoc/
+# or browse locally:
+cargo doc --open`}</CodeBlock>
+                <h3 id="module-map">Module map</h3>
+                <p>
+                    Where everything lives: <code>src/actions</code> business actions (tenancy, billing, metering,
+                    audit, notifications, webhooks); <code>src/http/handlers</code> web/API handlers;{' '}
+                    <code>src/workflows</code> durable workflows; <code>src/jobs</code> queued jobs;{' '}
+                    <code>src/models</code> typed models; <code>src/support</code> billing/tenancy/providers/catalog;{' '}
+                    <code>src/routes</code> route registration; <code>database/migrations</code> forward-only schema;{' '}
+                    <code>database/seeders</code> demo data. Each file opens with its own module documentation in the
+                    reference.
+                </p>
+                <h3 id="gate">The 100% gate</h3>
+                <p>
+                    Coverage is enforced, not aspirational: <code>scripts/check-docs.sh</code> runs in CI and fails
+                    unless <code>missing_docs</code> is clean in both editions and every source file carries
+                    documentation. If it is not documented, the build is red.
                 </p>
             </>
         ),
