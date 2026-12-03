@@ -12,6 +12,13 @@ test('landing, features and docs render', async ({ page }) => {
 
     await page.goto(BASE + '/docs/billing-and-plans');
     await expect(page.getByRole('heading', { name: 'Billing, Plans & Subscriptions' })).toBeVisible();
+
+    // Next.js-style code examples: real file label + working Copy button.
+    await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+    await page.goto(BASE + '/docs/workflows-and-queues');
+    await expect(page.getByText('src/workflows/onboard_user.rs')).toBeVisible();
+    await page.getByRole('button', { name: 'Copy code from src/workflows/onboard_user.rs' }).click();
+    await expect(page.getByRole('button', { name: 'Copy code from src/workflows/onboard_user.rs' })).toHaveText('Copied');
 });
 
 test('register, dashboard and project creation flow', async ({ page }) => {

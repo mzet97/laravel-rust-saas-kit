@@ -1,6 +1,8 @@
 import { Link } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 
+import CodeBlock from './CodeBlock';
+
 export interface DocTopic {
     slug: string;
     group: string;
@@ -29,14 +31,14 @@ export const topics: DocTopic[] = [
                     commercial credentials.
                 </p>
                 <h3 id="run-locally">Run it locally</h3>
-                <pre>{`docker compose up -d postgres redis minio mailpit
+                <CodeBlock file="terminal">{`docker compose up -d postgres redis minio mailpit
 # In a distrobox, prefix Docker with: distrobox-host-exec
 
 cargo run --bin saas-kit -- setup    # creates .env from .env.example
 cargo run --bin saas-kit -- doctor   # verifies toolchain, config, DB, Redis, storage
 cargo run --bin laravel-rust-saas-kit -- migrate
 cargo run --bin laravel-rust-saas-kit   # http://127.0.0.1:8000
-npm run build`}</pre>
+npm run build`}</CodeBlock>
                 <p>
                     <code>doctor</code> fails with actionable messages when anything is missing — run it first whenever
                     the app misbehaves.
@@ -61,6 +63,7 @@ npm run build`}</pre>
             { id: 'modular-monolith', label: 'Modular monolith' },
             { id: 'boundaries', label: 'Extension boundaries' },
             { id: 'spec-driven', label: 'Spec-driven development' },
+            { id: 'example', label: 'Example' },
         ],
         body: (
             <>
@@ -84,6 +87,20 @@ npm run build`}</pre>
                     and tests in <code>docs/requirements-traceability.md</code>. A feature is only called done when its
                     tests pass.
                 </p>
+                <h3 id="example">Example</h3>
+                <CodeBlock file="src/models/project.rs">{`#[model]
+pub struct Project {
+    pub id: i64,
+    pub user_id: i64,
+    pub organization_id: Option<i64>,
+    pub name: String,
+    pub description: Option<String>,
+    #[default]
+    pub status: String,
+    // …
+    #[belongs_to]
+    pub user: BelongsTo<User>,
+}`}</CodeBlock>
             </>
         ),
     },
@@ -95,6 +112,7 @@ npm run build`}</pre>
         toc: [
             { id: 'web-auth', label: 'Web authentication' },
             { id: 'api-tokens', label: 'API tokens' },
+            { id: 'example', label: 'Example' },
         ],
         body: (
             <>
@@ -111,6 +129,15 @@ npm run build`}</pre>
                     <code>users.api_token</code>); the full token is shown once at creation. The stateless request guard
                     lives in <code>src/http/guards.rs</code> and protects every <code>/api/v1</code> route.
                 </p>
+                <h3 id="example">Example</h3>
+                <CodeBlock file="src/routes/web.rs">{`route.get("/login", auth::show_login);
+route.post("/login", auth::login);
+route.get("/register", auth::show_register);
+route.post("/register", auth::register);
+route.post("/logout", auth::logout);
+// Signed e-mail verification + anti-enumeration password reset:
+route.get("/verify-email/{id}/{hash}", verification::verify);
+route.post("/forgot-password", passwords::send_reset_link);`}</CodeBlock>
             </>
         ),
     },
@@ -123,6 +150,7 @@ npm run build`}</pre>
             { id: 'tenant-resolution', label: 'Tenant resolution' },
             { id: 'roles', label: 'Roles & permissions' },
             { id: 'members', label: 'Invitations & member management' },
+            { id: 'example', label: 'Example' },
         ],
         body: (
             <>
@@ -146,6 +174,19 @@ npm run build`}</pre>
                     Ownership transfer swaps roles and the owner pointer together, and the last owner can never be
                     demoted or removed — an organization always keeps exactly one valid owner.
                 </p>
+                <h3 id="example">Example</h3>
+                <CodeBlock file="src/support/tenancy.rs">{`/// The tenant is always resolved from an authenticated user
+/// membership — never trusted from a client-supplied id alone.
+pub async fn for_user(user: &User, organization_id: i64)
+    -> laravel::Result<Option<Self>>
+{
+    let membership = OrganizationMembership::first_where(
+        OrganizationMembership::organization_id.eq(organization_id)
+            & OrganizationMembership::user_id.eq(user.id),
+    ).await?;
+    // No membership -> None -> handlers answer 404, never data.
+    // …
+}`}</CodeBlock>
             </>
         ),
     },
@@ -157,6 +198,7 @@ npm run build`}</pre>
         toc: [
             { id: 'tables', label: 'Tables' },
             { id: 'upgrade', label: 'Community → Pro upgrade' },
+            { id: 'example', label: 'Example' },
         ],
         body: (
             <>
@@ -175,6 +217,18 @@ npm run build`}</pre>
                     Take a backup first; rollback means writing a new forward migration. The path is covered by
                     automated migration tests (<code>tests/tenancy.rs</code>).
                 </p>
+                <h3 id="example">Example</h3>
+                <CodeBlock file="database/seeders/mod.rs (demo tenant excerpt)">{`let org = create!(Organization {
+    name: "Demo Company",
+    slug: "demo-company",
+    owner_id: demo.id,
+}).await?;
+
+create!(OrganizationMembership {
+    organization_id: org.id,
+    user_id: demo.id,
+    role: "owner",
+}).await?;`}</CodeBlock>
             </>
         ),
     },
@@ -199,12 +253,12 @@ npm run build`}</pre>
                     <code>src/support/billing.rs</code>.
                 </p>
                 <h3 id="state-machine">Subscription state machine</h3>
-                <pre>{`trialing -> active -> past_due -> active
+                <CodeBlock file="src/support/billing.rs (state machine)">{`trialing -> active -> past_due -> active
    |          |          |
    v          v          v
  expired   canceled <- paused
               |
-              +-> active (grace reactivation)`}</pre>
+              +-> active (grace reactivation)`}</CodeBlock>
                 <p>
                     Subscriptions persist with provider ids kept for reconciliation. Illegal transitions and unknown
                     plans return <code>422</code>; nothing is silently coerced. Endpoints:{' '}
@@ -229,6 +283,7 @@ npm run build`}</pre>
         toc: [
             { id: 'three-questions', label: 'Three different questions' },
             { id: 'idempotency', label: 'Idempotent consumption' },
+            { id: 'example', label: 'Example' },
         ],
         body: (
             <>
@@ -247,6 +302,16 @@ npm run build`}</pre>
                     <code>Idempotency-Key</code> header, so retried requests never double-count. Counters are strictly
                     per-tenant.
                 </p>
+                <h3 id="example">Example</h3>
+                <CodeBlock file="src/actions/metering.rs">{`/// Records consumption idempotently and enforces the plan limit.
+/// The check, insert and counter update run in one transaction
+/// that locks the counter row FOR UPDATE.
+pub async fn consume(
+    organization_id: i64,
+    metric: &str,
+    amount: i64,
+    idempotency_key: &str,
+) -> laravel::Result<bool> { /* … */ }`}</CodeBlock>
             </>
         ),
     },
@@ -258,6 +323,7 @@ npm run build`}</pre>
         toc: [
             { id: 'onboarding-workflow', label: 'Onboarding workflow' },
             { id: 'jobs-scheduler', label: 'Jobs & scheduler' },
+            { id: 'example', label: 'Example' },
         ],
         body: (
             <>
@@ -275,6 +341,19 @@ npm run build`}</pre>
                     Run the scheduler with <code>schedule:run</code> on a one-minute cron and workers with{' '}
                     <code>queue:work</code> in production.
                 </p>
+                <h3 id="example">Example</h3>
+                <CodeBlock file="src/workflows/onboard_user.rs">{`#[workflow]
+impl OnboardUser {
+    async fn handle(self, run: &Run) -> laravel::Result<()> {
+        run.step("provision initial organization", …).await?;
+        run.sleep(3.days()).await?;
+        let projects = run.step("count projects", …).await?;
+        if projects == 0 {
+            run.step("flag getting-started tips", …).await?;
+        }
+        Ok(())
+    }
+}`}</CodeBlock>
             </>
         ),
     },
@@ -286,6 +365,7 @@ npm run build`}</pre>
         toc: [
             { id: 'email-jobs', label: 'E-mail jobs' },
             { id: 'in-app', label: 'In-app center' },
+            { id: 'example', label: 'Example' },
         ],
         body: (
             <>
@@ -304,6 +384,19 @@ npm run build`}</pre>
                     user: another user's notification answers 404. The first producer notifies the organization owner
                     when an invitation is accepted. Channel preferences and dedupe controls are the next slice.
                 </p>
+                <h3 id="example">Example</h3>
+                <CodeBlock file="src/jobs/send_invitation_email.rs">{`#[derive(Queueable)]
+pub struct SendInvitationEmail { /* email, org, role, url, locale */ }
+
+#[job(tries = 3, backoff = [10.seconds(), 1.minutes()],
+      timeout = 30.seconds())]
+impl SendInvitationEmail {
+    pub async fn handle(self) -> laravel::Result<()> {
+        laravel::mail::to(&self.email)
+            .send(MemberInvited { /* … */ }).await?;
+        Ok(())
+    }
+}`}</CodeBlock>
             </>
         ),
     },
@@ -315,6 +408,7 @@ npm run build`}</pre>
         toc: [
             { id: 'uploads', label: 'Uploads & limits' },
             { id: 'downloads', label: 'Signed downloads' },
+            { id: 'example', label: 'Example' },
         ],
         body: (
             <>
@@ -336,6 +430,17 @@ npm run build`}</pre>
                     development uses the framework's local disk; S3-compatible storage (MinIO in Compose) is
                     configuration, not code.
                 </p>
+                <h3 id="example">Example</h3>
+                <CodeBlock file="src/http/handlers/files.rs">{`fn tenant_file(file: &StoredFile, tenant: &TenantContext)
+    -> laravel::Result<()>
+{
+    if file.organization_id != tenant.organization.id {
+        laravel::abort!(404); // foreign files are invisible
+    }
+    Ok(())
+}
+// Uploads land under "tenants/{org_id}/…" with the plan's
+// byte limit enforced; downloads are 5-minute signed URLs.`}</CodeBlock>
             </>
         ),
     },
@@ -347,6 +452,7 @@ npm run build`}</pre>
         toc: [
             { id: 'platform-admin', label: 'Platform admin' },
             { id: 'audit', label: 'Audit trail' },
+            { id: 'example', label: 'Example' },
         ],
         body: (
             <>
@@ -363,6 +469,13 @@ npm run build`}</pre>
                     changes, removals, ownership transfers, subscription events and project lifecycle. Secrets,
                     passwords and tokens are never logged.
                 </p>
+                <h3 id="example">Example</h3>
+                <CodeBlock file="src/http/handlers/admin.rs">{`fn require_platform_admin(user: &User) -> laravel::Result<()> {
+    if !user.is_platform_admin {
+        laravel::abort!(404); // surface is not disclosed
+    }
+    Ok(())
+}`}</CodeBlock>
             </>
         ),
     },
@@ -374,6 +487,7 @@ npm run build`}</pre>
         toc: [
             { id: 'docker', label: 'Docker & Compose' },
             { id: 'security-model', label: 'Security model' },
+            { id: 'example', label: 'Example' },
         ],
         body: (
             <>
@@ -391,6 +505,14 @@ npm run build`}</pre>
                     in CI. The STRIDE threat model lives in <code>docs/security/threat-model.md</code>. Legal templates
                     require legal review; no automatic LGPD/GDPR compliance is claimed.
                 </p>
+                <h3 id="example">Example</h3>
+                <CodeBlock file="compose.yaml">{`services:
+  postgres:  # PostgreSQL 17
+  redis:     # queues, cache, sessions
+  minio:     # S3-compatible file storage
+  mailpit:   # local e-mail capture
+# In this distrobox environment, prefix Docker commands with
+# distrobox-host-exec; on a normal host plain docker works.`}</CodeBlock>
             </>
         ),
     },
@@ -414,7 +536,7 @@ npm run build`}</pre>
                     <Link href="/features">the Features page</Link>).
                 </p>
                 <h3 id="endpoints">Endpoints</h3>
-                <pre>{`GET    /api/v1/projects
+                <CodeBlock file="src/routes/api.rs">{`GET    /api/v1/projects
 POST   /api/v1/projects                         (Idempotency-Key supported)
 POST   /api/v1/organizations/{org}/invitations
 PATCH  /api/v1/organizations/{org}/members/{membership}/role
@@ -431,7 +553,7 @@ GET    /api/v1/webhooks       POST /api/v1/webhooks   (signed deliveries)
 POST   /api/v1/ai/chat                          (metered, optional gateway)
 GET    /api/v1/billing/subscription
 POST   /api/v1/billing/subscribe  POST /api/v1/billing/cancel
-POST   /api/v1/billing/asaas/pix                (optional, Brazil)`}</pre>
+POST   /api/v1/billing/asaas/pix                (optional, Brazil)`}</CodeBlock>
                 <h3 id="errors">Errors</h3>
                 <p>
                     <code>401</code> guests, <code>403</code> forbidden roles, <code>404</code> hidden tenants and
@@ -453,9 +575,9 @@ POST   /api/v1/billing/asaas/pix                (optional, Brazil)`}</pre>
         body: (
             <>
                 <h3 id="commands">Commands</h3>
-                <pre>{`cargo run --bin saas-kit -- setup          # create .env from .env.example
+                <CodeBlock file="terminal">{`cargo run --bin saas-kit -- setup          # create .env from .env.example
 cargo run --bin saas-kit -- doctor         # toolchain, config, DB, Redis, storage
-cargo run --bin saas-kit -- make:module <Name>`}</pre>
+cargo run --bin saas-kit -- make:module <Name>`}</CodeBlock>
                 <p>
                     <code>doctor</code> exits non-zero with an actionable fix per failure. <code>new</code>,{' '}
                     <code>make:crud</code>, <code>make:workflow</code>, <code>make:integration</code> and{' '}
@@ -482,10 +604,10 @@ cargo run --bin saas-kit -- make:module <Name>`}</pre>
         body: (
             <>
                 <h3 id="run">Running the suite</h3>
-                <pre>{`cargo fmt --check
+                <CodeBlock file="terminal">{`cargo fmt --check
 cargo clippy --all-targets -- -D warnings
 cargo test --locked
-npm run types:check && npm run check && npm run build`}</pre>
+npm run types:check && npm run check && npm run build`}</CodeBlock>
                 <p>
                     Tests need the local PostgreSQL and Redis from Compose; the suite refreshes the database per test.
                 </p>
@@ -522,14 +644,14 @@ npm run types:check && npm run check && npm run build`}</pre>
                     identically to every copy, including the free one.
                 </p>
                 <h3 id="verify">Verify your download</h3>
-                <pre>{`sha256sum -c SHA256SUMS   # every package ships checksums
-tar -xzf laravel-rust-saas-kit-*.tar.gz`}</pre>
+                <CodeBlock file="terminal">{`sha256sum -c SHA256SUMS   # every package ships checksums
+tar -xzf laravel-rust-saas-kit-*.tar.gz`}</CodeBlock>
                 <h3 id="first-run">First run</h3>
-                <pre>{`cargo run --bin saas-kit -- setup   # .env from .env.example
+                <CodeBlock file="terminal">{`cargo run --bin saas-kit -- setup   # .env from .env.example
 cargo run --bin saas-kit -- doctor  # toolchain, DB, Redis, storage checks
 docker compose up -d postgres redis minio mailpit
 cargo run --bin laravel-rust-saas-kit -- migrate
-cargo run --bin laravel-rust-saas-kit  # http://127.0.0.1:8000`}</pre>
+cargo run --bin laravel-rust-saas-kit  # http://127.0.0.1:8000`}</CodeBlock>
                 <p>
                     Sign in with the seeded demo account (<code>demo@example.com</code>) after running the database
                     seeder, or register your own user — the dashboard tour walks every module against real data.
@@ -551,6 +673,7 @@ cargo run --bin laravel-rust-saas-kit  # http://127.0.0.1:8000`}</pre>
         toc: [
             { id: 'editions', label: 'Editions' },
             { id: 'roadmap', label: 'Roadmap' },
+            { id: 'example', label: 'Example' },
         ],
         body: (
             <>
@@ -572,6 +695,11 @@ cargo run --bin laravel-rust-saas-kit  # http://127.0.0.1:8000`}</pre>
                     published in <code>docs/known-limitations.md</code> and the public roadmap in{' '}
                     <code>ROADMAP.md</code>.
                 </p>
+                <h3 id="example">Example</h3>
+                <CodeBlock file="LICENSE">{`Free below US$10,000/month of attributable revenue.
+Above it: donate 1% of that month's gross revenue,
+due within 30 days. No DRM, no license server,
+no phone-home. (Draft — legal review pending.)`}</CodeBlock>
             </>
         ),
     },
