@@ -33,6 +33,12 @@ npm run build                                   # frontend assets (or npm run de
 
 Demo: open `/` for the commercial landing page and `/projects` (login required) for the removable Projects example module. Health: `/health/live`, `/health/ready`, framework `/up`.
 
+![Landing](docs/screenshots/landing.png)
+
+![Dashboard with the guided tour](docs/screenshots/dashboard.png)
+
+![Durable workflow runs](docs/screenshots/workflows.png)
+
 ## `saas-kit` CLI
 
 - `saas-kit setup` — create `.env` from `.env.example` when missing.

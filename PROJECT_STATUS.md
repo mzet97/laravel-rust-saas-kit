@@ -12,10 +12,10 @@
 - First increment VERIFIED: Projects module + ownership test, health endpoints, API-token guard, commercial landing/pricing/Early Access, `saas-kit setup/doctor/make:module` (generator smoke-tested), Compose stack (Postgres/Redis healthy), 5 migrations applied locally.
 
 ## In Progress
-- Next: Stripe sandbox checkout/webhooks (needs owner sandbox credentials), workflows 2-5, notifications, storage, public API/webhooks, search/realtime (M3), then Asaas/AI/observability (M4). Early Access packaging prepared locally; external publication requires owner authorization.
+- Commercial sales plan (approved 2026-12-03) executed locally: persisted design system (`design-system/laravel-rust-saas-kit/MASTER.md`, IBM Plex Sans + JetBrains Mono, slate/green tokens), rewritten sales landing (real workflow code, fair-code math table, honest benchmark scope), functional demo upgrades (seeded demo tenant, guided 5-minute dashboard tour, live Workflows page over `workflow_runs`, Ctrl+K command palette over tenant-filtered search), Gumroad purchase path (`GUMROAD_PRODUCT_URL` env-driven CTA + ready-to-paste listing copy in `docs/commercial/gumroad-product.md` + "Getting the Kit" docs topic), OG image from a real screenshot (`public/og.png`, `docs/screenshots/`).
 
 ## Pending / Next Priority
-- M1 Community functional → M2 Pro core (tenancy, orgs, RBAC, Stripe sandbox, workflow demo) → security gates → Early Access distribution (external publication requires owner authorization).
+- Owner actions only: create the Gumroad product (account required), set `GUMROAD_PRODUCT_URL`, authorize external publication, rotate the exposed Stripe test secret, legal review of the draft license. Stripe sandbox checkout/webhooks already validated live; Asaas production keys and revenue analytics wait on real data.
 
 ## Tests Executed (2026-12-02, real results)
 - `cargo test`: 42 passed (+ Next.js-style docs: /docs/{slug} topics with sidebar/TOC/pager, unknown slugs 404; live-verified after restart). Postgres/Redis via Compose on host; 12 migrations applied locally.
