@@ -39,8 +39,16 @@ pub fn docs_topics() -> Vec<serde_json::Value> {
         ("getting-started", "Getting Started", "Getting Started"),
         ("start-here", "Getting Started", "Start Here (No Experience Needed)"),
         ("tutorial-first-app", "Getting Started", "Tutorial: Your First App"),
-        ("tutorial-team-and-billing", "Getting Started", "Tutorial: Team & Billing"),
-        ("tutorial-integrate-and-ship", "Getting Started", "Tutorial: Integrate & Ship"),
+        (
+            "tutorial-team-and-billing",
+            "Getting Started",
+            "Tutorial: Team & Billing",
+        ),
+        (
+            "tutorial-integrate-and-ship",
+            "Getting Started",
+            "Tutorial: Integrate & Ship",
+        ),
         ("guide-authentication", "Guides", "Guide: Authentication & Sessions"),
         ("guide-tenancy-rbac", "Guides", "Guide: Multi-Tenancy & RBAC"),
         ("guide-billing", "Guides", "Guide: Billing with Stripe & Asaas"),
@@ -66,7 +74,11 @@ pub fn docs_topics() -> Vec<serde_json::Value> {
         ("saas-kit-cli", "Reference", "saas-kit CLI"),
         ("testing", "Reference", "Testing"),
         ("getting-the-kit", "Commerce", "Getting the Kit (Purchase & Activation)"),
-        ("rust-api-reference", "Reference", "Rust API Reference (100% of the Code)"),
+        (
+            "rust-api-reference",
+            "Reference",
+            "Rust API Reference (100% of the Code)",
+        ),
         ("editions-and-roadmap", "Reference", "Editions, Licensing & Roadmap"),
     ]
     .iter()

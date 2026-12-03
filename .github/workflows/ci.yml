@@ -127,8 +127,10 @@ jobs:
               run: npx playwright install --with-deps chromium
 
             - name: Migrate and start the app
+              env:
+                  APP_ENV: local
               run: |
-                  cargo run --bin laravel-rust-saas-kit -- migrate
+                  cargo run --bin laravel-rust-saas-kit -- -n migrate
                   cargo run --bin laravel-rust-saas-kit &
                   sleep 5
                   curl -sf http://127.0.0.1:8000/health/live
