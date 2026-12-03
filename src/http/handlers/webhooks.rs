@@ -102,3 +102,59 @@ pub async fn deliveries(
 
     Ok(Json(deliveries))
 }
+
+// ---- Web page ----
+
+pub async fn web_page(user: Authenticated<User>) -> laravel::Result<laravel::inertia::Page> {
+    let tenant = TenantContext::initial_for_user(&user).await?;
+    let endpoints = WebhookEndpoint::query()
+        .filter(WebhookEndpoint::organization_id.eq(tenant.organization.id))
+        .order_by(WebhookEndpoint::id.desc())
+        .get()
+        .await?;
+
+    Ok(laravel::inertia::render(
+        "Settings/Webhooks",
+        laravel::inertia::props! { endpoints },
+    ))
+}
+
+pub async fn web_store(
+    user: Authenticated<User>,
+    Valid(input): Valid<NewWebhookEndpoint>,
+) -> laravel::Result<Redirect> {
+    let tenant = TenantContext::initial_for_user(&user).await?;
+    if !tenant.can("webhooks.manage") {
+        laravel::abort!(403, "Your role cannot manage webhooks.");
+    }
+    if let Err(reason) = webhooks::validate_destination(&input.url) {
+        laravel::abort!(422, "{}", reason);
+    }
+
+    let secret = format!("whsec_{}", laravel::str::random(32));
+    create!(WebhookEndpoint {
+        organization: &tenant.organization,
+        user: &*user,
+        url: &input.url,
+        secret: &secret,
+        events: input.events.clone(),
+    })
+    .await?;
+
+    Ok(Redirect::back().with(
+        "status",
+        format!("Webhook created — signing secret (shown once): {secret}"),
+    ))
+}
+
+pub async fn web_destroy(user: Authenticated<User>, endpoint: WebhookEndpoint) -> laravel::Result<Redirect> {
+    let tenant = TenantContext::initial_for_user(&user).await?;
+    if endpoint.organization_id != tenant.organization.id {
+        laravel::abort!(404);
+    }
+
+    let endpoint = endpoint;
+    endpoint.delete().await?;
+
+    Ok(Redirect::back().with("status", "Webhook deleted."))
+}

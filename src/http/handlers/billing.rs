@@ -218,3 +218,99 @@ pub async fn portal(user: Authenticated<User>) -> laravel::Result<Json<serde_jso
 
     Ok(Json(json!({ "portal_url": url })))
 }
+
+// ---- Web pages (session-authenticated app) ----
+
+pub async fn page(user: Authenticated<User>) -> laravel::Result<laravel::inertia::Page> {
+    let tenant = TenantContext::initial_for_user(&user).await?;
+    let plan = billing::plan_for_organization(tenant.organization.id).await?;
+    let subscription = billing::current_subscription(tenant.organization.id).await?;
+    let plans = crate::support::billing::catalog()
+        .iter()
+        .map(|p| {
+            serde_json::json!({
+                "slug": p.slug,
+                "name": p.name,
+                "monthly_cents": p.monthly.minor_units,
+                "currency": p.monthly.currency,
+            })
+        })
+        .collect::<Vec<_>>();
+    let api_usage = crate::actions::metering::used_in_period(
+        tenant.organization.id,
+        "api.requests.monthly",
+        &crate::actions::metering::current_period(),
+    )
+    .await?;
+    let ai_usage = crate::actions::metering::used_in_period(
+        tenant.organization.id,
+        "ai.tokens.monthly",
+        &crate::actions::metering::current_period(),
+    )
+    .await?;
+
+    Ok(laravel::inertia::render(
+        "Billing/Index",
+        laravel::inertia::props! {
+            "plan_slug" => plan.slug,
+            "status" => subscription.as_ref().map(|s| s.status.clone()).unwrap_or_else(|| "none".to_string()),
+            "provider" => subscription.as_ref().map(|s| s.provider.clone()).unwrap_or_else(|| "none".to_string()),
+            plans,
+            api_usage,
+            ai_usage,
+        },
+    ))
+}
+
+#[laravel::input]
+#[validate(authenticated)]
+pub struct WebSubscribe {
+    #[validate(required)]
+    pub plan_slug: String,
+}
+
+pub async fn web_subscribe(user: Authenticated<User>, Valid(input): Valid<WebSubscribe>) -> laravel::Result<Redirect> {
+    // Reuse the API flow by delegating to the same provider decision:
+    // Stripe when configured (redirect to hosted Checkout), else fake.
+    if let Ok(stripe) = crate::support::stripe::StripeProvider::from_env() {
+        let tenant = TenantContext::initial_for_user(&user).await?;
+        let plan = match billing::plan_by_slug(&input.plan_slug) {
+            Some(plan) => plan,
+            None => laravel::abort!(422, "Unknown plan."),
+        };
+        let customer_id = stripe.create_customer(&user.email, &user.name).await?;
+        let (success_url, cancel_url) = crate::support::stripe::checkout_urls();
+        let session = stripe
+            .create_checkout_session(
+                &customer_id,
+                plan.name,
+                &plan.monthly,
+                &success_url,
+                &cancel_url,
+                tenant.organization.id,
+            )
+            .await?;
+
+        let mut subscription = billing::subscribe(&tenant.organization, &input.plan_slug, "stripe").await?;
+        laravel::model::update!(subscription {
+            provider_customer_id: Some(customer_id),
+        })
+        .await?;
+
+        return Ok(Redirect::to(&session.url));
+    }
+
+    let tenant = TenantContext::initial_for_user(&user).await?;
+    billing::subscribe(&tenant.organization, &input.plan_slug, "fake").await?;
+
+    Ok(Redirect::back().with("status", "Subscription started (fake provider, local only)."))
+}
+
+pub async fn web_cancel(user: Authenticated<User>) -> laravel::Result<Redirect> {
+    let tenant = TenantContext::initial_for_user(&user).await?;
+    if let Some(subscription) = billing::current_subscription(tenant.organization.id).await? {
+        billing::transition(subscription, SubscriptionStatus::Canceled).await?;
+    }
+
+    Ok(Redirect::back().with("status", "Subscription canceled."))
+}

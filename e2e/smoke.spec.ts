@@ -30,3 +30,27 @@ test('register, dashboard and project creation flow', async ({ page }) => {
     await page.getByRole('button', { name: 'Create' }).click();
     await expect(page.getByText('E2E Project')).toBeVisible();
 });
+
+test('app shell navigates billing, files and settings', async ({ page }) => {
+    const email = `e2e-app-${Date.now()}@example.com`;
+
+    await page.goto(BASE + '/register');
+    await page.getByLabel('Name').fill('App User');
+    await page.getByLabel('Email').fill(email);
+    await page.getByLabel('Password', { exact: true }).fill('correct-horse-battery');
+    await page.getByLabel('Confirm password').fill('correct-horse-battery');
+    await page.getByRole('button', { name: 'Create account' }).click();
+    await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
+
+    await page.getByRole('link', { name: 'Billing & Usage' }).click();
+    await expect(page.getByRole('heading', { name: 'Billing & Usage' })).toBeVisible();
+
+    await page.getByRole('link', { name: 'Files' }).click();
+    await expect(page.getByRole('heading', { name: 'Files' })).toBeVisible();
+
+    await page.getByRole('link', { name: 'API Keys' }).click();
+    await expect(page.getByRole('heading', { name: 'API Keys' })).toBeVisible();
+    await page.getByPlaceholder('Key name (e.g. CI)').fill('e2e-key');
+    await page.getByRole('button', { name: 'Create key' }).click();
+    await expect(page.getByText('API key created')).toBeVisible();
+});

@@ -8,39 +8,37 @@ interface Props {
 
 const plans = [
     {
-        name: 'Community build',
+        name: 'Open Source',
         price: 'Free',
-        note: 'Open source + donation clause',
+        note: 'For everyone, forever',
         features: [
-            'Auth & dashboard',
-            'React + Inertia + Tailwind',
-            'Projects example module',
-            'Docker local stack',
-            'saas-kit CLI (setup, doctor, make:module)',
+            'Every feature in the kit — no paid edition',
+            'Auth, organizations, billing (Stripe), workflows',
+            'Admin, audit, API keys, webhooks, AI gateway',
+            'saas-kit CLI and Docker local stack',
         ],
     },
     {
-        name: 'Full build',
+        name: 'Growing',
         price: 'Free',
-        note: 'Same open-source license',
+        note: 'Up to US$10,000/month revenue',
         features: [
-            'Everything in Community',
-            'Organizations & multi-tenancy',
-            'RBAC, billing (Stripe), entitlements',
-            'Durable workflows, admin, audit',
+            'Same code, same license',
+            'Nothing to report, nothing to pay',
+            'Build and sell your SaaS',
+            'Community support',
         ],
     },
     {
-        name: 'Startup',
-        price: 'Free',
-        note: 'Same open-source license',
-        features: ['Everything in Developer', 'Team licensing', 'Priority updates'],
-    },
-    {
-        name: 'Scale',
-        price: 'Free',
-        note: 'Same open-source license',
-        features: ['Everything in Team', 'Multi-project licensing', 'Agency support'],
+        name: 'Above US$10k/mo',
+        price: '1%',
+        note: 'Of that month’s gross revenue',
+        features: [
+            'Donate 1% monthly to the project',
+            'Self-reported, in good faith',
+            'No DRM, no license server, no phone-home',
+            'Keeps the kit free for everyone else',
+        ],
     },
 ];
 
@@ -152,7 +150,7 @@ export default function Welcome({ laravelVersion }: Props) {
                         US$10,000, you donate 1% of that month's gross revenue to the project. Below that, it is simply
                         free. No charges are made here.
                     </p>
-                    <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                    <div className="mt-8 grid gap-4 sm:grid-cols-3">
                         {plans.map((plan) => (
                             <article
                                 key={plan.name}

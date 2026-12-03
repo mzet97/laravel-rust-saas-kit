@@ -100,3 +100,56 @@ pub async fn destroy(user: Authenticated<User>, key: ApiKey) -> laravel::Result<
 
     Ok(Json(json!({ "revoked": key_id })))
 }
+
+// ---- Web page ----
+
+pub async fn web_page(user: Authenticated<User>) -> laravel::Result<laravel::inertia::Page> {
+    let tenant = TenantContext::initial_for_user(&user).await?;
+    let keys = ApiKey::query()
+        .filter(ApiKey::organization_id.eq(tenant.organization.id))
+        .order_by(ApiKey::id.desc())
+        .get()
+        .await?;
+
+    Ok(laravel::inertia::render(
+        "Settings/ApiKeys",
+        laravel::inertia::props! { keys },
+    ))
+}
+
+pub async fn web_store(user: Authenticated<User>, Valid(input): Valid<NewApiKey>) -> laravel::Result<Redirect> {
+    let tenant = TenantContext::initial_for_user(&user).await?;
+    if !tenant.can("api.manage") {
+        laravel::abort!(403, "Your role cannot manage API keys.");
+    }
+
+    let token = format!("sk_{}", laravel::str::random(40));
+    let expires_at = input
+        .expires_in_days
+        .map(|days| (laravel::now() + days.days()).timestamp());
+
+    create!(ApiKey {
+        organization: &tenant.organization,
+        user: &*user,
+        name: &input.name,
+        token_hash: hash_token(&token),
+        scopes: input.scopes.clone(),
+        expires_at: expires_at,
+    })
+    .await?;
+
+    // Shown exactly once, through the one-time status flash.
+    Ok(Redirect::back().with("status", format!("API key created — copy it now: {token}")))
+}
+
+pub async fn web_destroy(user: Authenticated<User>, key: ApiKey) -> laravel::Result<Redirect> {
+    let tenant = TenantContext::initial_for_user(&user).await?;
+    if key.organization_id != tenant.organization.id {
+        laravel::abort!(404);
+    }
+
+    let key = key;
+    key.delete().await?;
+
+    Ok(Redirect::back().with("status", "API key revoked."))
+}

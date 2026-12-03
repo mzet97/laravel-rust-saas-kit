@@ -3,7 +3,7 @@ use laravel::prelude::*;
 use laravel::auth::RedirectIfAuthenticated;
 
 #[cfg(feature = "pro")]
-use crate::http::handlers::{admin, ai, invitations, organizations};
+use crate::http::handlers::{admin, ai, api_keys, billing, files, invitations, notifications, organizations, webhooks};
 use crate::http::handlers::{auth, dashboard, health, passwords, profile, projects, showcase, verification, welcome};
 
 pub fn routes(route: &mut Router) {
@@ -34,6 +34,25 @@ pub fn routes(route: &mut Router) {
     route.get("/projects", projects::index);
     route.post("/projects", projects::store);
     route.delete("/projects/{project}", projects::destroy);
+
+    #[cfg(feature = "pro")]
+    {
+        route.get("/billing", billing::page);
+        route.post("/billing/subscribe", billing::web_subscribe);
+        route.post("/billing/cancel", billing::web_cancel);
+        route.get("/files", files::web_page);
+        route.post("/files", files::web_store);
+        route.get("/files/{stored_file}/download", files::web_download);
+        route.delete("/files/{stored_file}", files::web_destroy);
+        route.get("/notifications", notifications::web_page);
+        route.post("/notifications/{app_notification}/read", notifications::web_mark_read);
+        route.get("/settings/api-keys", api_keys::web_page);
+        route.post("/settings/api-keys", api_keys::web_store);
+        route.delete("/settings/api-keys/{api_key}", api_keys::web_destroy);
+        route.get("/settings/webhooks", webhooks::web_page);
+        route.post("/settings/webhooks", webhooks::web_store);
+        route.delete("/settings/webhooks/{webhook_endpoint}", webhooks::web_destroy);
+    }
 
     #[cfg(feature = "pro")]
     {

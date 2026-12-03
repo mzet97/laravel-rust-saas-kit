@@ -28,12 +28,12 @@ const groups = [
     },
     {
         id: 'community',
-        title: 'Community Edition',
+        title: 'Every Build',
         note: 'Free under MIT for original code. A useful standalone starter: auth, typed models, Inertia frontend, queue jobs, CLI and Docker.',
     },
     {
         id: 'pro',
-        title: 'Pro Edition',
+        title: 'Full Build',
         note: 'Open source with the project donation clause — nothing here charges you. Available only means implemented and covered by automated tests.',
     },
 ] as const;
@@ -200,7 +200,7 @@ export default function Features({ capabilities, flag_states }: Props) {
                     </section>
 
                     <section id="community" className="mt-12 scroll-mt-24">
-                        <h2 className="text-xl font-semibold text-white">Community edition (free, MIT)</h2>
+                        <h2 className="text-xl font-semibold text-white">Included in every build</h2>
                         <p className="mt-1 text-sm text-zinc-500">{groups[1].note}</p>
                         <div className="mt-5 grid gap-4 sm:grid-cols-2">
                             {byEdition('Community').map((c) => (
@@ -210,7 +210,7 @@ export default function Features({ capabilities, flag_states }: Props) {
                     </section>
 
                     <section id="pro" className="mt-12 scroll-mt-24">
-                        <h2 className="text-xl font-semibold text-white">Pro edition (planned commercial release)</h2>
+                        <h2 className="text-xl font-semibold text-white">Full build — every feature</h2>
                         <p className="mt-1 text-sm text-zinc-500">{groups[2].note}</p>
                         <div className="mt-5 grid gap-4 sm:grid-cols-2">
                             {byEdition('Pro').map((c) => (
@@ -225,8 +225,8 @@ export default function Features({ capabilities, flag_states }: Props) {
                         <p className="text-xs font-semibold tracking-wider text-zinc-500 uppercase">Catalog</p>
                         <ul className="mt-2 space-y-1 text-sm text-zinc-400">
                             <li>{capabilities.length} capabilities mapped</li>
-                            <li>{byEdition('Community').length} in Community</li>
-                            <li>{byEdition('Pro').length} in Pro</li>
+                            <li>{byEdition('Community').length} in every build</li>
+                            <li>{byEdition('Pro').length} in the full build</li>
                             <li>{capabilities.filter((c) => c.status === 'available').length} available today</li>
                         </ul>
                         <p className="mt-4 text-xs leading-5 text-zinc-500">

@@ -1,4 +1,5 @@
 use laravel::auth::Authenticated;
+use laravel::inertia::{self, props};
 use laravel::model::update;
 use laravel::prelude::*;
 use serde_json::json;
@@ -102,4 +103,37 @@ pub async fn update_preference(
         "in_app": preference.in_app,
         "mail": preference.mail,
     })))
+}
+
+// ---- Web page ----
+
+pub async fn web_page(user: Authenticated<User>) -> laravel::Result<laravel::inertia::Page> {
+    let notifications = AppNotification::query()
+        .filter(AppNotification::user_id.eq(user.id))
+        .order_by(AppNotification::id.desc())
+        .limit(50)
+        .get()
+        .await?;
+    let unread = AppNotification::query()
+        .filter(AppNotification::user_id.eq(user.id) & AppNotification::read_at.is_null())
+        .count()
+        .await?;
+
+    Ok(inertia::render("Notifications/Index", props! { notifications, unread }))
+}
+
+pub async fn web_mark_read(user: Authenticated<User>, notification: AppNotification) -> laravel::Result<Redirect> {
+    if notification.user_id != user.id {
+        laravel::abort!(404);
+    }
+
+    let mut notification = notification;
+    if notification.read_at.is_none() {
+        update!(notification {
+            read_at: Some(laravel::now().timestamp())
+        })
+        .await?;
+    }
+
+    Ok(Redirect::back())
 }
