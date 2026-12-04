@@ -21,6 +21,11 @@ pub fn configure() -> ApplicationBuilder {
                 .health("/up");
         })
         .with_middleware(|middleware, _| {
+            // Cloud Run (and any TLS-terminating proxy) describes the
+            // original request in X-Forwarded-*; trust it so generated
+            // URLs are https and request.ip() is the client. Documented
+            // framework option for unknown proxy addresses (SPEC-030).
+            middleware.trust_proxies(["*"]);
             middleware.web(|web| {
                 web.append(inertia::middleware(HandleInertiaRequests))
                     .append(security_headers)
