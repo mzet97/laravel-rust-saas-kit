@@ -86,6 +86,16 @@ jobs:
                       --set-env-vars "APP_ENV=production,APP_DEBUG=false,SESSION_DRIVER=database,CACHE_STORE=database,QUEUE_CONNECTION=database,MAIL_MAILER=log" \
                       --set-secrets "APP_KEY=app-key:latest,DATABASE_URL=database-url:latest,STRIPE_SECRET_KEY=stripe-secret-key:latest,STRIPE_WEBHOOK_SECRET=stripe-webhook-secret:latest"
 
+            - name: Point APP_URL at the public URL
+              run: |
+                  # In production the framework only serves the APP_URL host
+                  # (TrustHosts), so the first revision must learn its own
+                  # run.app URL before smoke tests can pass.
+                  URL=$(gcloud run services describe "$SERVICE" --region "${{ vars.GCP_REGION }}" --format="value(status.url)")
+                  gcloud run services update "$SERVICE" \
+                      --region "${{ vars.GCP_REGION }}" \
+                      --update-env-vars "APP_URL=$URL"
+
             - name: Smoke test the public URL
               run: |
                   URL=$(gcloud run services describe "$SERVICE" --region "${{ vars.GCP_REGION }}" --format="value(status.url)")
