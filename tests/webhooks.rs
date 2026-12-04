@@ -45,10 +45,14 @@ async fn creating_a_project_delivers_a_signed_webhook(app: Application) -> larav
     let created = app
         .post("/api/v1/webhooks")
         .acting_as(&owner)
-        .json(json!({ "url": "https://hooks.example.com/receive", "events": "project.created" }))
+        .json(json!({ "url": "https://8.8.8.8/receive", "events": "project.created" }))
         .await;
     created.assert_ok();
     assert!(created.json()["secret"].as_str().unwrap().starts_with("whsec_"));
+
+    let listed = app.get("/api/v1/webhooks").acting_as(&owner).await;
+    listed.assert_ok();
+    assert!(listed.json()[0].get("secret").is_none());
 
     app.post("/api/v1/projects")
         .acting_as(&owner)
@@ -67,7 +71,7 @@ async fn creating_a_project_delivers_a_signed_webhook(app: Application) -> larav
             .header("x-kit-signature")
             .is_some_and(|value| value.starts_with("t="))
             && request.header("x-kit-event") == Some("project.created")
-            && request.url().contains("hooks.example.com")
+            && request.url().contains("8.8.8.8")
     });
 
     Ok(())

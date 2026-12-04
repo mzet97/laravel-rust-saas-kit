@@ -13,14 +13,20 @@ Controls map to OWASP categories (SQLi via bound typed queries, XSS via Inertia 
 
 | Module | Main threats | Controls in place today | Residual / planned |
 |---|---|---|---|
-| Identity (003) | Spoofing (credential stuffing, fixation), enumeration | Framework session regeneration, bcrypt, lowercase-unique e-mail, generic credential errors | Login throttling policy, MFA, verification/reset (SPEC-003 tasks) |
+| Identity (003) | Spoofing (credential stuffing, fixation), enumeration | Framework session regeneration, bcrypt, lowercase-unique e-mail, generic credential errors, route throttles on login/register/password flows | MFA, session revocation tests, verification/reset hardening (SPEC-003 tasks) |
 | Tenancy/Orgs (004/006) | Information disclosure (IDOR), elevation via role edits | Membership-resolved context, 404-hiding, last-owner invariant, hashed expiring invitations | Slug routing + RLS evaluation |
 | Authorization (005) | Elevation of privilege | Backend permission matrix on every mutation, platform/org separation | Custom roles, per-resource policies |
-| Billing (007/008/009) | Tampering (state forgery), repudiation, quota races | Explicit state machine, provider boundary, fake forbidden in prod, idempotent metering + audit | Signed webhooks, atomic quota hardening, reconciliation (SPEC-018/025) |
+| Billing (007/008/009) | Tampering (state forgery), repudiation, quota races | Explicit state machine, provider boundary, fake forbidden in prod, idempotent metering + audit | Atomic quota hardening, reconciliation (SPEC-018/025) |
 | API (017) | Spoofing (stolen tokens), DoS | SHA-256 token hashes, guard on all v1 routes, consistent errors | Key scopes/rotation, rate-limit headers |
 | Admin/Audit (015/016) | Elevation, repudiation gaps | Global flag gate (404), append-only audit with actor/tenant | Auth-event coverage, retention, tamper-evidence |
 | Jobs/Workflows (012/013) | Tampering via replay, stuck runs | Idempotent steps/jobs, unique workflow starts, persisted state | Outbox (ADR-012), interruption chaos tests |
 | Storage/Search/Realtime (014/019/020) | Disclosure via paths/snippets/channels | Specified controls before implementation (private-by-default, filtered search, private channels) | Implemented with their milestones |
-| Distribution (027) | Disclosure of Pro source/secrets | Denylist generator + secret scan, no git history in artifacts | Standalone-compile gate, CI enforcement |
+| Distribution (027) | Disclosure of Pro source/secrets | Denylist generator + full Git-history secret scan, no git history in artifacts | Standalone-compile gate, GitHub branch protection enforcement |
+
+Webhook destinations are validated when configured and again when delivered. Delivery resolves all DNS answers, rejects the destination if any answer is private, loopback, link-local, unique-local, or otherwise restricted, pins the accepted answers in the HTTP transport, and disables redirects. Tests cover restricted address families, mixed public/private DNS answers, redirect rejection, signature material, and delivery behavior.
+
+The installed request middleware caps in-memory request bodies at 2 MiB and streamed multipart forms at 16 MiB before handlers run. Multipart files are first spooled to temporary files. The file handler now checks the measured upload size against the tenant's remaining storage quota before loading its bytes into memory.
+
+The repository CI workflow contains the current detailed security gate inventory. Release and production deploy call that workflow as a required dependency; production deploy additionally scans the built image before pushing it. GitHub environment reviewers and required status checks remain repository settings and must be enabled by an owner before production use.
 
 Method: STRIDE per category (Spoofing, Tampering, Repudiation, Information Disclosure, Denial of Service, Elevation of Privilege), reviewed at each release gate (SPEC-025/029). No control is claimed before it exists in code and tests.

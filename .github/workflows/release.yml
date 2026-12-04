@@ -116,9 +116,16 @@ jobs:
             - name: Release tag validator tests
               run: sh tests/release_tag.sh
 
+    security:
+        name: Run security gates on tagged source
+        needs: prepare
+        permissions:
+            contents: read
+        uses: ./.github/workflows/security.yml # zizmor: ignore[self-repository]
+
     package-and-release:
         name: Package and publish GitHub Release
-        needs: [prepare, verify]
+        needs: [prepare, verify, security]
         runs-on: ubuntu-24.04
         timeout-minutes: 30
         environment: release
@@ -180,7 +187,7 @@ jobs:
 
     publish-crates-io:
         name: Publish crate using Trusted Publishing
-        needs: [prepare, verify]
+        needs: [prepare, verify, security]
         runs-on: ubuntu-24.04
         timeout-minutes: 20
         environment: release

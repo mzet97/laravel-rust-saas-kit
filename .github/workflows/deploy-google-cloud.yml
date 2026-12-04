@@ -18,8 +18,32 @@ concurrency:
     cancel-in-progress: false
 
 jobs:
+    validate:
+        name: Require production deployment from main
+        runs-on: ubuntu-24.04
+        timeout-minutes: 5
+        permissions:
+            contents: read
+        steps:
+            - name: Reject deployment from any other ref
+              env:
+                  EVENT_REF: ${{ github.ref }}
+              run: |
+                  [[ "$EVENT_REF" == "refs/heads/main" ]] || {
+                    echo "Production deployments must run from main." >&2
+                    exit 1
+                  }
+
+    security:
+        name: Run security gates before deployment
+        needs: validate
+        permissions:
+            contents: read
+        uses: ./.github/workflows/security.yml # zizmor: ignore[self-repository]
+
     deploy:
         name: Build, scan, sign, deploy, and smoke test
+        needs: security
         runs-on: ubuntu-24.04
         timeout-minutes: 45
         environment: production
@@ -151,7 +175,7 @@ jobs:
                     --min-instances 0 --max-instances 2 \
                     --concurrency 40 --timeout 60s \
                     --port 8080 \
-                    --set-env-vars "APP_ENV=production,APP_DEBUG=false,SESSION_DRIVER=database,CACHE_STORE=database,QUEUE_CONNECTION=database,MAIL_MAILER=log" \
+                    --set-env-vars "APP_ENV=production,APP_DEBUG=false,SERVER_HOST=0.0.0.0,SERVER_PORT=8080,SESSION_DRIVER=database,CACHE_STORE=database,QUEUE_CONNECTION=database,MAIL_MAILER=log" \
                     --set-secrets "APP_KEY=app-key:latest,DATABASE_URL=database-url:latest,STRIPE_SECRET_KEY=stripe-secret-key:latest,STRIPE_WEBHOOK_SECRET=stripe-webhook-secret:latest"
 
             - name: Set APP_URL to the Cloud Run service URL

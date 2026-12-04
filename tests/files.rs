@@ -1,4 +1,5 @@
 #![cfg(feature = "pro")]
+use laravel::http::client::Attachment;
 use laravel::storage;
 use laravel::testing::prelude::*;
 
@@ -74,6 +75,20 @@ async fn traversal_names_and_bad_base64_are_rejected(app: Application) -> larave
     app.post("/api/v1/files")
         .acting_as(&owner)
         .json(json!({ "name": "ok.txt", "content_base64": "!!!not-base64!!!" }))
+        .await
+        .assert_unprocessable();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn web_upload_over_tenant_storage_limit_is_rejected(app: Application) -> laravel::Result<()> {
+    let _disk = storage::fake("local")?;
+    let owner = User::factory().create().await?;
+
+    app.post("/files")
+        .acting_as(&owner)
+        .attach("file", Attachment::fake("oversized.bin", 11_000))
         .await
         .assert_unprocessable();
 

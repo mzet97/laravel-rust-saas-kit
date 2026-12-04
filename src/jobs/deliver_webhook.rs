@@ -22,13 +22,17 @@ impl DeliverWebhook {
         let timestamp = laravel::now().timestamp().as_second();
         let signature = webhooks::sign(&endpoint.secret, timestamp, &delivery.payload);
 
-        let response = webhooks::http_client()
-            .post(&endpoint.url)
-            .header("content-type", "application/json")
-            .header("x-kit-signature", format!("t={timestamp},v1={signature}"))
-            .header("x-kit-event", &delivery.event)
-            .body(delivery.payload.clone(), "application/json")
-            .await;
+        let response = match webhooks::http_client(&endpoint.url).await {
+            Ok(client) => client
+                .post(&endpoint.url)
+                .header("content-type", "application/json")
+                .header("x-kit-signature", format!("t={timestamp},v1={signature}"))
+                .header("x-kit-event", &delivery.event)
+                .body(delivery.payload.clone(), "application/json")
+                .await
+                .map_err(|_| ()),
+            Err(_) => Err(()),
+        };
 
         let (status, code) = match &response {
             Ok(response) if response.status().is_success() => ("delivered", Some(response.status().as_u16() as i32)),

@@ -66,6 +66,8 @@ services:
         environment:
             DATABASE_URL: postgres://postgres:postgres@postgres:5432/laravel
             REDIS_URL: redis://redis:6379
+            SERVER_HOST: 0.0.0.0
+            SERVER_PORT: '8000'
         ports:
             - '${APP_PORT:-8000}:8000'
         depends_on:

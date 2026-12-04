@@ -11,10 +11,7 @@ use app::support::billing::Money;
 #[laravel::test]
 async fn webhook_delivery_recovers_after_a_transient_failure(_app: Application) -> laravel::Result<()> {
     // First attempt gets a 500, the retry succeeds.
-    let _http = client::fake().with(
-        "hooks.example.com/*",
-        client::sequence().push(500).push(json!({ "ok": true })),
-    );
+    let _http = client::fake().with("8.8.8.8/*", client::sequence().push(500).push(json!({ "ok": true })));
 
     let owner = User::factory().create().await?;
     let organization = tenancy::ensure_initial_organization(&owner).await?;
@@ -22,7 +19,7 @@ async fn webhook_delivery_recovers_after_a_transient_failure(_app: Application) 
     let endpoint = laravel::model::create!(WebhookEndpoint {
         organization: &organization,
         user: &owner,
-        url: "https://hooks.example.com/receive",
+        url: "https://8.8.8.8/receive",
         secret: "whsec_test",
         events: Some("project.created".to_string()),
     })

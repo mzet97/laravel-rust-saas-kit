@@ -32,6 +32,28 @@ fn tenant_file(file: &StoredFile, tenant: &TenantContext) -> laravel::Result<()>
     Ok(())
 }
 
+async fn ensure_storage_capacity(organization_id: i64, size: u64) -> laravel::Result<i64> {
+    let Ok(size) = i64::try_from(size) else {
+        laravel::abort!(422, "File is too large.");
+    };
+
+    let plan = billing::plan_for_organization(organization_id).await?;
+    if let Some(Some(limit)) = plan.limits.get("storage.max_bytes") {
+        let used: i64 = StoredFile::query()
+            .filter(StoredFile::organization_id.eq(organization_id))
+            .get()
+            .await?
+            .iter()
+            .map(|file| file.size_bytes)
+            .sum();
+        if used.checked_add(size).is_none_or(|total| total > *limit) {
+            laravel::abort!(422, "Storage limit reached for the current plan.");
+        }
+    }
+
+    Ok(size)
+}
+
 /// Api index.
 pub async fn api_index(user: Authenticated<User>) -> laravel::Result<Json<Vec<StoredFile>>> {
     let tenant = TenantContext::initial_for_user(&user).await?;
@@ -62,21 +84,7 @@ pub async fn api_store(user: Authenticated<User>, Valid(input): Valid<NewFile>) 
         Ok(bytes) => bytes,
         Err(_) => laravel::abort!(422, "content_base64 is not valid base64."),
     };
-    let size = bytes.len() as i64;
-
-    let plan = billing::plan_for_organization(tenant.organization.id).await?;
-    if let Some(Some(limit)) = plan.limits.get("storage.max_bytes") {
-        let used: i64 = StoredFile::query()
-            .filter(StoredFile::organization_id.eq(tenant.organization.id))
-            .get()
-            .await?
-            .iter()
-            .map(|f| f.size_bytes)
-            .sum();
-        if used + size > *limit {
-            laravel::abort!(422, "Storage limit reached for the current plan.");
-        }
-    }
+    let size = ensure_storage_capacity(tenant.organization.id, bytes.len() as u64).await?;
 
     let key = format!(
         "tenants/{}/{}/{}",
@@ -189,22 +197,10 @@ pub async fn web_store(user: Authenticated<User>, Valid(input): Valid<WebUpload>
         laravel::abort!(422, "Invalid file name.");
     }
 
+    // Multipart uploads stream to temporary files. Check the file metadata
+    // against the tenant quota before reading the contents into memory.
+    let size = ensure_storage_capacity(tenant.organization.id, input.file.size()).await?;
     let bytes = input.file.bytes().await?;
-    let size = bytes.len() as i64;
-
-    let plan = billing::plan_for_organization(tenant.organization.id).await?;
-    if let Some(Some(limit)) = plan.limits.get("storage.max_bytes") {
-        let used: i64 = StoredFile::query()
-            .filter(StoredFile::organization_id.eq(tenant.organization.id))
-            .get()
-            .await?
-            .iter()
-            .map(|f| f.size_bytes)
-            .sum();
-        if used + size > *limit {
-            laravel::abort!(422, "Storage limit reached for the current plan.");
-        }
-    }
 
     let key = format!(
         "tenants/{}/{}/{}",

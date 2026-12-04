@@ -2,7 +2,7 @@
 # Production image (SPEC-030): Rust backend + built frontend assets,
 # non-root runtime, Cloud Run contract (0.0.0.0:$PORT, SIGTERM graceful).
 
-FROM node:24-slim AS frontend
+FROM node:24-slim@sha256:f3690d9da7fcdea20facb2f14f08cbd0f6e442164d8b4bae44f11e850597b48f AS frontend
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
@@ -13,7 +13,7 @@ COPY public ./public
 COPY .env.example ./.env.example
 RUN cp .env.example .env && npm run build
 
-FROM rust:1.99-slim AS builder
+FROM rust:1.99-slim@sha256:f6c4a35d21dbb3c89d7a8d056c193e94fc09037f2b58dd858b09c39a47dd02d7 AS builder
 WORKDIR /app
 RUN apt-get update && apt-get install -y --no-install-recommends pkg-config libssl-dev && rm -rf /var/lib/apt/lists/*
 COPY Cargo.toml Cargo.lock ./
@@ -23,20 +23,16 @@ COPY build.rs ./
 COPY resources/views ./resources/views
 RUN cargo build --release --locked
 
-FROM debian:trixie-slim AS runtime
-RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl && rm -rf /var/lib/apt/lists/* \
-    && useradd --system --create-home --uid 1001 app
+FROM gcr.io/distroless/cc-debian13:nonroot@sha256:29ee70762214fe8190cea04ef1c0a84a8365879e047ce8f911ae5a5ab2355fa2 AS runtime
+# Minimal runtime (SPEC-030 hardening): no shell, no curl, no package
+# manager — the binary needs only glibc/libm (verified with ldd).
+# Cloud Run sets SERVER_HOST/SERVER_PORT via service env; local runs
+# pass -e SERVER_HOST=0.0.0.0 -e SERVER_PORT=8080.
 WORKDIR /app
 COPY --from=builder /app/target/release/laravel-rust-saas-kit /usr/local/bin/app
 COPY --from=frontend /app/public/build ./public/build
 COPY resources/views ./resources/views
-COPY docker/entrypoint.sh /usr/local/bin/entrypoint
-RUN chmod +x /usr/local/bin/entrypoint \
-    && mkdir -p storage bootstrap/cache \
-    && chown -R app:app /app
-USER app
+COPY --chown=65534:65534 docker/empty-storage/ ./storage/
+USER nonroot
 EXPOSE 8080
-# Cloud Run ignores HEALTHCHECK; kept for local docker runs.
-HEALTHCHECK --interval=30s --timeout=3s --retries=3 CMD curl -fsS "http://127.0.0.1:${PORT:-8080}/up" || exit 1
-ENTRYPOINT ["entrypoint"]
-CMD ["app"]
+ENTRYPOINT ["/usr/local/bin/app"]
