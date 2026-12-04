@@ -188,4 +188,14 @@ jobs:
 
             - name: Upload to GitHub Release
               shell: bash
-              run: gh release upload "${{ steps.tag.outputs.value }}" dist-cli/saas-kit-* --clobber
+              run: |
+                  # Parallel matrix jobs upload to the same release; the API
+                  # can reject concurrent edits, so retry with backoff.
+                  for attempt in 1 2 3 4 5; do
+                      if gh release upload "${{ steps.tag.outputs.value }}" dist-cli/saas-kit-* --clobber; then
+                          exit 0
+                      fi
+                      echo "upload attempt ${attempt} failed; retrying..."
+                      sleep $((attempt * 15))
+                  done
+                  exit 1
