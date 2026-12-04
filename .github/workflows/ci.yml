@@ -130,6 +130,8 @@ jobs:
               env:
                   APP_ENV: local
               run: |
+                  cp .env.example .env
+                  cargo run --bin laravel-rust-saas-kit -- key:generate
                   cargo run --bin laravel-rust-saas-kit -- -n migrate
                   cargo run --bin laravel-rust-saas-kit &
                   sleep 5
