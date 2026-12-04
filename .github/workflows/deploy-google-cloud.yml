@@ -54,7 +54,8 @@ jobs:
                   if gcloud run jobs describe "$JOB" --region "${{ vars.GCP_REGION }}" >/dev/null 2>&1; then
                       gcloud run jobs update "$JOB" \
                           --image "${IMAGE}:${GITHUB_SHA}" \
-                          --region "${{ vars.GCP_REGION }}"
+                          --region "${{ vars.GCP_REGION }}" \
+                          --command app --args=migrate,--force
                   else
                       gcloud run jobs create "$JOB" \
                           --image "${IMAGE}:${GITHUB_SHA}" \
@@ -62,7 +63,7 @@ jobs:
                           --service-account "saas-kit-run@${{ vars.GCP_PROJECT }}.iam.gserviceaccount.com" \
                           --set-secrets "APP_KEY=app-key:latest,DATABASE_URL=database-url:latest" \
                           --set-env-vars "APP_ENV=production" \
-                          --command app --args=-n,migrate \
+                          --command app --args=migrate,--force \
                           --max-retries 0 --task-timeout 600s
                   fi
 
