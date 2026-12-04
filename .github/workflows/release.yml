@@ -93,6 +93,7 @@ jobs:
 
             - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master, 2026-11-15
               with:
+                toolchain: stable
                   components: rustfmt, clippy
 
             - name: Check formatting
@@ -203,6 +204,8 @@ jobs:
                   persist-credentials: false
 
             - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master, 2026-11-15
+            with:
+                toolchain: stable
 
             - name: Authenticate to crates.io with OIDC
               id: auth
@@ -256,6 +259,7 @@ jobs:
 
             - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master, 2026-11-15
               with:
+                toolchain: stable
                   targets: ${{ matrix.target }}
 
             - name: Build saas-kit CLI
