@@ -1,0 +1,2 @@
+# No dependency advisory exceptions are currently active.
+exceptions = []

@@ -42,6 +42,14 @@ pub struct Asaas {
     pub base_url: Option<String>,
 }
 
+/// Public demo target. The kit's own demo was replaced by the Nexus
+/// Service demo (independent deployment); the landing points there.
+#[derive(Debug, Clone, Section)]
+pub struct Site {
+    #[env("DEMO_URL")]
+    pub demo_url: Option<String>,
+}
+
 /// Merchant-of-record product page (Gumroad). When unset, the landing
 /// falls back to the download/early-access path — never a dead checkout.
 #[derive(Debug, Clone, Section)]

@@ -22,7 +22,7 @@ pub fn verify_signature(payload: &str, signature_header: &str, secret: &str, now
     }
 
     let timestamp = timestamp.ok_or("Missing timestamp in Stripe-Signature")?;
-    if (now_unix - timestamp).abs() > 300 {
+    if now_unix.abs_diff(timestamp) > 300 {
         return Err("Webhook timestamp outside tolerance (possible replay)".to_string());
     }
 

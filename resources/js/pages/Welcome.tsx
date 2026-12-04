@@ -7,6 +7,7 @@ interface Props {
     capability_total: number;
     capability_available: number;
     gumroad_url: string | null;
+    demo_url: string;
 }
 
 const DONATE_EXAMPLES = [
@@ -38,7 +39,13 @@ impl OnboardUser {
     }
 }`;
 
-export default function Welcome({ laravelVersion, capability_total, capability_available, gumroad_url }: Props) {
+export default function Welcome({
+    laravelVersion,
+    capability_total,
+    capability_available,
+    gumroad_url,
+    demo_url,
+}: Props) {
     const [locale, setLocale] = useState<Locale>('en-US');
 
     useEffect(() => {
@@ -63,7 +70,7 @@ export default function Welcome({ laravelVersion, capability_total, capability_a
                     <a href="/docs" className="hover:text-white">
                         Docs
                     </a>
-                    <a href="/dashboard" className="hover:text-white">
+                    <a href={demo_url} className="hover:text-white">
                         Live demo
                     </a>
                     <label className="sr-only" htmlFor="locale">
@@ -102,7 +109,7 @@ export default function Welcome({ laravelVersion, capability_total, capability_a
                         </p>
                         <div className="mt-8 flex flex-wrap gap-3">
                             <a
-                                href="/dashboard"
+                                href={demo_url}
                                 className="rounded-lg bg-[#22C55E] px-5 py-2.5 text-sm font-semibold text-[#0F172A] hover:bg-green-400"
                             >
                                 {t(locale, 'viewDemo')}

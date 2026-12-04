@@ -1,8 +1,5 @@
 name: Release (CD)
 
-# Continuous delivery: pushing a version tag (vX.Y.Z) verifies the tree,
-# packages both editions, publishes a GitHub Release with checksums and
-# uploads the crate to crates.io. Nothing here runs on ordinary pushes.
 on:
     push:
         tags:
@@ -10,20 +7,67 @@ on:
     workflow_dispatch:
         inputs:
             tag:
-                description: 'Existing tag to release (e.g. v0.1.0)'
+                description: Existing release tag (vMAJOR.MINOR.PATCH)
                 required: true
+                type: string
 
 permissions:
-    contents: write
+    contents: read
 
 concurrency:
     group: release-${{ github.ref }}
     cancel-in-progress: false
 
 jobs:
+    prepare:
+        name: Validate release target
+        runs-on: ubuntu-24.04
+        timeout-minutes: 10
+        outputs:
+            tag: ${{ steps.target.outputs.tag }}
+            commit: ${{ steps.target.outputs.commit }}
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  fetch-depth: 0
+                  persist-credentials: false
+
+            - name: Validate tag and resolve immutable commit
+              id: target
+              env:
+                  EVENT_NAME: ${{ github.event_name }}
+                  EVENT_REF: ${{ github.ref }}
+                  INPUT_TAG: ${{ inputs.tag }}
+              run: |
+                  if [[ "$EVENT_NAME" == "workflow_dispatch" ]]; then
+                    [[ "$EVENT_REF" == "refs/heads/main" ]] || { echo "Manual releases must run from main." >&2; exit 1; }
+                    tag=$(python3 scripts/validate-release-tag.py "$INPUT_TAG")
+                  else
+                    tag=$(python3 scripts/validate-release-tag.py "${GITHUB_REF_NAME}")
+                  fi
+
+                  git fetch --no-tags origin "refs/tags/${tag}:refs/tags/${tag}"
+                  commit=$(git rev-parse "refs/tags/${tag}^{commit}")
+                  git fetch --no-tags origin main
+                  git merge-base --is-ancestor "$commit" origin/main || {
+                    echo "Release tag must point to a commit reachable from main." >&2
+                    exit 1
+                  }
+
+                  version=$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[] | select(.name == "laravel-rust-saas-kit") | .version')
+                  [[ "$tag" == "v${version}" ]] || {
+                    echo "Tag version does not match Cargo.toml." >&2
+                    exit 1
+                  }
+
+                  echo "tag=${tag}" >> "$GITHUB_OUTPUT"
+                  echo "commit=${commit}" >> "$GITHUB_OUTPUT"
+
     verify:
-        name: Verify
-        runs-on: ubuntu-latest
+        name: Verify tagged source
+        needs: prepare
+        runs-on: ubuntu-24.04
+        timeout-minutes: 60
         services:
             postgres:
                 image: postgres:18-alpine
@@ -42,9 +86,12 @@ jobs:
             CARGO_INCREMENTAL: 0
             DATABASE_URL: postgres://postgres:password@127.0.0.1:5432/laravel
         steps:
-            - uses: actions/checkout@v7
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  ref: ${{ needs.prepare.outputs.commit }}
+                  persist-credentials: false
 
-            - uses: dtolnay/rust-toolchain@stable
+            - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master, 2026-11-15
               with:
                   components: rustfmt, clippy
 
@@ -54,83 +101,132 @@ jobs:
             - name: Lint
               run: cargo clippy --all-targets -- -D warnings
 
-            - name: Test (full build)
+            - name: Test full build
               run: cargo test --locked
 
-            - name: Test Community edition (no Pro features)
+            - name: Test Community edition
               run: cargo test --locked --no-default-features
 
             - name: Licensing consistency audit
               run: sh scripts/check-licensing.sh
 
-            - name: Documentation coverage audit (100% rustdoc)
+            - name: Documentation coverage audit
               run: sh scripts/check-docs.sh
 
+            - name: Release tag validator tests
+              run: sh tests/release_tag.sh
+
     package-and-release:
-        name: Package & GitHub Release
-        needs: verify
-        runs-on: ubuntu-latest
+        name: Package and publish GitHub Release
+        needs: [prepare, verify]
+        runs-on: ubuntu-24.04
+        timeout-minutes: 30
+        environment: release
+        permissions:
+            contents: write
+            attestations: write
+            id-token: write
         env:
             GH_TOKEN: ${{ github.token }}
+            RELEASE_TAG: ${{ needs.prepare.outputs.tag }}
         steps:
-            - uses: actions/checkout@v7
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
               with:
+                  ref: ${{ needs.prepare.outputs.commit }}
                   fetch-depth: 0
+                  persist-credentials: false
 
-            - name: Resolve tag
-              id: tag
-              run: |
-                  if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-                    echo "value=${{ inputs.tag }}" >> "$GITHUB_OUTPUT"
-                  else
-                    echo "value=${GITHUB_REF_NAME}" >> "$GITHUB_OUTPUT"
-                  fi
-
-            - name: Build release artifacts (Community + Full, checksums)
+            - name: Build release artifacts and checksums
               run: sh scripts/package-release.sh
 
-            - name: Create GitHub Release
+            - name: Generate CycloneDX source SBOM
+              uses: anchore/sbom-action@e22c389904149dbc22b58101806040fa8d37a610 # v0
+              with:
+                  path: .
+                  format: cyclonedx-json
+                  output-file: sbom-source.cdx.json
+                  syft-version: v1.57.2
+                  upload-artifact: false
+                  upload-release-assets: false
+                  dependency-snapshot: false
+
+            - name: Validate SBOM JSON
+              run: python3 -m json.tool sbom-source.cdx.json >/dev/null
+
+            - name: Attest release artifacts and SBOM
+              uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4
+              with:
+                  subject-path: |
+                      dist/early-access/*.tar.gz
+                      sbom-source.cdx.json
+
+            - name: Create or update GitHub Release
+              env:
+                  RELEASE_TAG: ${{ needs.prepare.outputs.tag }}
               run: |
-                  if gh release view "${{ steps.tag.outputs.value }}" >/dev/null 2>&1; then
-                      gh release upload "${{ steps.tag.outputs.value }}" \
-                          dist/early-access/*.tar.gz \
-                          dist/early-access/SHA256SUMS --clobber
-                  else
-                      gh release create "${{ steps.tag.outputs.value }}" \
+                  if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+                      gh release upload "$RELEASE_TAG" \
                           dist/early-access/*.tar.gz \
                           dist/early-access/SHA256SUMS \
-                          --title "Laravel Rust SaaS Kit ${{ steps.tag.outputs.value }}" \
+                          sbom-source.cdx.json --clobber
+                  else
+                      gh release create "$RELEASE_TAG" \
+                          dist/early-access/*.tar.gz \
+                          dist/early-access/SHA256SUMS \
+                          sbom-source.cdx.json \
+                          --title "Laravel Rust SaaS Kit $RELEASE_TAG" \
                           --notes-file dist/early-access/RELEASE-NOTES.md
                   fi
 
     publish-crates-io:
-        name: Publish to crates.io
-        needs: verify
-        runs-on: ubuntu-latest
+        name: Publish crate using Trusted Publishing
+        needs: [prepare, verify]
+        runs-on: ubuntu-24.04
+        timeout-minutes: 20
+        environment: release
+        permissions:
+            contents: read
+            id-token: write
+        env:
+            RELEASE_TAG: ${{ needs.prepare.outputs.tag }}
         steps:
-            - uses: actions/checkout@v7
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  ref: ${{ needs.prepare.outputs.commit }}
+                  persist-credentials: false
 
-            - uses: dtolnay/rust-toolchain@stable
+            - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master, 2026-11-15
 
-            - name: Publish crate (skip when this version already exists)
+            - name: Authenticate to crates.io with OIDC
+              id: auth
+              uses: rust-lang/crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9 # v1
+
+            - name: Publish crate if this version is not already present
               env:
-                  CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
+                  CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
+                  RELEASE_TAG: ${{ needs.prepare.outputs.tag }}
               run: |
-                  VERSION=$(grep -m1 '^version' Cargo.toml | sed 's/.*"\(.*\)".*/\1/')
-                  if curl -sf -A "laravel-rust-saas-kit-release" "https://crates.io/api/v1/crates/laravel-rust-saas-kit/${VERSION}" >/dev/null; then
-                      echo "laravel-rust-saas-kit ${VERSION} already on crates.io — skipping."
+                  version="${RELEASE_TAG#v}"
+                  if curl -fsS -A "laravel-rust-saas-kit-release" \
+                      "https://crates.io/api/v1/crates/laravel-rust-saas-kit/${version}" >/dev/null; then
+                      echo "Version ${version} already exists on crates.io; skipping."
                   else
                       cargo publish --locked
                   fi
 
     cli-binaries:
-        name: CLI binaries (${{ matrix.target }})
-        needs: package-and-release
+        name: CLI binary (${{ matrix.target }})
+        needs: [prepare, package-and-release]
+        environment: release
+        permissions:
+            contents: write
+            attestations: write
+            id-token: write
         strategy:
             fail-fast: false
             matrix:
                 include:
-                    - os: ubuntu-latest
+                    - os: ubuntu-24.04
                       target: x86_64-unknown-linux-gnu
                     - os: ubuntu-24.04-arm
                       target: aarch64-unknown-linux-gnu
@@ -143,63 +239,63 @@ jobs:
         runs-on: ${{ matrix.os }}
         env:
             GH_TOKEN: ${{ github.token }}
+            RELEASE_TAG: ${{ needs.prepare.outputs.tag }}
+            TARGET: ${{ matrix.target }}
         steps:
-            - uses: actions/checkout@v7
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  ref: ${{ needs.prepare.outputs.commit }}
+                  persist-credentials: false
 
-            - uses: dtolnay/rust-toolchain@stable
+            - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master, 2026-11-15
               with:
                   targets: ${{ matrix.target }}
 
-            - name: Resolve tag
-              id: tag
-              shell: bash
-              run: |
-                  if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-                    echo "value=${{ inputs.tag }}" >> "$GITHUB_OUTPUT"
-                  else
-                    echo "value=${GITHUB_REF_NAME}" >> "$GITHUB_OUTPUT"
-                  fi
-
             - name: Build saas-kit CLI
-              run: cargo build --release --locked --bin saas-kit --target ${{ matrix.target }}
+              run: cargo build --release --locked --bin saas-kit --target "$TARGET"
 
-            - name: Package (Unix)
+            - name: Package Unix binary
               if: runner.os != 'Windows'
               shell: bash
               run: |
-                  VERSION="${{ steps.tag.outputs.value }}"
-                  VERSION="${VERSION#v}"
-                  PKG="saas-kit-${VERSION}-${{ matrix.target }}"
-                  mkdir -p "dist-cli/${PKG}"
-                  cp "target/${{ matrix.target }}/release/saas-kit" "dist-cli/${PKG}/"
-                  cp LICENSE COMMERCIAL-LICENSE-FAQ.md "dist-cli/${PKG}/"
-                  tar -czf "dist-cli/${PKG}.tar.gz" -C dist-cli "${PKG}"
+                  version="${RELEASE_TAG#v}"
+                  package="saas-kit-${version}-${TARGET}"
+                  mkdir -p "dist-cli/${package}"
+                  cp "target/${TARGET}/release/saas-kit" "dist-cli/${package}/"
+                  cp LICENSE COMMERCIAL-LICENSE-FAQ.md "dist-cli/${package}/"
+                  tar -czf "dist-cli/${package}.tar.gz" -C dist-cli "$package"
 
-            - name: Package (Windows)
+            - name: Package Windows binary
               if: runner.os == 'Windows'
               shell: pwsh
               run: |
-                  $version = "${{ steps.tag.outputs.value }}" -replace '^v',''
-                  $pkg = "saas-kit-$version-${{ matrix.target }}"
-                  New-Item -ItemType Directory -Force "dist-cli/$pkg" | Out-Null
-                  Copy-Item "target/${{ matrix.target }}/release/saas-kit.exe" "dist-cli/$pkg/"
-                  Copy-Item LICENSE, COMMERCIAL-LICENSE-FAQ.md "dist-cli/$pkg/"
-                  Compress-Archive -Path "dist-cli/$pkg" -DestinationPath "dist-cli/$pkg.zip"
+                  $version = $env:RELEASE_TAG -replace '^v',''
+                  $package = "saas-kit-$version-$env:TARGET"
+                  New-Item -ItemType Directory -Force "dist-cli/$package" | Out-Null
+                  Copy-Item "target/$env:TARGET/release/saas-kit.exe" "dist-cli/$package/"
+                  Copy-Item LICENSE, COMMERCIAL-LICENSE-FAQ.md "dist-cli/$package/"
+                  Compress-Archive -Path "dist-cli/$package" -DestinationPath "dist-cli/$package.zip"
 
-            - name: Upload to GitHub Release
+            - name: Attest CLI archive
+              if: runner.os != 'Windows'
+              uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4
+              with:
+                  subject-path: dist-cli/*.tar.gz
+
+            - name: Attest Windows CLI archive
+              if: runner.os == 'Windows'
+              uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4
+              with:
+                  subject-path: dist-cli/*.zip
+
+            - name: Upload CLI archive to release
               shell: bash
               run: |
-                  # Upload only archive files (never the unpacked directory),
-                  # and retry: parallel matrix jobs edit the same release and
-                  # the API can reject concurrent edits.
                   for attempt in 1 2 3 4 5; do
-                      ok=1
-                      for f in dist-cli/*.tar.gz dist-cli/*.zip; do
-                          [ -f "$f" ] || continue
-                          gh release upload "${{ steps.tag.outputs.value }}" "$f" --clobber || ok=0
-                      done
-                      [ "$ok" = "1" ] && exit 0
-                      echo "upload attempt ${attempt} failed; retrying..."
+                      if gh release upload "$RELEASE_TAG" dist-cli/*.tar.gz dist-cli/*.zip --clobber; then
+                          exit 0
+                      fi
+                      echo "Upload attempt ${attempt} failed; retrying."
                       sleep $((attempt * 15))
                   done
                   exit 1

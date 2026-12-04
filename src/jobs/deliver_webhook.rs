@@ -1,4 +1,3 @@
-use laravel::http::client;
 use laravel::model::update;
 use laravel::queue::{Queueable, job};
 
@@ -23,7 +22,8 @@ impl DeliverWebhook {
         let timestamp = laravel::now().timestamp().as_second();
         let signature = webhooks::sign(&endpoint.secret, timestamp, &delivery.payload);
 
-        let response = client::post(&endpoint.url)
+        let response = webhooks::http_client()
+            .post(&endpoint.url)
             .header("content-type", "application/json")
             .header("x-kit-signature", format!("t={timestamp},v1={signature}"))
             .header("x-kit-event", &delivery.event)

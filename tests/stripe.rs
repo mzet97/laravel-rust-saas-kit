@@ -37,6 +37,14 @@ fn signature_verification_accepts_valid_and_rejects_forged() {
     assert!(verify_signature(payload, &forged, SECRET, now).is_err());
 }
 
+#[test]
+fn extreme_signature_timestamps_are_rejected_without_panicking() {
+    let payload = "{}";
+    let header = format!("t={},v1=invalid", i64::MIN);
+
+    assert!(verify_signature(payload, &header, SECRET, 1_700_000_000).is_err());
+}
+
 #[laravel::test]
 async fn subscription_webhooks_sync_state_and_dedupe(app: Application) -> laravel::Result<()> {
     // SAFETY: single fixed test value, set before any request runs.

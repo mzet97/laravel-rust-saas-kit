@@ -53,6 +53,25 @@ async fn login_rejects_wrong_passwords(app: Application) -> laravel::Result<()> 
 }
 
 #[laravel::test]
+async fn repeated_login_attempts_from_one_ip_are_throttled(app: Application) {
+    for _ in 0..10 {
+        app.post("/login")
+            .from("/login")
+            .with_ip([203, 0, 113, 7])
+            .form([("email", "missing@example.com"), ("password", "incorrect")])
+            .await
+            .assert_redirect_back();
+    }
+
+    app.post("/login")
+        .from("/login")
+        .with_ip([203, 0, 113, 7])
+        .form([("email", "missing@example.com"), ("password", "incorrect")])
+        .await
+        .assert_too_many_requests();
+}
+
+#[laravel::test]
 async fn guests_are_redirected_from_the_dashboard(app: Application) {
     app.get("/dashboard").await.assert_redirect_to("/login");
 }

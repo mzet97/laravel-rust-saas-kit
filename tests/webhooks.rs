@@ -14,6 +14,10 @@ fn ssrf_destinations_are_rejected() {
         "http://10.0.0.5/hook",
         "http://192.168.1.10/hook",
         "http://[::1]/hook",
+        "http://[fd00::1]/hook",
+        "http://[fe80::1]/hook",
+        "http://[::ffff:127.0.0.1]/hook",
+        "http://100.64.0.1/hook",
         "ftp://example.com/hook",
         "https://service.local/hook",
     ] {
