@@ -189,12 +189,16 @@ jobs:
             - name: Upload to GitHub Release
               shell: bash
               run: |
-                  # Parallel matrix jobs upload to the same release; the API
-                  # can reject concurrent edits, so retry with backoff.
+                  # Upload only archive files (never the unpacked directory),
+                  # and retry: parallel matrix jobs edit the same release and
+                  # the API can reject concurrent edits.
                   for attempt in 1 2 3 4 5; do
-                      if gh release upload "${{ steps.tag.outputs.value }}" dist-cli/saas-kit-* --clobber; then
-                          exit 0
-                      fi
+                      ok=1
+                      for f in dist-cli/*.tar.gz dist-cli/*.zip; do
+                          [ -f "$f" ] || continue
+                          gh release upload "${{ steps.tag.outputs.value }}" "$f" --clobber || ok=0
+                      done
+                      [ "$ok" = "1" ] && exit 0
                       echo "upload attempt ${attempt} failed; retrying..."
                       sleep $((attempt * 15))
                   done
