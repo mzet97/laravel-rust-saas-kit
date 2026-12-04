@@ -1838,6 +1838,7 @@ npm run types:check && npm run check && npm run build`}</CodeBlock>
         toc: [
             { id: 'purchase', label: 'Purchase on Gumroad' },
             { id: 'verify', label: 'Verify your download' },
+            { id: 'install-cli', label: 'Install the CLI' },
             { id: 'first-run', label: 'First run' },
             { id: 'updates', label: 'Updates & support' },
         ],
@@ -1853,6 +1854,17 @@ npm run types:check && npm run check && npm run build`}</CodeBlock>
                 <h3 id="verify">Verify your download</h3>
                 <CodeBlock file="terminal">{`sha256sum -c SHA256SUMS   # every package ships checksums
 tar -xzf laravel-rust-saas-kit-*.tar.gz`}</CodeBlock>
+                <h3 id="install-cli">Install the CLI</h3>
+                <p>
+                    Prebuilt <code>saas-kit</code> binaries for Linux (x86_64/ARM64), macOS (Intel/Apple Silicon) and
+                    Windows are attached to every GitHub release. On Linux/macOS:{' '}
+                    <code>
+                        curl -fsSL
+                        https://raw.githubusercontent.com/mzet97/laravel-rust-saas-kit/main/scripts/install.sh | sh
+                    </code>{' '}
+                    installs to <code>~/.local/bin</code>. On Windows, download the <code>.zip</code> from the release
+                    page. With Rust installed, <code>cargo install laravel-rust-saas-kit</code> works on any platform.
+                </p>
                 <h3 id="first-run">First run</h3>
                 <CodeBlock file="terminal">{`cargo run --bin saas-kit -- setup   # .env from .env.example
 cargo run --bin saas-kit -- doctor  # toolchain, DB, Redis, storage checks

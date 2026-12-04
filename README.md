@@ -39,6 +39,28 @@ Demo: open `/` for the commercial landing page and `/projects` (login required) 
 
 ![Durable workflow runs](docs/screenshots/workflows.png)
 
+## Install the `saas-kit` CLI
+
+Prebuilt binaries for Linux (x86_64, ARM64), macOS (Intel, Apple Silicon) and Windows (x86_64) are attached to every [GitHub Release](https://github.com/mzet97/laravel-rust-saas-kit/releases).
+
+**Linux / macOS (one command):**
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/mzet97/laravel-rust-saas-kit/main/scripts/install.sh | sh
+```
+
+The installer detects your OS/architecture, downloads the matching `saas-kit-<version>-<target>.tar.gz`, and installs to `~/.local/bin` (override with `SAAS_KIT_INSTALL_DIR`, pin a version with `SAAS_KIT_VERSION=v0.1.0`).
+
+**Windows:** download `saas-kit-<version>-x86_64-pc-windows-msvc.zip` from the release page, unzip, and add the folder to your `PATH`.
+
+**From crates.io (any platform with Rust):**
+
+```bash
+cargo install laravel-rust-saas-kit   # installs `saas-kit` (and the app server binary)
+```
+
+**Verify:** `saas-kit doctor` inside your project checks the toolchain, config, database, Redis and storage.
+
 ## `saas-kit` CLI
 
 - `saas-kit setup` — create `.env` from `.env.example` when missing.

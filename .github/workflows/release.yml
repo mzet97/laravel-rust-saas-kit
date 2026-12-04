@@ -91,11 +91,17 @@ jobs:
 
             - name: Create GitHub Release
               run: |
-                  gh release create "${{ steps.tag.outputs.value }}" \
-                      dist/early-access/*.tar.gz \
-                      dist/early-access/SHA256SUMS \
-                      --title "Laravel Rust SaaS Kit ${{ steps.tag.outputs.value }}" \
-                      --notes-file dist/early-access/RELEASE-NOTES.md
+                  if gh release view "${{ steps.tag.outputs.value }}" >/dev/null 2>&1; then
+                      gh release upload "${{ steps.tag.outputs.value }}" \
+                          dist/early-access/*.tar.gz \
+                          dist/early-access/SHA256SUMS --clobber
+                  else
+                      gh release create "${{ steps.tag.outputs.value }}" \
+                          dist/early-access/*.tar.gz \
+                          dist/early-access/SHA256SUMS \
+                          --title "Laravel Rust SaaS Kit ${{ steps.tag.outputs.value }}" \
+                          --notes-file dist/early-access/RELEASE-NOTES.md
+                  fi
 
     publish-crates-io:
         name: Publish to crates.io
@@ -106,7 +112,80 @@ jobs:
 
             - uses: dtolnay/rust-toolchain@stable
 
-            - name: Publish crate
+            - name: Publish crate (skip when this version already exists)
               env:
                   CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
-              run: cargo publish --locked
+              run: |
+                  VERSION=$(grep -m1 '^version' Cargo.toml | sed 's/.*"\(.*\)".*/\1/')
+                  if curl -sf -A "laravel-rust-saas-kit-release" "https://crates.io/api/v1/crates/laravel-rust-saas-kit/${VERSION}" >/dev/null; then
+                      echo "laravel-rust-saas-kit ${VERSION} already on crates.io — skipping."
+                  else
+                      cargo publish --locked
+                  fi
+
+    cli-binaries:
+        name: CLI binaries (${{ matrix.target }})
+        needs: package-and-release
+        strategy:
+            fail-fast: false
+            matrix:
+                include:
+                    - os: ubuntu-latest
+                      target: x86_64-unknown-linux-gnu
+                    - os: ubuntu-24.04-arm
+                      target: aarch64-unknown-linux-gnu
+                    - os: macos-15-intel
+                      target: x86_64-apple-darwin
+                    - os: macos-latest
+                      target: aarch64-apple-darwin
+                    - os: windows-latest
+                      target: x86_64-pc-windows-msvc
+        runs-on: ${{ matrix.os }}
+        env:
+            GH_TOKEN: ${{ github.token }}
+        steps:
+            - uses: actions/checkout@v7
+
+            - uses: dtolnay/rust-toolchain@stable
+              with:
+                  targets: ${{ matrix.target }}
+
+            - name: Resolve tag
+              id: tag
+              shell: bash
+              run: |
+                  if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+                    echo "value=${{ inputs.tag }}" >> "$GITHUB_OUTPUT"
+                  else
+                    echo "value=${GITHUB_REF_NAME}" >> "$GITHUB_OUTPUT"
+                  fi
+
+            - name: Build saas-kit CLI
+              run: cargo build --release --locked --bin saas-kit --target ${{ matrix.target }}
+
+            - name: Package (Unix)
+              if: runner.os != 'Windows'
+              shell: bash
+              run: |
+                  VERSION="${{ steps.tag.outputs.value }}"
+                  VERSION="${VERSION#v}"
+                  PKG="saas-kit-${VERSION}-${{ matrix.target }}"
+                  mkdir -p "dist-cli/${PKG}"
+                  cp "target/${{ matrix.target }}/release/saas-kit" "dist-cli/${PKG}/"
+                  cp LICENSE COMMERCIAL-LICENSE-FAQ.md "dist-cli/${PKG}/"
+                  tar -czf "dist-cli/${PKG}.tar.gz" -C dist-cli "${PKG}"
+
+            - name: Package (Windows)
+              if: runner.os == 'Windows'
+              shell: pwsh
+              run: |
+                  $version = "${{ steps.tag.outputs.value }}" -replace '^v',''
+                  $pkg = "saas-kit-$version-${{ matrix.target }}"
+                  New-Item -ItemType Directory -Force "dist-cli/$pkg" | Out-Null
+                  Copy-Item "target/${{ matrix.target }}/release/saas-kit.exe" "dist-cli/$pkg/"
+                  Copy-Item LICENSE, COMMERCIAL-LICENSE-FAQ.md "dist-cli/$pkg/"
+                  Compress-Archive -Path "dist-cli/$pkg" -DestinationPath "dist-cli/$pkg.zip"
+
+            - name: Upload to GitHub Release
+              shell: bash
+              run: gh release upload "${{ steps.tag.outputs.value }}" dist-cli/saas-kit-* --clobber
