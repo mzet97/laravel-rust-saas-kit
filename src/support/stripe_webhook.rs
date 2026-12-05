@@ -2,7 +2,7 @@
 //! `{timestamp}.{payload}` with a 5-minute tolerance, exactly as Stripe
 //! signs. Verification happens before any state change.
 
-use hmac::{Hmac, Mac};
+use hmac::{Hmac, KeyInit, Mac};
 use sha2::Sha256;
 
 type HmacSha256 = Hmac<Sha256>;

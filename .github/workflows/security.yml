@@ -26,7 +26,7 @@ jobs:
                   fetch-depth: 0
                   persist-credentials: false
 
-            - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+            - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
               with:
                   go-version: '1.25.5'
                   cache: false
@@ -79,7 +79,7 @@ jobs:
               run: npm audit --audit-level=high
 
             - name: Cross-ecosystem OSV scan
-              uses: google/osv-scanner-action/osv-scanner-action@6fc714450122bda9d00e4ad5d639ad6a39eedb1f # v2.0.1
+              uses: google/osv-scanner-action/osv-scanner-action@32d3cd482bdadfb38b186c0ad1b031902d55d932 # v2.7.1
 
     source:
         name: Source, configuration, and workflow scans
@@ -90,7 +90,7 @@ jobs:
               with:
                   persist-credentials: false
 
-            - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+            - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
               with:
                   enable-cache: false
 
@@ -125,7 +125,7 @@ jobs:
                   persist-credentials: false
 
             - name: Generate source SBOM
-              uses: anchore/sbom-action@e22c389904149dbc22b58101806040fa8d37a610 # v0
+              uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
               with:
                   path: .
                   format: cyclonedx-json
