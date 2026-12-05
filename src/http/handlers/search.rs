@@ -3,6 +3,7 @@ use laravel::prelude::*;
 use serde_json::json;
 
 use crate::models::{Organization, OrganizationMembership, Project, StoredFile, User};
+use crate::support::authorization::Permission;
 use crate::support::tenancy::TenantContext;
 
 #[laravel::query]
@@ -13,22 +14,14 @@ pub struct SearchQuery {
     pub q: String,
 }
 
-/// Tenant- and RBAC-filtered search (SPEC-019). Filters are applied in
-/// the queries themselves — results, snippets and counts can never
-/// include foreign tenants. Uses escaped substring matching; the native
-/// full-text engine is evaluated separately in the spec's research.
-pub async fn api_search(
-    user: Authenticated<User>,
-    Query(search): Query<SearchQuery>,
-) -> laravel::Result<Json<serde_json::Value>> {
-    let tenant = TenantContext::initial_for_user(&user).await?;
-    let q = search.q.trim().to_string();
+async fn run_search(user: &User, tenant: &TenantContext, raw_query: &str) -> laravel::Result<Json<serde_json::Value>> {
+    let q = raw_query.trim().to_string();
 
     if q.is_empty() {
         return Ok(Json(json!({ "projects": [], "files": [], "organizations": [] })));
     }
 
-    let projects = if tenant.can("projects.read") {
+    let projects = if tenant.can_permission(Permission::ProjectsRead) {
         Project::query()
             .filter(Project::organization_id.eq(tenant.organization.id) & Project::name.contains(&q))
             .order_by(Project::id.desc())
@@ -39,7 +32,7 @@ pub async fn api_search(
         Vec::new()
     };
 
-    let files = if tenant.can("files.read") {
+    let files = if tenant.can_permission(Permission::FilesRead) {
         StoredFile::query()
             .filter(StoredFile::organization_id.eq(tenant.organization.id) & StoredFile::name.contains(&q))
             .order_by(StoredFile::id.desc())
@@ -68,4 +61,27 @@ pub async fn api_search(
         "files": files,
         "organizations": organizations,
     })))
+}
+
+/// Tenant- and RBAC-filtered API search (SPEC-019). Filters are applied in
+/// the queries themselves — results, snippets and counts can never
+/// include foreign tenants.
+pub async fn api_search(
+    user: Authenticated<User>,
+    Query(search): Query<SearchQuery>,
+    request: Request,
+) -> laravel::Result<Json<serde_json::Value>> {
+    let tenant = TenantContext::for_api_request(&user, &request).await?;
+    run_search(&user, &tenant, &search.q).await
+}
+
+/// Tenant- and RBAC-filtered web session search honoring the active
+/// organization selected in the switcher.
+pub async fn web_search(
+    user: Authenticated<User>,
+    session: Session,
+    Query(search): Query<SearchQuery>,
+) -> laravel::Result<Json<serde_json::Value>> {
+    let tenant = TenantContext::from_session(&user, &session).await?;
+    run_search(&user, &tenant, &search.q).await
 }

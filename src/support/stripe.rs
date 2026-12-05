@@ -61,25 +61,55 @@ impl StripeProvider {
         cancel_url: &str,
         organization_id: i64,
     ) -> laravel::Result<CheckoutSession> {
+        self.create_checkout_session_for_plan(
+            customer_id,
+            plan_name,
+            None,
+            price,
+            success_url,
+            cancel_url,
+            organization_id,
+        )
+        .await
+    }
+
+    /// Hosted Checkout in subscription mode with optional `plan_slug` metadata
+    /// so incoming Stripe webhooks can reconcile the selected plan directly.
+    #[allow(clippy::too_many_arguments)]
+    pub async fn create_checkout_session_for_plan(
+        &self,
+        customer_id: &str,
+        plan_name: &str,
+        plan_slug: Option<&str>,
+        price: &Money,
+        success_url: &str,
+        cancel_url: &str,
+        organization_id: i64,
+    ) -> laravel::Result<CheckoutSession> {
         let amount = price.minor_units.to_string();
+        let currency = price.currency.to_lowercase();
+        let org_id = organization_id.to_string();
+        let mut fields: Vec<(&str, &str)> = vec![
+            ("mode", "subscription"),
+            ("customer", customer_id),
+            ("success_url", success_url),
+            ("cancel_url", cancel_url),
+            ("line_items[0][quantity]", "1"),
+            ("line_items[0][price_data][currency]", &currency),
+            ("line_items[0][price_data][unit_amount]", &amount),
+            ("line_items[0][price_data][recurring][interval]", "month"),
+            ("line_items[0][price_data][product_data][name]", plan_name),
+            ("metadata[organization_id]", &org_id),
+            ("subscription_data[metadata][organization_id]", &org_id),
+        ];
+        if let Some(slug) = plan_slug {
+            fields.push(("metadata[plan_slug]", slug));
+            fields.push(("subscription_data[metadata][plan_slug]", slug));
+        }
+
         let response = self
             .auth(client::post(format!("{}/checkout/sessions", self.base_url)))
-            .form([
-                ("mode", "subscription"),
-                ("customer", customer_id),
-                ("success_url", success_url),
-                ("cancel_url", cancel_url),
-                ("line_items[0][quantity]", "1"),
-                ("line_items[0][price_data][currency]", &price.currency.to_lowercase()),
-                ("line_items[0][price_data][unit_amount]", &amount),
-                ("line_items[0][price_data][recurring][interval]", "month"),
-                ("line_items[0][price_data][product_data][name]", plan_name),
-                ("metadata[organization_id]", &organization_id.to_string()),
-                (
-                    "subscription_data[metadata][organization_id]",
-                    &organization_id.to_string(),
-                ),
-            ])
+            .form(fields)
             .await?;
         let body: serde_json::Value = response.json()?;
 

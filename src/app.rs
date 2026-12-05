@@ -1,7 +1,7 @@
 use laravel::foundation::ApplicationBuilder;
 use laravel::{Application, inertia, model};
 
-use crate::http::middleware::{HandleInertiaRequests, example_middleware, require_mfa, security_headers};
+use crate::http::middleware::{HandleInertiaRequests, require_mfa, security_headers};
 use crate::models::User;
 use crate::routes;
 
@@ -21,15 +21,20 @@ pub fn configure() -> ApplicationBuilder {
                 .health("/up");
         })
         .with_middleware(|middleware, _| {
-            // Cloud Run (and any TLS-terminating proxy) describes the
-            // original request in X-Forwarded-*; trust it so generated
-            // URLs are https and request.ip() is the client. Documented
-            // framework option for unknown proxy addresses (SPEC-030).
-            middleware.trust_proxies(["*"]);
+            // Restrict trusted proxies via `TRUSTED_PROXIES` (comma-separated IPs/CIDRs
+            // or `"*"` for dynamic TLS-terminating platforms such as Cloud Run).
+            let proxies: Vec<String> = std::env::var("TRUSTED_PROXIES")
+                .unwrap_or_else(|_| "*".to_string())
+                .split(',')
+                .map(|entry| entry.trim().to_string())
+                .filter(|entry| !entry.is_empty())
+                .collect();
+            if !proxies.is_empty() {
+                middleware.trust_proxies(proxies);
+            }
             middleware.web(|web| {
                 web.append(inertia::middleware(HandleInertiaRequests))
                     .append(security_headers)
-                    .append(example_middleware)
                     .append(require_mfa);
             });
         })

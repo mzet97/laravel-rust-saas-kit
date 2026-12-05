@@ -1,0 +1,388 @@
+#![cfg(feature = "pro")]
+
+use hmac::{Hmac, KeyInit, Mac};
+use laravel::model::create;
+use laravel::testing::prelude::*;
+use sha2::{Digest, Sha256};
+
+use app::actions::tenancy;
+use app::http::handlers::organizations::ACTIVE_ORGANIZATION_KEY;
+use app::models::organization::roles;
+use app::models::{ApiKey, IncomingWebhookEvent, Organization, OrganizationMembership, Project, Subscription, User};
+
+const SECRET: &str = "whsec_test_secret";
+
+fn sign_stripe(payload: &str) -> String {
+    let timestamp = laravel::now().timestamp().as_second();
+    let mut mac = Hmac::<Sha256>::new_from_slice(SECRET.as_bytes()).unwrap();
+    mac.update(format!("{timestamp}.{payload}").as_bytes());
+    format!("t={timestamp},v1={}", hex::encode(mac.finalize().into_bytes()))
+}
+
+#[laravel::test]
+async fn demo_seeder_never_grants_platform_admin(_app: Application) -> laravel::Result<()> {
+    // SAFETY: local test environment enables the demo seeder deterministically.
+    unsafe { std::env::set_var("DEMO_MODE", "true") };
+
+    app::seeders::database().await?;
+
+    let demo = User::first_where(User::email.eq("demo@example.com"))
+        .await?
+        .expect("demo user should be seeded");
+    assert!(
+        !demo.is_platform_admin,
+        "demo account must never have is_platform_admin = true"
+    );
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn web_writes_honor_active_session_organization_and_fail_closed_on_revocation(
+    app: Application,
+) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let org_a = tenancy::ensure_initial_organization(&user).await?;
+
+    let org_b = create!(Organization {
+        name: "Org B",
+        slug: format!("org-b-{}", laravel::str::random(6).to_lowercase()),
+        owner: &user,
+    })
+    .await?;
+    let membership_b = create!(OrganizationMembership {
+        organization: &org_b,
+        user: &user,
+        role: roles::OWNER,
+    })
+    .await?;
+
+    // Writing with active_organization_id = org_b writes to Org B, never Org A.
+    app.post("/projects")
+        .acting_as(&user)
+        .with_session(json!({
+            "mfa.verified": true,
+            ACTIVE_ORGANIZATION_KEY: org_b.id,
+        }))
+        .json(json!({ "name": "Org B Project", "description": "Scoped correctly" }))
+        .await
+        .assert_redirect();
+
+    let org_a_count = Project::query()
+        .filter(Project::organization_id.eq(org_a.id))
+        .count()
+        .await?;
+    let org_b_projects = Project::query()
+        .filter(Project::organization_id.eq(org_b.id))
+        .get()
+        .await?;
+    assert_eq!(org_a_count, 0);
+    assert_eq!(org_b_projects.len(), 1);
+    assert_eq!(org_b_projects[0].name, "Org B Project");
+
+    // Revoking Org B membership while the session still references Org B fails closed (403)
+    // instead of silently falling back to Org A.
+    membership_b.delete().await?;
+
+    app.post("/projects")
+        .acting_as(&user)
+        .with_session(json!({
+            "mfa.verified": true,
+            ACTIVE_ORGANIZATION_KEY: org_b.id,
+        }))
+        .json(json!({ "name": "Should Not Fallback", "description": "Fail closed" }))
+        .await
+        .assert_forbidden();
+
+    let org_a_count_after = Project::query()
+        .filter(Project::organization_id.eq(org_a.id))
+        .count()
+        .await?;
+    assert_eq!(org_a_count_after, 0);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn api_key_binds_requests_strictly_to_its_organization(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let org_a = tenancy::ensure_initial_organization(&user).await?;
+
+    let org_b = create!(Organization {
+        name: "API Org B",
+        slug: format!("api-org-b-{}", laravel::str::random(6).to_lowercase()),
+        owner: &user,
+    })
+    .await?;
+    create!(OrganizationMembership {
+        organization: &org_b,
+        user: &user,
+        role: roles::OWNER,
+    })
+    .await?;
+
+    let plain_token = format!("sk_{}", laravel::str::random(40));
+    let token_hash = hex::encode(Sha256::digest(plain_token.as_bytes()));
+    create!(ApiKey {
+        organization: &org_b,
+        user: &user,
+        name: "Org B CI",
+        token_hash: token_hash,
+    })
+    .await?;
+
+    // Create a project in Org A directly to ensure Org B's key never sees it.
+    create!(Project {
+        user_id: user.id,
+        organization_id: Some(org_a.id),
+        name: "Org A Private",
+        description: None,
+        status: "active",
+    })
+    .await?;
+
+    app.post("/api/v1/projects")
+        .header("authorization", format!("Bearer {plain_token}"))
+        .json(json!({ "name": "Org B Via Key" }))
+        .await
+        .assert_ok();
+
+    let org_b_projects = Project::query()
+        .filter(Project::organization_id.eq(org_b.id))
+        .get()
+        .await?;
+    assert_eq!(org_b_projects.len(), 1);
+    assert_eq!(org_b_projects[0].name, "Org B Via Key");
+
+    app.get("/api/v1/projects")
+        .header("authorization", format!("Bearer {plain_token}"))
+        .await
+        .assert_ok()
+        .assert_json_count(1);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn demoted_viewer_cannot_delete_previously_authored_project(app: Application) -> laravel::Result<()> {
+    let owner = User::factory().create().await?;
+    let org = tenancy::ensure_initial_organization(&owner).await?;
+    let member = User::factory().create().await?;
+    create!(OrganizationMembership {
+        organization: &org,
+        user: &member,
+        role: roles::VIEWER,
+    })
+    .await?;
+
+    let project = create!(Project {
+        user_id: member.id,
+        organization_id: Some(org.id),
+        name: "Legacy Author Project",
+        description: None,
+        status: "active",
+    })
+    .await?;
+
+    app.delete(format!("/projects/{}", project.id))
+        .acting_as(&member)
+        .with_session(json!({
+            "mfa.verified": true,
+            ACTIVE_ORGANIZATION_KEY: org.id,
+        }))
+        .await
+        .assert_forbidden();
+
+    assert!(Project::find(project.id).await?.is_some());
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn stripe_webhook_reprocesses_unprocessed_event_and_respects_plan_slug(app: Application) -> laravel::Result<()> {
+    // SAFETY: fixed test secret matching tests/stripe.rs.
+    unsafe { std::env::set_var("STRIPE_WEBHOOK_SECRET", SECRET) };
+
+    let owner = User::factory().create().await?;
+    let org = tenancy::ensure_initial_organization(&owner).await?;
+
+    let payload = json!({
+        "id": "evt_retry_reprocess_1",
+        "type": "customer.subscription.created",
+        "data": { "object": {
+            "id": "sub_retry_1",
+            "status": "active",
+            "customer": "cus_retry_1",
+            "metadata": {
+                "organization_id": org.id.to_string(),
+                "plan_slug": "business"
+            }
+        }}
+    })
+    .to_string();
+    let payload_hash = hex::encode(Sha256::digest(payload.as_bytes()));
+
+    // Simulate an earlier crashed delivery: row exists with processed_at = NULL.
+    create!(IncomingWebhookEvent {
+        provider: "stripe",
+        event_id: "evt_retry_reprocess_1",
+        event_type: "customer.subscription.created",
+        payload_hash: payload_hash,
+    })
+    .await?;
+
+    app.post("/api/webhooks/stripe")
+        .header("stripe-signature", sign_stripe(&payload))
+        .header("content-type", "application/json")
+        .body(payload.clone())
+        .await
+        .assert_ok()
+        .assert_json(json!({ "received": true }));
+
+    let subs = Subscription::query()
+        .filter(Subscription::provider_subscription_id.eq("sub_retry_1"))
+        .get()
+        .await?;
+    assert_eq!(subs.len(), 1);
+    assert_eq!(subs[0].plan_slug, "business");
+    assert_eq!(subs[0].status, "active");
+
+    let recorded = IncomingWebhookEvent::first_where(IncomingWebhookEvent::event_id.eq("evt_retry_reprocess_1"))
+        .await?
+        .expect("event row must exist");
+    assert!(recorded.processed_at.is_some());
+
+    // Subsequent delivery after processed_at is set is treated as a duplicate.
+    app.post("/api/webhooks/stripe")
+        .header("stripe-signature", sign_stripe(&payload))
+        .header("content-type", "application/json")
+        .body(payload)
+        .await
+        .assert_ok()
+        .assert_json(json!({ "received": true, "duplicate": true }));
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn ownership_transfer_is_atomic_and_consistent(app: Application) -> laravel::Result<()> {
+    let owner = User::factory().create().await?;
+    let org = tenancy::ensure_initial_organization(&owner).await?;
+    let successor = User::factory().create().await?;
+    create!(OrganizationMembership {
+        organization: &org,
+        user: &successor,
+        role: roles::ADMIN,
+    })
+    .await?;
+
+    app.post(format!("/api/v1/organizations/{}/transfer-ownership", org.id))
+        .acting_as(&owner)
+        .with_session(json!({"mfa.verified": true}))
+        .json(json!({ "user_id": successor.id }))
+        .await
+        .assert_ok();
+
+    let updated_org = Organization::find(org.id).await?.expect("org should exist");
+    assert_eq!(updated_org.owner_id, successor.id);
+
+    let old_owner_membership = OrganizationMembership::first_where(
+        OrganizationMembership::organization_id.eq(org.id) & OrganizationMembership::user_id.eq(owner.id),
+    )
+    .await?
+    .expect("old owner membership");
+    let new_owner_membership = OrganizationMembership::first_where(
+        OrganizationMembership::organization_id.eq(org.id) & OrganizationMembership::user_id.eq(successor.id),
+    )
+    .await?
+    .expect("new owner membership");
+
+    assert_eq!(old_owner_membership.role, roles::ADMIN);
+    assert_eq!(new_owner_membership.role, roles::OWNER);
+
+    // Previous owner can no longer transfer ownership.
+    app.post(format!("/api/v1/organizations/{}/transfer-ownership", org.id))
+        .acting_as(&owner)
+        .with_session(json!({"mfa.verified": true}))
+        .json(json!({ "user_id": owner.id }))
+        .await
+        .assert_forbidden();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn ai_config_preserves_byok_key_when_omitted_and_web_billing_enforces_rbac(
+    app: Application,
+) -> laravel::Result<()> {
+    let owner = User::factory().create().await?;
+    let org = tenancy::ensure_initial_organization(&owner).await?;
+
+    // Set initial BYOK key.
+    app.put("/api/v1/ai/config")
+        .acting_as(&owner)
+        .with_session(json!({"mfa.verified": true}))
+        .json(json!({
+            "provider": "openai-compatible",
+            "model": "gpt-4o",
+            "api_key": "sk-byok-secret-123"
+        }))
+        .await
+        .assert_ok()
+        .assert_json(json!({ "provider": "openai-compatible", "model": "gpt-4o", "key_configured": true }));
+
+    // Update model without re-sending api_key -> existing encrypted key must be preserved.
+    app.put("/api/v1/ai/config")
+        .acting_as(&owner)
+        .with_session(json!({"mfa.verified": true}))
+        .json(json!({
+            "provider": "openai-compatible",
+            "model": "gpt-4o-mini"
+        }))
+        .await
+        .assert_ok()
+        .assert_json(json!({ "provider": "openai-compatible", "model": "gpt-4o-mini", "key_configured": true }));
+
+    // Explicitly passing clear_api_key: true clears the stored key.
+    app.put("/api/v1/ai/config")
+        .acting_as(&owner)
+        .with_session(json!({"mfa.verified": true}))
+        .json(json!({
+            "provider": "fake",
+            "model": null,
+            "clear_api_key": true
+        }))
+        .await
+        .assert_ok()
+        .assert_json(json!({ "provider": "fake", "model": null, "key_configured": false }));
+
+    // Viewer cannot subscribe or cancel via web billing routes.
+    let viewer = User::factory().create().await?;
+    create!(OrganizationMembership {
+        organization: &org,
+        user: &viewer,
+        role: roles::VIEWER,
+    })
+    .await?;
+
+    app.post("/billing/subscribe")
+        .acting_as(&viewer)
+        .with_session(json!({
+            "mfa.verified": true,
+            ACTIVE_ORGANIZATION_KEY: org.id,
+        }))
+        .json(json!({ "plan_slug": "professional" }))
+        .await
+        .assert_forbidden();
+
+    app.post("/billing/cancel")
+        .acting_as(&viewer)
+        .with_session(json!({
+            "mfa.verified": true,
+            ACTIVE_ORGANIZATION_KEY: org.id,
+        }))
+        .await
+        .assert_forbidden();
+
+    Ok(())
+}

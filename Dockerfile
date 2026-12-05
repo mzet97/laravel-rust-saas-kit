@@ -30,7 +30,7 @@ COPY --from=builder /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/
 COPY --from=builder /usr/share/zoneinfo /usr/share/zoneinfo
 COPY --from=frontend /app/public/build ./public/build
 COPY resources/views ./resources/views
-COPY --chown=65534:65534 docker/empty-storage/ ./storage/
+COPY --chown=65532:65532 docker/empty-storage/ ./storage/
 USER 65532:65532
 EXPOSE 8080
 ENTRYPOINT ["/usr/local/bin/app"]

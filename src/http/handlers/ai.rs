@@ -8,6 +8,7 @@ use serde_json::json;
 use crate::actions::{audit, metering};
 use crate::models::{AiConversation, AiMessage, AiProviderConfig, User};
 use crate::support::ai;
+use crate::support::authorization::Permission;
 use crate::support::tenancy::TenantContext;
 
 #[laravel::input]
@@ -32,11 +33,13 @@ pub struct AiConfigRequest {
     pub model: Option<String>,
     /// Api key.
     pub api_key: Option<String>,
+    /// Explicitly clear any stored BYOK API key when set to `true`.
+    pub clear_api_key: Option<bool>,
 }
 
 /// Show config.
-pub async fn show_config(user: Authenticated<User>) -> laravel::Result<Json<serde_json::Value>> {
-    let tenant = TenantContext::initial_for_user(&user).await?;
+pub async fn show_config(user: Authenticated<User>, request: Request) -> laravel::Result<Json<serde_json::Value>> {
+    let tenant = TenantContext::for_api_request(&user, &request).await?;
     let config = AiProviderConfig::first_where(AiProviderConfig::organization_id.eq(tenant.organization.id)).await?;
 
     Ok(Json(match config {
@@ -52,23 +55,31 @@ pub async fn show_config(user: Authenticated<User>) -> laravel::Result<Json<serd
 /// Update config.
 pub async fn update_config(
     user: Authenticated<User>,
-    Valid(input): Valid<AiConfigRequest>,
+    form: laravel::validation::ValidRequest<AiConfigRequest>,
 ) -> laravel::Result<Json<serde_json::Value>> {
-    let tenant = TenantContext::initial_for_user(&user).await?;
-    if !tenant.can("api.manage") {
+    let (input, request) = form.into_parts();
+    let tenant = TenantContext::for_api_request(&user, &request).await?;
+    if !tenant.can_permission(Permission::ApiManage) {
         laravel::abort!(403, "Your role cannot configure AI providers.");
     }
     if !matches!(input.provider.as_str(), "fake" | "openai-compatible") {
         laravel::abort!(422, "Unknown AI provider.");
     }
 
-    // BYOK keys are encrypted with APP_KEY before they touch the disk.
-    let encrypted = match &input.api_key {
-        Some(key) if !key.is_empty() => Some(laravel::crypt::encrypt_string(key)?),
-        _ => None,
-    };
-
     let existing = AiProviderConfig::first_where(AiProviderConfig::organization_id.eq(tenant.organization.id)).await?;
+
+    // BYOK keys are encrypted with APP_KEY before touching the database.
+    // Omitting `api_key` preserves any already-stored key so callers can update
+    // the model or provider without accidentally wiping credentials; passing
+    // `clear_api_key: true` explicitly removes the stored key.
+    let encrypted = if input.clear_api_key == Some(true) {
+        None
+    } else {
+        match &input.api_key {
+            Some(key) if !key.is_empty() => Some(laravel::crypt::encrypt_string(key)?),
+            _ => existing.as_ref().and_then(|cfg| cfg.api_key_encrypted.clone()),
+        }
+    };
 
     let config = match existing {
         Some(mut config) => {
@@ -116,12 +127,11 @@ struct ChatOutcome {
 
 async fn run_chat(
     user: &User,
+    tenant: &TenantContext,
     message: &str,
     conversation_id: Option<i64>,
     idempotency_key: &str,
 ) -> laravel::Result<ChatOutcome> {
-    let tenant = TenantContext::initial_for_user(user).await?;
-
     let app_env = laravel::config().app.env.to_string();
     let provider = match ai::provider_for_organization(tenant.organization.id, &app_env).await {
         Ok(provider) => provider,
@@ -200,12 +210,13 @@ pub async fn api_chat(
     form: laravel::validation::ValidRequest<ChatRequest>,
 ) -> laravel::Result<Json<serde_json::Value>> {
     let (input, request) = form.into_parts();
+    let tenant = TenantContext::for_api_request(&user, &request).await?;
     let idempotency_key = request
         .header("idempotency-key")
         .map(str::to_string)
         .unwrap_or_else(|| laravel::str::random(32));
 
-    let outcome = run_chat(&user, &input.message, input.conversation_id, &idempotency_key).await?;
+    let outcome = run_chat(&user, &tenant, &input.message, input.conversation_id, &idempotency_key).await?;
 
     Ok(Json(json!({
         "reply": outcome.text,
@@ -218,8 +229,20 @@ pub async fn api_chat(
 /// Streams the reply word-by-word (SSE-style plain stream). The provider
 /// call itself completes first; upstream token streaming depends on the
 /// provider and is tracked in SPEC-023.
-pub async fn api_chat_stream(user: Authenticated<User>, Valid(input): Valid<ChatRequest>) -> laravel::Result<Streamed> {
-    let outcome = run_chat(&user, &input.message, input.conversation_id, &laravel::str::random(32)).await?;
+pub async fn api_chat_stream(
+    user: Authenticated<User>,
+    form: laravel::validation::ValidRequest<ChatRequest>,
+) -> laravel::Result<Streamed> {
+    let (input, request) = form.into_parts();
+    let tenant = TenantContext::for_api_request(&user, &request).await?;
+    let outcome = run_chat(
+        &user,
+        &tenant,
+        &input.message,
+        input.conversation_id,
+        &laravel::str::random(32),
+    )
+    .await?;
 
     let words: Vec<String> = outcome.text.split_whitespace().map(|word| format!("{word} ")).collect();
 
@@ -233,8 +256,8 @@ pub async fn api_chat_stream(user: Authenticated<User>, Valid(input): Valid<Chat
 }
 
 /// Playground.
-pub async fn playground(user: Authenticated<User>) -> laravel::Result<Page> {
-    let _ = &user;
+pub async fn playground(user: Authenticated<User>, session: Session) -> laravel::Result<Page> {
+    let _ = TenantContext::from_session(&user, &session).await?;
     Ok(inertia::render(
         "Ai/Playground",
         props! { "reply" => Option::<String>::None, "provider" => Option::<String>::None },
@@ -242,8 +265,20 @@ pub async fn playground(user: Authenticated<User>) -> laravel::Result<Page> {
 }
 
 /// Playground chat.
-pub async fn playground_chat(user: Authenticated<User>, Valid(input): Valid<ChatRequest>) -> laravel::Result<Page> {
-    let outcome = run_chat(&user, &input.message, input.conversation_id, &laravel::str::random(32)).await?;
+pub async fn playground_chat(
+    user: Authenticated<User>,
+    session: Session,
+    Valid(input): Valid<ChatRequest>,
+) -> laravel::Result<Page> {
+    let tenant = TenantContext::from_session_for_write(&user, &session).await?;
+    let outcome = run_chat(
+        &user,
+        &tenant,
+        &input.message,
+        input.conversation_id,
+        &laravel::str::random(32),
+    )
+    .await?;
 
     Ok(inertia::render(
         "Ai/Playground",

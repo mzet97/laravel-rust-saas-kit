@@ -1,22 +1,29 @@
-//! Tenant context (SPEC-004 design, Pro M2).
+//! Tenant context (SPEC-004, `KIT-REV-02`, `KIT-REV-05`).
 //!
 //! The tenant is always resolved from an authenticated user membership —
-//! never trusted from a client-supplied id alone. Handlers and jobs must
-//! carry this context explicitly; cross-tenant existence is hidden (404).
+//! never trusted from a client-supplied id alone. Web handlers honor the
+//! active organization stored in the session (failing closed on writes if
+//! membership was revoked), and API handlers honor the `organization_id`
+//! bound to the presenting `ApiKey`.
 
-use crate::models::{Organization, OrganizationMembership, User};
+use laravel::prelude::*;
+use sha2::{Digest, Sha256};
+
+use crate::http::handlers::organizations::ACTIVE_ORGANIZATION_KEY;
+use crate::models::{ApiKey, Organization, OrganizationMembership, User};
+use crate::support::authorization::{Permission, Role};
 
 #[derive(Debug, Clone)]
 /// Tenant context.
 pub struct TenantContext {
     /// Organization.
     pub organization: Organization,
-    /// Role within the organization (owner/admin/billing/member/viewer).
+    /// Role within the organization (`owner`/`admin`/`billing`/`member`/`viewer`).
     pub role: String,
 }
 
 impl TenantContext {
-    /// For user.
+    /// Resolves tenant context for a specific organization when membership exists.
     pub async fn for_user(user: &User, organization_id: i64) -> laravel::Result<Option<Self>> {
         let membership = OrganizationMembership::first_where(
             OrganizationMembership::organization_id.eq(organization_id) & OrganizationMembership::user_id.eq(user.id),
@@ -36,7 +43,7 @@ impl TenantContext {
     }
 
     /// The user's first membership organization, provisioning the initial
-    /// organization (Community -> Pro upgrade) when none exists yet.
+    /// organization (Minimal -> Full upgrade) when none exists yet.
     pub async fn initial_for_user(user: &User) -> laravel::Result<Self> {
         let organization = crate::actions::tenancy::ensure_initial_organization(user).await?;
         let membership = OrganizationMembership::first_where(
@@ -50,9 +57,9 @@ impl TenantContext {
         })
     }
 
-    /// Tenant stored in the session by the organization switcher.
-    /// A session value is honored only when membership still exists;
-    /// otherwise it falls back to the initial organization.
+    /// Tenant stored in the session by the organization switcher (for reads).
+    /// Honors the session value when membership still exists; falls back to
+    /// the initial organization otherwise.
     pub async fn active_for_user(user: &User, session_organization_id: Option<i64>) -> laravel::Result<Self> {
         if let Some(organization_id) = session_organization_id
             && let Some(context) = Self::for_user(user, organization_id).await?
@@ -63,17 +70,64 @@ impl TenantContext {
         Self::initial_for_user(user).await
     }
 
-    /// Can.
-    pub fn can(&self, permission: &str) -> bool {
-        // RBAC matrix expands in SPEC-005; owners/admins hold all current permissions.
-        match self.role.as_str() {
-            "owner" | "admin" => true,
-            "billing" => matches!(permission, "billing.read" | "billing.manage" | "organization.read"),
-            "member" => matches!(
-                permission,
-                "organization.read" | "projects.read" | "projects.write" | "files.read" | "files.write"
-            ),
-            _ => matches!(permission, "organization.read" | "projects.read" | "files.read"),
+    /// Fail-closed tenant resolution for web write operations (`KIT-REV-02`):
+    /// if the session explicitly selected an organization whose membership was
+    /// revoked, aborts with 403 instead of silently writing to another tenant.
+    pub async fn active_for_write(user: &User, session_organization_id: Option<i64>) -> laravel::Result<Self> {
+        if let Some(organization_id) = session_organization_id {
+            match Self::for_user(user, organization_id).await? {
+                Some(context) => return Ok(context),
+                None => laravel::abort!(403, "You no longer belong to the active organization."),
+            }
         }
+
+        Self::initial_for_user(user).await
+    }
+
+    /// Convenience helper resolving the active read tenant directly from a web `Session`.
+    pub async fn from_session(user: &User, session: &Session) -> laravel::Result<Self> {
+        let active: Option<i64> = session.get(ACTIVE_ORGANIZATION_KEY);
+        Self::active_for_user(user, active).await
+    }
+
+    /// Convenience helper resolving the active write tenant (fail-closed) directly from a web `Session`.
+    pub async fn from_session_for_write(user: &User, session: &Session) -> laravel::Result<Self> {
+        let active: Option<i64> = session.get(ACTIVE_ORGANIZATION_KEY);
+        Self::active_for_write(user, active).await
+    }
+
+    /// Resolves the tenant for an API request (`KIT-REV-02`): when authenticated
+    /// with a scoped `ApiKey`, binds strictly to `key.organization_id` (403 if
+    /// membership was revoked). Legacy per-user tokens fall back to `initial_for_user`.
+    pub async fn for_api_request(user: &User, request: &Request) -> laravel::Result<Self> {
+        if let Some(token) = request.bearer_token() {
+            let hash = hex::encode(Sha256::digest(token));
+            if let Some(key) = ApiKey::first_where(ApiKey::token_hash.eq(hash)).await? {
+                if key.user_id != user.id || key.is_expired() {
+                    laravel::abort!(401, "Invalid or expired API key.");
+                }
+                return match Self::for_user(user, key.organization_id).await? {
+                    Some(context) => Ok(context),
+                    None => laravel::abort!(403, "You no longer belong to this API key's organization."),
+                };
+            }
+        }
+
+        Self::initial_for_user(user).await
+    }
+
+    /// Returns the typed `Role` for this tenant membership.
+    pub fn typed_role(&self) -> Option<Role> {
+        Role::parse(&self.role)
+    }
+
+    /// Checks a typed `Permission` against this tenant role (fails closed).
+    pub fn can_permission(&self, permission: Permission) -> bool {
+        self.typed_role().is_some_and(|role| role.grants(permission))
+    }
+
+    /// Checks a dotted permission string by parsing into `Permission` (fails closed).
+    pub fn can(&self, permission: &str) -> bool {
+        Permission::parse(permission).is_some_and(|perm| self.can_permission(perm))
     }
 }

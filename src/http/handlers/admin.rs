@@ -155,13 +155,16 @@ pub async fn metrics(user: Authenticated<User>) -> laravel::Result<Json<serde_js
 
     let organizations = Organization::query().count().await?;
     let users = User::query().count().await?;
-    let subscriptions_by_status = Subscription::query().get().await?.into_iter().fold(
-        std::collections::BTreeMap::new(),
-        |mut acc: std::collections::BTreeMap<String, i64>, sub| {
-            *acc.entry(sub.status).or_default() += 1;
-            acc
-        },
-    );
+    let status_rows =
+        laravel::db::query!("SELECT status, CAST(COUNT(*) AS BIGINT) AS total FROM subscriptions GROUP BY status")
+            .select()
+            .await?;
+    let mut subscriptions_by_status = std::collections::BTreeMap::new();
+    for row in status_rows {
+        let status: String = row.try_get("status")?;
+        let total: i64 = row.try_get("total")?;
+        subscriptions_by_status.insert(status, total);
+    }
     let failed_jobs = laravel::db::table("failed_jobs").count().await?;
     let queued_jobs = laravel::db::table("jobs").count().await?;
     let workflow_runs = laravel::db::table("workflow_runs").count().await?;
