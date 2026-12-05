@@ -1,6 +1,6 @@
 //! Outgoing webhook safety and signing (SPEC-018).
 
-use hmac::{Hmac, Mac};
+use hmac::{Hmac, KeyInit, Mac};
 use laravel::http::client::{Client, reqwest};
 use sha2::Sha256;
 use std::net::{IpAddr, SocketAddr};

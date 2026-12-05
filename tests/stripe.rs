@@ -1,6 +1,6 @@
 #![cfg(feature = "pro")]
 
-use hmac::{Hmac, Mac};
+use hmac::{Hmac, KeyInit, Mac};
 use laravel::http::client;
 use laravel::testing::prelude::*;
 use sha2::{Digest, Sha256};
