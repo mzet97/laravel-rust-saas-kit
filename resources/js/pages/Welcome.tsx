@@ -6,14 +6,26 @@ interface Props {
     laravelVersion: string;
     capability_total: number;
     capability_available: number;
-    gumroad_url: string | null;
+    repo_url: string;
     demo_url: string;
 }
 
-const DONATE_EXAMPLES = [
-    { revenue: 'US$5,000/mo', due: 'US$0', note: 'Below the threshold — free, nothing to report.' },
-    { revenue: 'US$30,000/mo', due: 'US$300/mo', note: '1% of that month’s gross revenue.' },
-    { revenue: 'US$100,000/mo', due: 'US$1,000/mo', note: 'Self-reported, in good faith. No DRM, no phone-home.' },
+const MIT_HIGHLIGHTS = [
+    {
+        topic: 'License',
+        detail: 'MIT License (OSI-approved)',
+        note: '100% open source — use, modify, distribute, and ship commercial SaaS products freely.',
+    },
+    {
+        topic: 'Cost & royalties',
+        detail: 'US$0 forever',
+        note: 'No paid editions, no revenue thresholds, no donation obligations.',
+    },
+    {
+        topic: 'Control & ownership',
+        detail: 'Full source on GitHub',
+        note: 'No DRM, no license server, no phone-home. Your app never depends on our infrastructure.',
+    },
 ];
 
 const SKIP_LIST = [
@@ -39,13 +51,7 @@ impl OnboardUser {
     }
 }`;
 
-export default function Welcome({
-    laravelVersion,
-    capability_total,
-    capability_available,
-    gumroad_url,
-    demo_url,
-}: Props) {
+export default function Welcome({ laravelVersion, capability_total, capability_available, repo_url, demo_url }: Props) {
     const [locale, setLocale] = useState<Locale>('en-US');
 
     useEffect(() => {
@@ -57,7 +63,7 @@ export default function Welcome({
         saveLocale(next);
     };
 
-    const buyHref = gumroad_url ?? '#early-access';
+    const sourceHref = repo_url || 'https://github.com/mzet97/laravel-rust-saas-kit';
 
     return (
         <div className="min-h-screen bg-[#0F172A] font-sans text-slate-50 antialiased">
@@ -115,10 +121,10 @@ export default function Welcome({
                                 {t(locale, 'viewDemo')}
                             </a>
                             <a
-                                href={buyHref}
+                                href={sourceHref}
                                 className="rounded-lg border border-slate-600 px-5 py-2.5 text-sm font-medium hover:border-slate-400"
                             >
-                                Get the kit
+                                View on GitHub (MIT)
                             </a>
                         </div>
                         <p className="mt-4 text-xs text-slate-500">
@@ -166,26 +172,25 @@ export default function Welcome({
                 </section>
 
                 <section className="border-t border-slate-800 py-14">
-                    <h2 className="text-2xl font-semibold tracking-tight">Fair-code pricing, in plain math</h2>
+                    <h2 className="text-2xl font-semibold tracking-tight">100% Open Source (MIT License)</h2>
                     <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-400">
-                        One license for the whole kit. In months where revenue from apps built with the kit exceeds
-                        US$10,000, you donate 1% of that month’s gross revenue to the project. There is no paid edition
-                        and nothing is charged on this page.
+                        The entire codebase ships under the OSI-approved MIT License — free for personal and commercial
+                        applications, with zero royalties, no revenue restrictions, and no paid edition gates.
                     </p>
                     <div className="mt-8 overflow-x-auto">
                         <table className="w-full min-w-lg text-left text-sm">
                             <thead>
                                 <tr className="border-b border-slate-700 text-slate-400">
-                                    <th className="py-2 pr-4 font-medium">Your revenue</th>
-                                    <th className="py-2 pr-4 font-medium">Donation due</th>
-                                    <th className="py-2 font-medium">How it works</th>
+                                    <th className="py-2 pr-4 font-medium">Policy</th>
+                                    <th className="py-2 pr-4 font-medium">Terms</th>
+                                    <th className="py-2 font-medium">What it means</th>
                                 </tr>
                             </thead>
                             <tbody>
-                                {DONATE_EXAMPLES.map((row) => (
-                                    <tr key={row.revenue} className="border-b border-slate-800">
-                                        <td className="py-3 pr-4 font-mono text-slate-100">{row.revenue}</td>
-                                        <td className="py-3 pr-4 font-mono text-green-400">{row.due}</td>
+                                {MIT_HIGHLIGHTS.map((row) => (
+                                    <tr key={row.topic} className="border-b border-slate-800">
+                                        <td className="py-3 pr-4 font-mono text-slate-100">{row.topic}</td>
+                                        <td className="py-3 pr-4 font-mono text-green-400">{row.detail}</td>
                                         <td className="py-3 text-slate-400">{row.note}</td>
                                     </tr>
                                 ))}
@@ -221,28 +226,23 @@ export default function Welcome({
                 <section id="early-access" className="border-t border-slate-800 py-14">
                     <h2 className="text-2xl font-semibold tracking-tight">Get the kit</h2>
                     <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-400">
-                        The full source is open under the fair-code license. Commercial distribution runs through
-                        Gumroad (merchant of record, global taxes handled there).
+                        Clone the repository directly from GitHub under the MIT License or install the prebuilt{' '}
+                        <code className="font-mono text-slate-200">saas-kit</code> CLI from GitHub Releases.
                     </p>
                     <div className="mt-6 flex flex-wrap gap-3">
                         <a
-                            href={buyHref}
+                            href={sourceHref}
                             className="rounded-lg bg-[#22C55E] px-5 py-2.5 text-sm font-semibold text-[#0F172A] hover:bg-green-400"
                         >
-                            {gumroad_url ? 'Buy on Gumroad' : t(locale, 'earlyAccess')}
+                            Clone on GitHub (MIT)
                         </a>
                         <a
                             href="/docs/getting-the-kit"
                             className="rounded-lg border border-slate-600 px-5 py-2.5 text-sm font-medium hover:border-slate-400"
                         >
-                            After you buy: activation guide
+                            Quickstart guide
                         </a>
                     </div>
-                    {!gumroad_url && (
-                        <p className="mt-3 text-xs text-slate-500">
-                            Checkout opens at launch; the button joins Early Access until the product page is live.
-                        </p>
-                    )}
                 </section>
 
                 <section className="border-t border-slate-800 py-14">
@@ -250,16 +250,16 @@ export default function Welcome({
                     <dl className="mt-6 space-y-6">
                         {[
                             [
-                                'Is it really open source?',
-                                'It is fair-code: source-available under one license with a revenue donation clause. We say so openly — it is not OSI-approved open source.',
+                                'Is it really 100% open source?',
+                                'Yes — the entire codebase is licensed under the standard OSI-approved MIT License, with zero royalties or revenue restrictions.',
                             ],
                             [
-                                'What do I pay to start?',
-                                'Nothing. The clause only applies in months above US$10,000 of attributable revenue.',
+                                'What do I pay to start or scale?',
+                                'Nothing. Build and ship commercial SaaS products freely with zero royalties or licensing fees.',
                             ],
                             [
                                 'Can I see it working first?',
-                                'Yes — the live demo is the real app: billing, files, webhooks, AI and workflows run against real data.',
+                                'Yes — the live demo runs a real production SaaS built on top of this kit.',
                             ],
                             [
                                 'What if Laravel for Rust changes?',
@@ -276,8 +276,8 @@ export default function Welcome({
             </main>
 
             <footer className="border-t border-slate-800 py-6 text-center text-xs text-slate-500">
-                Laravel Rust SaaS Kit — fair-code: 1% donation in months above US$10,000 revenue (draft license, legal
-                review pending). Independent product, not affiliated with the Laravel team.
+                Laravel Rust SaaS Kit — 100% Open Source under the MIT License. Independent project, not affiliated with
+                the Laravel team.
             </footer>
         </div>
     );

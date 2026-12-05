@@ -1,6 +1,6 @@
 # ADR-013: Open Source with Revenue Donation Clause (supersedes ADR-009)
 
-- **Status:** Accepted (owner decision, 2026-12-02); license text is a draft pending legal review
+- **Status:** Superseded by [ADR-014](adr-014-mit-open-source-license.md) (2026-12-05 — migrated to 100% OSI-approved MIT License, no donation clause)
 
 **Context.** The owner replaced the Community (MIT) + Pro (proprietary) model with a single public codebase under one license carrying a donation duty above a revenue threshold.
 

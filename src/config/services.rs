@@ -42,22 +42,13 @@ pub struct Asaas {
     pub base_url: Option<String>,
 }
 
-/// Public demo target. The kit's own demo was replaced by the Nexus
-/// Service demo (independent deployment); the landing points there.
+/// Public demo target. The kit's own demo points to the hosted Nexus
+/// Service showcase (independent deployment).
 #[derive(Debug, Clone, Section)]
 pub struct Site {
     #[env("DEMO_URL")]
     /// Public URL for the hosted demo, when configured.
     pub demo_url: Option<String>,
-}
-
-/// Merchant-of-record product page (Gumroad). When unset, the landing
-/// falls back to the download/early-access path — never a dead checkout.
-#[derive(Debug, Clone, Section)]
-pub struct Commerce {
-    #[env("GUMROAD_PRODUCT_URL")]
-    /// Gumroad url.
-    pub gumroad_url: Option<String>,
 }
 
 #[derive(Debug, Clone, Section)]

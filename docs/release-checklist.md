@@ -40,8 +40,7 @@ NOT Production Ready yet: external publication (owner destination + authorizatio
 physical packaging and publication remain open. Everything checked
 above is reproducible from the linked commands.
 
-## Licensing (fair-code model, ADR-013) — verified 2026-12-02
-- [x] Clause consistency (US$10,000 threshold, 1% rate, 30-day window) identical across LICENSE, FAQ, README and ADR-013 — enforced by `scripts/check-licensing.sh` in CI, with a proven negative test.
-- [x] No current-license claims from the old MIT/proprietary model in public surfaces (landing footer and Features subtitle corrected).
-- [x] License map published in THIRD_PARTY_NOTICES.md (LICENSE = project code; LICENSE.md = upstream skeleton MIT retained; old drafts superseded history).
-- [ ] Legal review of the donation clause (enforceability, tax treatment, donation channel + reporting format) — external counsel, owner decision. NOT verified by this checklist.
+## Licensing (100% MIT Open Source, ADR-014) — verified 2026-12-05
+- [x] Standard OSI-approved MIT License across `LICENSE`, `Cargo.toml` (`license = "MIT"`), `package.json` (`"license": "MIT"`), `README.md`, and ADR-014 — enforced by `scripts/check-licensing.sh` in CI.
+- [x] Zero fair-code, revenue-donation, or Gumroad claims remaining on any public surface; legacy files (`COMMERCIAL-LICENSE-FAQ.md`, `LICENSE-PRO-DRAFT`, `LICENSE-COMMUNITY`, `docs/commercial/gumroad-product.md`) deleted.
+- [x] License map published in `THIRD_PARTY_NOTICES.md` (`LICENSE` = project MIT; `LICENSE.md` = upstream Laravel skeleton MIT retained).

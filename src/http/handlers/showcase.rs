@@ -73,7 +73,11 @@ pub fn docs_topics() -> Vec<serde_json::Value> {
         ("public-api", "Reference", "Public API"),
         ("saas-kit-cli", "Reference", "saas-kit CLI"),
         ("testing", "Reference", "Testing"),
-        ("getting-the-kit", "Commerce", "Getting the Kit (Purchase & Activation)"),
+        (
+            "getting-the-kit",
+            "Getting Started",
+            "Getting the Kit (Clone & Quickstart)",
+        ),
         (
             "rust-api-reference",
             "Reference",

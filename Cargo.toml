@@ -3,8 +3,8 @@ name = "laravel-rust-saas-kit"
 version = "0.1.0"
 edition = "2024"
 rust-version = "1.99"
-description = "Commercial SaaS starter kit on Laravel for Rust: auth, organizations and RBAC, Stripe/Asaas billing, durable workflows, usage metering, files, webhooks, AI gateway and platform admin."
-license-file = "LICENSE"
+description = "Open-source (MIT) SaaS starter kit on Laravel for Rust: auth, mandatory MFA, organizations and typed RBAC, Stripe/Asaas billing, durable workflows, usage metering, files, webhooks, AI gateway and platform admin."
+license = "MIT"
 repository = "https://github.com/mzet97/laravel-rust-saas-kit"
 documentation = "https://github.com/mzet97/laravel-rust-saas-kit/tree/main/docs"
 readme = "README.md"
@@ -17,8 +17,8 @@ name = "app"
 
 [features]
 default = ["pro"]
-# Pro edition modules (tenancy, billing, workflows, admin, AI...).
-# Build the Community edition with: cargo build --no-default-features
+# Optional composition switch for full SaaS modules (tenancy, billing, workflows, admin, AI...).
+# Both minimal (--no-default-features) and full builds are 100% open source under the MIT License.
 pro = []
 
 [dependencies]

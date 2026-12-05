@@ -2,16 +2,16 @@
 
 > Build your next SaaS with Rust, without rebuilding the foundations.
 
-A commercial SaaS starter kit built natively on [Laravel for Rust](https://laravel.com/rust) — typed models, queues, durable workflows, auth, and Inertia + React in one Rust framework. **Independent product: no official affiliation, certification, or endorsement by the Laravel team is claimed.**
+A 100% open-source (MIT) SaaS starter kit built natively on [Laravel for Rust](https://laravel.com/rust) — typed models, mandatory MFA, organizations & typed RBAC, Stripe/Asaas billing, queues, durable workflows, and Inertia + React in one Rust framework. **Independent project: no official affiliation, certification, or endorsement by the Laravel team is claimed.**
 
-## Editions
+## Build Profiles (100% MIT Open Source)
 
-| | Community build | Full build |
+| | Minimal build (`--no-default-features`) | Full build (default `pro` feature) |
 |---|---|---|
-| License | Open source with revenue donation clause (`LICENSE`) | Same license — no paid edition |
-| Includes | Auth foundation, dashboard shell, React/Inertia/Tailwind, Projects example, Docker local stack, `saas-kit` CLI | Multi-tenancy, organizations, RBAC, Stripe billing, entitlements, durable workflows, admin, audit, API keys, webhooks |
+| License | **MIT License** (`LICENSE`) — 100% open source | **MIT License** (`LICENSE`) — 100% open source |
+| Includes | Auth foundation, mandatory MFA, dashboard shell, React/Inertia/Tailwind, Projects example, Docker local stack, `saas-kit` CLI | Everything in Minimal + multi-tenancy, organizations, typed RBAC, Stripe/Asaas billing, entitlements, durable workflows, admin, audit, API keys, webhooks, files, AI gateway |
 
-The project is open source with one rule: in months where revenue from apps built with the kit exceeds US$10,000, you donate 1% of that month's gross revenue to the project (see `COMMERCIAL-LICENSE-FAQ.md`; draft license, legal review pending). No charges are made by this repository.
+The entire project is **100% open source under the OSI-approved MIT License** — free for personal and commercial use with zero royalties, no revenue restrictions, and no DRM.
 
 ## Quick Start (Community)
 
@@ -85,4 +85,4 @@ Spec-Driven Development: `.specify/memory/constitution.md` governs; specs in `sp
 
 ## License
 
-One license for the whole codebase — see `LICENSE` and `COMMERCIAL-LICENSE-FAQ.md` (draft, requires legal review; strictly a fair-code/source-available model, not OSI-approved). Third-party notices: `THIRD_PARTY_NOTICES.md`.
+100% Open Source under the **MIT License** — see [LICENSE](LICENSE) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Free for personal and commercial use, with zero royalties and no DRM.

@@ -39,7 +39,7 @@ async function enrollMfa(page: Page) {
 test('landing, features and docs render', async ({ page }) => {
     await page.goto(BASE + '/');
     await expect(page.getByText('Ship your SaaS in Rust')).toBeVisible();
-    await expect(page.getByText('Fair-code pricing, in plain math')).toBeVisible();
+    await expect(page.getByText('100% Open Source (MIT License)')).toBeVisible();
 
     await page.goto(BASE + '/features');
     await expect(page.getByText('Every framework capability, mapped')).toBeVisible();

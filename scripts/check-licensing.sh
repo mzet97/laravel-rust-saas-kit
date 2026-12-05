@@ -1,43 +1,47 @@
 #!/bin/sh
-# Licensing consistency audit for the fair-code model (ADR-013).
-# Fails (exit 1) when the donation clause (threshold, rate, due window)
-# diverges between public surfaces, when current-license claims from
-# the old MIT/proprietary model survive outside history, or when a
-# generated artifact lacks the unified license.
+# Licensing consistency audit for 100% Open Source MIT (ADR-014).
+# Fails (exit 1) when LICENSE is not standard MIT, Cargo.toml / package.json
+# diverge from MIT, legacy fair-code / donation / Gumroad claims survive on
+# public surfaces, or legacy license drafts exist in the repo or artifacts.
 set -u
 
 FAIL=0
 err() { echo "LICENSING GAP: $1"; FAIL=1; }
 
-# 1. The clause numbers must be identical in the source-of-truth files.
-for f in LICENSE COMMERCIAL-LICENSE-FAQ.md README.md docs/decisions/adr-013-open-source-donation-model.md; do
-    grep -q "US\$10,000" "$f" || err "$f lost the US\$10,000 threshold"
-    grep -qE "donate 1%|donation of 1%|1% of that month|1% monthly" "$f" || err "$f lost the 1% rate"
+# 1. Source-of-truth license files and manifests must declare standard MIT.
+grep -q "^MIT License$" LICENSE || err "LICENSE is missing the standard MIT header"
+grep -q "Permission is hereby granted, free of charge" LICENSE || err "LICENSE is missing the standard MIT grant text"
+if grep -qiE "US\\\$10,000|donation|fair-code|source-available|DRAFT" LICENSE; then
+    err "LICENSE still contains fair-code or donation clause terms"
+fi
+
+grep -q '^license = "MIT"$' Cargo.toml || err 'Cargo.toml must declare license = "MIT"'
+grep -q '"license": "MIT"' package.json || err 'package.json must declare "license": "MIT"'
+grep -q "MIT" README.md || err "README.md must state the MIT License"
+
+# 2. Legacy fair-code / paid-edition / Gumroad files must stay deleted.
+for obsolete in COMMERCIAL-LICENSE-FAQ.md LICENSE-PRO-DRAFT LICENSE-COMMUNITY docs/commercial/gumroad-product.md; do
+    if [ -e "$obsolete" ]; then
+        err "obsolete file still exists: $obsolete"
+    fi
 done
-grep -q "30 days" LICENSE || err "LICENSE lost the 30-day due window"
 
-# 2. Old-model claims must not appear as current statements in public
-#    surfaces (superseded files and history sections are exempt).
-if grep -rn "Community edition (MIT" resources/js/ README.md 2>/dev/null; then
-    err "stale MIT edition claim in a public surface"
-fi
-if grep -rn "Pro — planned\|not yet sold\|proprietary draft license" resources/js/pages/ src/ 2>/dev/null; then
-    err "stale paid-edition claim in a public surface"
+# 3. No stale fair-code, donation clause, or Gumroad claims on public surfaces.
+if grep -rniE "US\\\$10,000|donation clause|donate 1%|1% of that month|fair-code|source-available|COMMERCIAL-LICENSE-FAQ|Gumroad|GUMROAD_PRODUCT_URL|not yet sold|proprietary draft license" \
+    README.md resources/js/ src/ scripts/package-release.sh 2>/dev/null; then
+    err "stale fair-code / donation / Gumroad reference found on a public surface"
 fi
 
-# 3. Generated artifacts carry the unified license and FAQ, and the
-#    community artifact never carries the proprietary draft.
+# 4. Generated artifacts carry LICENSE (MIT) and never legacy drafts.
 if [ -d dist/early-access ]; then
     tar -tzf dist/early-access/laravel-rust-saas-kit-community-*.tar.gz 2>/dev/null | grep -q "LICENSE$" \
-        || err "community artifact is missing LICENSE"
-    tar -tzf dist/early-access/laravel-rust-saas-kit-community-*.tar.gz 2>/dev/null | grep -q "COMMERCIAL-LICENSE-FAQ.md" \
-        || err "community artifact is missing the licensing FAQ"
-    if tar -tzf dist/early-access/laravel-rust-saas-kit-community-*.tar.gz 2>/dev/null | grep -q "LICENSE-PRO-DRAFT"; then
-        err "community artifact still ships the proprietary draft"
+        || err "minimal artifact is missing LICENSE"
+    if tar -tzf dist/early-access/laravel-rust-saas-kit-community-*.tar.gz 2>/dev/null | grep -qE "LICENSE-PRO-DRAFT|COMMERCIAL-LICENSE-FAQ"; then
+        err "minimal artifact still ships legacy fair-code files"
     fi
 fi
 
 if [ "$FAIL" -eq 0 ]; then
-    echo "Licensing audit: OK (clause consistent, no stale claims, artifacts carry LICENSE + FAQ)"
+    echo "Licensing audit: OK (100% MIT open source, no donation/fair-code/Gumroad leftovers)"
 fi
 exit $FAIL

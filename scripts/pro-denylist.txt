@@ -6,7 +6,6 @@ target/
 node_modules/
 dist/
 test-results/
-LICENSE-PRO-DRAFT
 database/migrations/0001_01_01_000005_create_organizations_tables.rs
 database/migrations/0001_01_01_000006_create_workflow_tables.rs
 database/migrations/0001_01_01_000007_create_features_table.rs

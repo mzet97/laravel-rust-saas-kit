@@ -28,8 +28,8 @@ Critical operations MUST emit structured diagnostics sufficient to investigate f
 ## Principle VIII — Developer Experience
 The product MUST be simple to install, configure, understand, modify, and deploy. A developer MUST be able to run the Community edition locally without commercial services. The `saas-kit` CLI (`setup`, `doctor`, `make:module`) is part of this principle.
 
-## Principle IX — Commercial Readiness (amended by ADR-013, 2026-12-02: the edition model is now a single open-source license with a revenue donation clause — above US$10,000/month attributable revenue, 1% monthly donation; see LICENSE and COMMERCIAL-LICENSE-FAQ.md)
-The application MUST be distributable, documented, licensable, and prepared for commercial use. Community (MIT, original code) and Pro (proprietary draft, subject to legal review) editions MUST be separable by an auditable allowlist process. No invasive DRM and no mandatory remote license server.
+## Principle IX — Open-Source Readiness (amended by ADR-014, 2026-12-05: 100% OSI-approved MIT License, no donation clause)
+The application MUST be cleanly distributable, documented, and 100% open source under the standard MIT License (`LICENSE`). The Cargo `pro` feature (`--no-default-features` vs. default full build) is strictly a technical composition switch, never a paid edition gate. No DRM, no mandatory remote license server, and no revenue-share or donation clauses.
 
 ## Principle X — No Overengineering
 Boundaries MUST be explicit without layers, interfaces, or abstractions that bring no verifiable benefit. Follow the Laravel Rust skeleton conventions; adapt structure only with recorded justification. Copying a component to vary one behavior is prohibited when a hook, generic, or extension point can express the difference.

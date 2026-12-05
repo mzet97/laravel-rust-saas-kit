@@ -273,7 +273,7 @@ jobs:
                   package="saas-kit-${version}-${TARGET}"
                   mkdir -p "dist-cli/${package}"
                   cp "target/${TARGET}/release/saas-kit" "dist-cli/${package}/"
-                  cp LICENSE COMMERCIAL-LICENSE-FAQ.md "dist-cli/${package}/"
+                  cp LICENSE "dist-cli/${package}/"
                   tar -czf "dist-cli/${package}.tar.gz" -C dist-cli "$package"
 
             - name: Package Windows binary
@@ -284,7 +284,7 @@ jobs:
                   $package = "saas-kit-$version-$env:TARGET"
                   New-Item -ItemType Directory -Force "dist-cli/$package" | Out-Null
                   Copy-Item "target/$env:TARGET/release/saas-kit.exe" "dist-cli/$package/"
-                  Copy-Item LICENSE, COMMERCIAL-LICENSE-FAQ.md "dist-cli/$package/"
+                  Copy-Item LICENSE "dist-cli/$package/"
                   Compress-Archive -Path "dist-cli/$package" -DestinationPath "dist-cli/$package.zip"
 
             - name: Attest CLI archive
