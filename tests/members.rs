@@ -27,6 +27,7 @@ async fn owners_can_change_roles_and_remove_members(app: Application) -> laravel
         organization.id, membership.id
     ))
     .acting_as(&owner)
+    .with_session(serde_json::json!({"mfa.verified": true}))
     .json(json!({ "role": "admin" }))
     .await
     .assert_ok()
@@ -37,6 +38,7 @@ async fn owners_can_change_roles_and_remove_members(app: Application) -> laravel
         organization.id, membership.id
     ))
     .acting_as(&owner)
+    .with_session(serde_json::json!({"mfa.verified": true}))
     .await
     .assert_ok();
 
@@ -59,6 +61,7 @@ async fn plain_members_cannot_manage_members(app: Application) -> laravel::Resul
         organization.id, target_membership.id
     ))
     .acting_as(&member)
+    .with_session(serde_json::json!({"mfa.verified": true}))
     .json(json!({ "role": "admin" }))
     .await
     .assert_forbidden();
@@ -81,6 +84,7 @@ async fn the_last_owner_cannot_be_demoted_or_removed(app: Application) -> larave
         organization.id, owner_membership.id
     ))
     .acting_as(&owner)
+    .with_session(serde_json::json!({"mfa.verified": true}))
     .json(json!({ "role": "member" }))
     .await
     .assert_unprocessable();
@@ -90,6 +94,7 @@ async fn the_last_owner_cannot_be_demoted_or_removed(app: Application) -> larave
         organization.id, owner_membership.id
     ))
     .acting_as(&owner)
+    .with_session(serde_json::json!({"mfa.verified": true}))
     .await
     .assert_unprocessable();
 
@@ -106,12 +111,14 @@ async fn ownership_transfer_swaps_roles_and_pointer(app: Application) -> laravel
     // Non-owner cannot transfer.
     app.post(format!("/api/v1/organizations/{}/transfer-ownership", organization.id))
         .acting_as(&member)
+        .with_session(serde_json::json!({"mfa.verified": true}))
         .json(json!({ "user_id": member.id }))
         .await
         .assert_forbidden();
 
     app.post(format!("/api/v1/organizations/{}/transfer-ownership", organization.id))
         .acting_as(&owner)
+        .with_session(serde_json::json!({"mfa.verified": true}))
         .json(json!({ "user_id": member.id }))
         .await
         .assert_ok()
@@ -152,6 +159,7 @@ async fn memberships_of_other_tenants_are_hidden(app: Application) -> laravel::R
         foreign.id, membership.id
     ))
     .acting_as(&outsider)
+    .with_session(serde_json::json!({"mfa.verified": true}))
     .json(json!({ "role": "admin" }))
     .await
     .assert_not_found();

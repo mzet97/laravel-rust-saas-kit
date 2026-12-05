@@ -12,7 +12,9 @@ description = "Synthetic secret used to test the scanner"
 regex = '''TEST_SECRET_[A-Z0-9]{20}'''
 keywords = ["TEST_SECRET_"]
 EOF
-printf '%s\n' 'TEST_CREDENTIAL="TEST_SECRET_0123456789ABCDEF0123"' > "$fixture_dir/fixture.env"
+synthetic_secret='TEST_SECRET_'
+synthetic_secret="${synthetic_secret}0123456789ABCDEF0123"
+printf 'TEST_CREDENTIAL="%s"\n' "$synthetic_secret" > "$fixture_dir/fixture.env"
 set +e
 "$scanner" dir --config "$fixture_dir/gitleaks.toml" --redact --no-banner --exit-code 1 "$fixture_dir" >/dev/null 2>&1
 status=$?

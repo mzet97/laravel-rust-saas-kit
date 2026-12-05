@@ -51,7 +51,7 @@ pub async fn store(
         organization: &tenant.organization,
         user: &*user,
         url: &input.url,
-        secret: &secret,
+        secret_encrypted: &laravel::crypt::encrypt_string(&secret)?,
         events: input.events.clone(),
     })
     .await?;
@@ -145,7 +145,7 @@ pub async fn web_store(
         organization: &tenant.organization,
         user: &*user,
         url: &input.url,
-        secret: &secret,
+        secret_encrypted: &laravel::crypt::encrypt_string(&secret)?,
         events: input.events.clone(),
     })
     .await?;

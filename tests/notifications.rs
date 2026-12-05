@@ -37,6 +37,7 @@ async fn creating_an_invitation_dispatches_the_email(app: Application) -> larave
 
     app.post(format!("/api/v1/organizations/{}/invitations", organization.id))
         .acting_as(&owner)
+        .with_session(serde_json::json!({"mfa.verified": true}))
         .json(json!({ "email": "new-member@example.com", "role": "member" }))
         .await
         .assert_ok();
@@ -54,27 +55,41 @@ async fn notification_center_is_per_user_and_marks_read(app: Application) -> lar
 
     app::actions::notify::notify_user(owner.id, None, "Hello", "First notification").await?;
 
-    let listed = app.get("/api/v1/notifications").acting_as(&owner).await;
+    let listed = app
+        .get("/api/v1/notifications")
+        .acting_as(&owner)
+        .with_session(serde_json::json!({"mfa.verified": true}))
+        .await;
     listed.assert_ok();
     let body = listed.json();
     assert_eq!(body["unread"], 1);
     let notification_id = body["notifications"][0]["id"].as_i64().unwrap();
 
     // Another user sees nothing and cannot mark it read.
-    let foreign = app.get("/api/v1/notifications").acting_as(&other).await;
+    let foreign = app
+        .get("/api/v1/notifications")
+        .acting_as(&other)
+        .with_session(serde_json::json!({"mfa.verified": true}))
+        .await;
     assert_eq!(foreign.json()["unread"], 0);
 
     app.post(format!("/api/v1/notifications/{notification_id}/read"))
         .acting_as(&other)
+        .with_session(serde_json::json!({"mfa.verified": true}))
         .await
         .assert_not_found();
 
     app.post(format!("/api/v1/notifications/{notification_id}/read"))
         .acting_as(&owner)
+        .with_session(serde_json::json!({"mfa.verified": true}))
         .await
         .assert_ok();
 
-    let after = app.get("/api/v1/notifications").acting_as(&owner).await;
+    let after = app
+        .get("/api/v1/notifications")
+        .acting_as(&owner)
+        .with_session(serde_json::json!({"mfa.verified": true}))
+        .await;
     assert_eq!(after.json()["unread"], 0);
 
     Ok(())
@@ -86,6 +101,7 @@ async fn preferences_mute_operational_but_never_transactional(app: Application) 
 
     app.put("/api/v1/notifications/preferences")
         .acting_as(&user)
+        .with_session(serde_json::json!({"mfa.verified": true}))
         .json(json!({ "category": "operational", "in_app": false, "mail": false }))
         .await
         .assert_ok()
@@ -107,7 +123,11 @@ async fn preferences_mute_operational_but_never_transactional(app: Application) 
         .await?
     );
 
-    let listed = app.get("/api/v1/notifications").acting_as(&user).await;
+    let listed = app
+        .get("/api/v1/notifications")
+        .acting_as(&user)
+        .with_session(serde_json::json!({"mfa.verified": true}))
+        .await;
     assert_eq!(listed.json()["unread"], 1);
 
     Ok(())

@@ -25,6 +25,15 @@ pub struct User {
     #[serde(skip)]
     /// Api token.
     pub api_token: Option<String>,
+    #[serde(skip)]
+    /// Encrypted TOTP secret.
+    pub mfa_secret_encrypted: Option<String>,
+    #[default]
+    /// Whether TOTP enrollment is complete.
+    pub mfa_enabled: bool,
+    #[serde(skip)]
+    /// Last accepted TOTP counter, preventing replay.
+    pub mfa_last_step: Option<i64>,
     #[default]
     /// Is platform admin.
     pub is_platform_admin: bool,

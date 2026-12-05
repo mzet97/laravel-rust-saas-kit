@@ -9,13 +9,21 @@ async fn users_can_verify_their_email_from_the_mailed_link(app: Application) -> 
     let mail = mail::fake();
     let user = User::factory().unverified().create().await?;
 
-    app.post("/verify-email").acting_as(&user).await.assert_redirect();
+    app.post("/verify-email")
+        .acting_as(&user)
+        .with_session(serde_json::json!({"mfa.verified": true}))
+        .await
+        .assert_redirect();
 
     let emails = mail.queued::<VerificationEmail>();
     assert_eq!(emails.len(), 1);
     let link = emails[0].mailable().url.clone();
 
-    app.get(&link).acting_as(&user).await.assert_redirect_to("/dashboard");
+    app.get(&link)
+        .acting_as(&user)
+        .with_session(serde_json::json!({"mfa.verified": true}))
+        .await
+        .assert_redirect_to("/dashboard");
 
     let reloaded = User::find_or_fail(user.id).await?;
     assert!(reloaded.email_verified_at.is_some());
@@ -51,7 +59,7 @@ async fn users_can_reset_their_password_from_the_mailed_token(app: Application) 
     app.post("/login")
         .form([("email", user.email.as_str()), ("password", "brand-new-password")])
         .await
-        .assert_redirect_to("/dashboard");
+        .assert_redirect_to("/mfa/setup");
 
     Ok(())
 }

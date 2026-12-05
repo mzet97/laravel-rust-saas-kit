@@ -27,6 +27,7 @@ async fn invited_user_can_accept_and_join(app: Application) -> laravel::Result<(
 
     app.post(format!("/invitations/{token}/accept"))
         .acting_as(&invitee)
+        .with_session(serde_json::json!({"mfa.verified": true}))
         .await
         .assert_ok();
 
@@ -39,6 +40,7 @@ async fn invited_user_can_accept_and_join(app: Application) -> laravel::Result<(
     // Second accept: token already used -> hidden.
     app.post(format!("/invitations/{token}/accept"))
         .acting_as(&invitee)
+        .with_session(serde_json::json!({"mfa.verified": true}))
         .await
         .assert_not_found();
 
@@ -55,6 +57,7 @@ async fn invitation_for_another_email_is_forbidden(app: Application) -> laravel:
 
     app.post(format!("/invitations/{token}/accept"))
         .acting_as(&stranger)
+        .with_session(serde_json::json!({"mfa.verified": true}))
         .await
         .assert_forbidden();
 
@@ -67,6 +70,7 @@ async fn unknown_tokens_are_hidden(app: Application) -> laravel::Result<()> {
 
     app.post("/invitations/not-a-real-token/accept")
         .acting_as(&user)
+        .with_session(serde_json::json!({"mfa.verified": true}))
         .await
         .assert_not_found();
 

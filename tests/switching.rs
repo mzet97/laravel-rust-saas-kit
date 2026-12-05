@@ -47,6 +47,7 @@ async fn switching_to_a_foreign_organization_is_hidden(app: Application) -> lara
 
     app.post(format!("/organizations/{}/switch", foreign.id))
         .acting_as(&user)
+        .with_session(serde_json::json!({"mfa.verified": true}))
         .await
         .assert_not_found();
 
@@ -60,6 +61,7 @@ async fn members_can_switch_organizations(app: Application) -> laravel::Result<(
 
     app.post(format!("/organizations/{}/switch", organization.id))
         .acting_as(&user)
+        .with_session(serde_json::json!({"mfa.verified": true}))
         .await
         .assert_redirect_to("/dashboard");
 

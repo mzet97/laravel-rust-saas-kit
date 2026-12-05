@@ -1,6 +1,8 @@
 #[cfg(feature = "pro")]
 /// Deliver webhook.
 pub mod deliver_webhook;
+/// Prune expired audit records.
+pub mod prune_audit_logs;
 #[cfg(feature = "pro")]
 /// Prune expired invitations.
 pub mod prune_expired_invitations;

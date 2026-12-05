@@ -10,6 +10,7 @@ async fn users_can_update_their_profile_name(app: Application) -> laravel::Resul
     app.post("/profile")
         .from("/profile")
         .acting_as(&user)
+        .with_session(serde_json::json!({"mfa.verified": true}))
         .form([("name", "Renamed User")])
         .await
         .assert_redirect();
@@ -26,6 +27,7 @@ async fn password_change_requires_the_current_password(app: Application) -> lara
     app.post("/profile/password")
         .from("/profile")
         .acting_as(&user)
+        .with_session(serde_json::json!({"mfa.verified": true}))
         .form([
             ("current_password", "wrong-current"),
             ("password", "new-password-1"),
@@ -37,6 +39,7 @@ async fn password_change_requires_the_current_password(app: Application) -> lara
     app.post("/profile/password")
         .from("/profile")
         .acting_as(&user)
+        .with_session(serde_json::json!({"mfa.verified": true}))
         .form([
             ("current_password", "password"),
             ("password", "new-password-1"),
@@ -48,7 +51,7 @@ async fn password_change_requires_the_current_password(app: Application) -> lara
     app.post("/login")
         .form([("email", user.email.as_str()), ("password", "new-password-1")])
         .await
-        .assert_redirect_to("/dashboard");
+        .assert_redirect_to("/mfa/setup");
 
     Ok(())
 }
@@ -64,6 +67,7 @@ async fn locale_preference_persists_and_validates(app: Application) -> laravel::
 
     app.put("/api/v1/profile/locale")
         .acting_as(&user)
+        .with_session(serde_json::json!({"mfa.verified": true}))
         .json(json!({ "locale": "pt-BR", "timezone": "America/Sao_Paulo" }))
         .await
         .assert_ok()
@@ -71,6 +75,7 @@ async fn locale_preference_persists_and_validates(app: Application) -> laravel::
 
     app.put("/api/v1/profile/locale")
         .acting_as(&user)
+        .with_session(serde_json::json!({"mfa.verified": true}))
         .json(json!({ "locale": "xx-YY" }))
         .await
         .assert_unprocessable();

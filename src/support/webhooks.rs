@@ -97,8 +97,11 @@ pub fn sign(secret: &str, timestamp: i64, payload: &str) -> String {
 /// answers and pins those answers for the lifetime of its HTTP client.
 pub fn validate_destination(url: &str) -> Result<(), String> {
     let parsed = reqwest::Url::parse(url).map_err(|_| "Webhook URL is invalid".to_string())?;
-    if !matches!(parsed.scheme(), "http" | "https") {
-        return Err("Webhook URL must use http:// or https://".to_string());
+    if parsed.scheme() != "https" {
+        return Err("Webhook URL must use https://".to_string());
+    }
+    if !parsed.username().is_empty() || parsed.password().is_some() {
+        return Err("Webhook URL must not include credentials".to_string());
     }
     let host = parsed
         .host_str()

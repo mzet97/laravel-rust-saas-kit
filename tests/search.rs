@@ -17,24 +17,34 @@ async fn search_only_returns_the_callers_tenant_data(app: Application) -> larave
 
     app.post("/api/v1/projects")
         .acting_as(&owner)
+        .with_session(serde_json::json!({"mfa.verified": true}))
         .json(json!({ "name": "Apollo Roadmap" }))
         .await
         .assert_ok();
 
     app.post("/api/v1/files")
         .acting_as(&owner)
+        .with_session(serde_json::json!({"mfa.verified": true}))
         .json(json!({ "name": "apollo-notes.txt", "content_base64": b64("x") }))
         .await
         .assert_ok();
 
-    let own = app.get("/api/v1/search?q=apollo").acting_as(&owner).await;
+    let own = app
+        .get("/api/v1/search?q=apollo")
+        .acting_as(&owner)
+        .with_session(serde_json::json!({"mfa.verified": true}))
+        .await;
     own.assert_ok();
     let body = own.json();
     assert_eq!(body["projects"].as_array().unwrap().len(), 1);
     assert_eq!(body["files"].as_array().unwrap().len(), 1);
 
     // The outsider finds nothing: no results, no snippets, no counts.
-    let foreign = app.get("/api/v1/search?q=apollo").acting_as(&outsider).await;
+    let foreign = app
+        .get("/api/v1/search?q=apollo")
+        .acting_as(&outsider)
+        .with_session(serde_json::json!({"mfa.verified": true}))
+        .await;
     foreign.assert_ok();
     let body = foreign.json();
     assert!(body["projects"].as_array().unwrap().is_empty());
@@ -44,6 +54,7 @@ async fn search_only_returns_the_callers_tenant_data(app: Application) -> larave
     // Empty query is a valid no-op.
     app.get("/api/v1/search")
         .acting_as(&owner)
+        .with_session(serde_json::json!({"mfa.verified": true}))
         .await
         .assert_ok()
         .assert_json(json!({ "projects": [], "files": [], "organizations": [] }));

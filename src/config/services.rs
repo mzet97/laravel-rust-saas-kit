@@ -47,6 +47,7 @@ pub struct Asaas {
 #[derive(Debug, Clone, Section)]
 pub struct Site {
     #[env("DEMO_URL")]
+    /// Public URL for the hosted demo, when configured.
     pub demo_url: Option<String>,
 }
 

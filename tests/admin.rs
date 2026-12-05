@@ -7,13 +7,29 @@ use app::models::{AuditLog, User};
 async fn platform_admin_is_required_and_not_disclosed(app: Application) -> laravel::Result<()> {
     let member = User::factory().create().await?;
 
-    app.get("/admin").acting_as(&member).await.assert_not_found();
-    app.get("/admin/audit").acting_as(&member).await.assert_not_found();
+    app.get("/admin")
+        .acting_as(&member)
+        .with_session(serde_json::json!({"mfa.verified": true}))
+        .await
+        .assert_not_found();
+    app.get("/admin/audit")
+        .acting_as(&member)
+        .with_session(serde_json::json!({"mfa.verified": true}))
+        .await
+        .assert_not_found();
 
     let admin = User::factory().platform_admin().create().await?;
 
-    app.get("/admin").acting_as(&admin).await.assert_ok();
-    app.get("/admin/audit").acting_as(&admin).await.assert_ok();
+    app.get("/admin")
+        .acting_as(&admin)
+        .with_session(serde_json::json!({"mfa.verified": true}))
+        .await
+        .assert_ok();
+    app.get("/admin/audit")
+        .acting_as(&admin)
+        .with_session(serde_json::json!({"mfa.verified": true}))
+        .await
+        .assert_ok();
 
     Ok(())
 }
@@ -24,6 +40,7 @@ async fn tenant_actions_leave_an_audit_trail(app: Application) -> laravel::Resul
 
     app.post("/api/v1/projects")
         .acting_as(&owner)
+        .with_session(serde_json::json!({"mfa.verified": true}))
         .json(json!({ "name": "Audited Project" }))
         .await
         .assert_ok();
@@ -46,11 +63,13 @@ async fn platform_admins_can_toggle_user_feature_flags(app: Application) -> lara
     // Members cannot even see the surface.
     app.get(format!("/api/v1/admin/users/{}/flags", member.id))
         .acting_as(&member)
+        .with_session(serde_json::json!({"mfa.verified": true}))
         .await
         .assert_not_found();
 
     app.put(format!("/api/v1/admin/users/{}/flags", member.id))
         .acting_as(&admin)
+        .with_session(serde_json::json!({"mfa.verified": true}))
         .json(json!({ "name": "early_access", "value": true }))
         .await
         .assert_ok()
@@ -59,6 +78,7 @@ async fn platform_admins_can_toggle_user_feature_flags(app: Application) -> lara
     let listed = app
         .get(format!("/api/v1/admin/users/{}/flags", member.id))
         .acting_as(&admin)
+        .with_session(serde_json::json!({"mfa.verified": true}))
         .await;
     listed.assert_ok();
     let flags = listed.json()["flags"].as_array().unwrap().clone();
@@ -68,6 +88,7 @@ async fn platform_admins_can_toggle_user_feature_flags(app: Application) -> lara
     // Unknown flags 404 without touching the store.
     app.put(format!("/api/v1/admin/users/{}/flags", member.id))
         .acting_as(&admin)
+        .with_session(serde_json::json!({"mfa.verified": true}))
         .json(json!({ "name": "no_such_flag", "value": true }))
         .await
         .assert_not_found();
@@ -82,11 +103,13 @@ async fn failed_jobs_inspection_is_platform_admin_only(app: Application) -> lara
 
     app.get("/api/v1/admin/failed-jobs")
         .acting_as(&member)
+        .with_session(serde_json::json!({"mfa.verified": true}))
         .await
         .assert_not_found();
 
     app.get("/api/v1/admin/failed-jobs")
         .acting_as(&admin)
+        .with_session(serde_json::json!({"mfa.verified": true}))
         .await
         .assert_ok()
         .assert_json(json!({ "failed_jobs": [] }));
@@ -101,10 +124,15 @@ async fn metrics_are_platform_admin_only_and_real(app: Application) -> laravel::
 
     app.get("/api/v1/admin/metrics")
         .acting_as(&member)
+        .with_session(serde_json::json!({"mfa.verified": true}))
         .await
         .assert_not_found();
 
-    let response = app.get("/api/v1/admin/metrics").acting_as(&admin).await;
+    let response = app
+        .get("/api/v1/admin/metrics")
+        .acting_as(&admin)
+        .with_session(serde_json::json!({"mfa.verified": true}))
+        .await;
     response.assert_ok();
     let body = response.json();
     assert!(body["users"].as_i64().unwrap() >= 2);

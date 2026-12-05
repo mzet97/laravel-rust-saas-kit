@@ -39,6 +39,7 @@ async fn pix_endpoint_refuses_without_configuration(app: Application) -> laravel
 
     app.post("/api/v1/billing/asaas/pix")
         .acting_as(&owner)
+        .with_session(serde_json::json!({"mfa.verified": true}))
         .json(json!({
             "customer_name": "Maria Silva",
             "customer_email": "maria@example.com",

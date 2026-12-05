@@ -3,7 +3,7 @@
 use hmac::{Hmac, Mac};
 use laravel::http::client;
 use laravel::testing::prelude::*;
-use sha2::Sha256;
+use sha2::{Digest, Sha256};
 
 use app::actions::tenancy;
 use app::models::{IncomingWebhookEvent, Subscription, User};
@@ -71,6 +71,7 @@ async fn subscription_webhooks_sync_state_and_dedupe(app: Application) -> larave
         }}
     })
     .to_string();
+    let payload_hash = hex::encode(Sha256::digest(payload.as_bytes()));
 
     app.post("/api/webhooks/stripe")
         .header("stripe-signature", signature_header(&payload))
@@ -98,6 +99,12 @@ async fn subscription_webhooks_sync_state_and_dedupe(app: Application) -> larave
     let events = IncomingWebhookEvent::query().get().await?;
     assert_eq!(events.len(), 1);
     assert!(events[0].processed_at.is_some());
+    let stored_hash = laravel::db::query!("SELECT payload_hash FROM incoming_webhook_events")
+        .select_one()
+        .await?
+        .expect("event persisted")
+        .try_get::<String>("payload_hash")?;
+    assert_eq!(stored_hash, payload_hash);
 
     Ok(())
 }

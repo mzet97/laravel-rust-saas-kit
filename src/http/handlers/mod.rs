@@ -25,6 +25,8 @@ pub mod invitations;
 #[cfg(feature = "pro")]
 /// Members.
 pub mod members;
+/// MFA.
+pub mod mfa;
 #[cfg(feature = "pro")]
 /// Notifications.
 pub mod notifications;

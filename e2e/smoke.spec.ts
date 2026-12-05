@@ -1,6 +1,40 @@
-import { test, expect } from '@playwright/test';
+import { createHmac } from 'node:crypto';
+import { test, expect, type Page } from '@playwright/test';
 
 const BASE = process.env.BASE_URL ?? 'http://127.0.0.1:8000';
+
+async function enrollMfa(page: Page) {
+    await expect(page.getByRole('heading', { name: 'Set up two-factor authentication' })).toBeVisible();
+    const secret = await page.locator('code').first().textContent();
+    if (!secret) throw new Error('MFA setup key is missing');
+
+    const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+    const bytes: number[] = [];
+    let bits = 0;
+    let value = 0;
+    for (const char of secret.toUpperCase().replace(/=+$/, '')) {
+        const digit = alphabet.indexOf(char);
+        if (digit < 0) throw new Error('MFA setup key is not base32');
+        value = (value << 5) | digit;
+        bits += 5;
+        if (bits >= 8) {
+            bits -= 8;
+            bytes.push((value >> bits) & 0xff);
+            value &= (1 << bits) - 1;
+        }
+    }
+
+    const counter = Buffer.alloc(8);
+    counter.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30_000)));
+    const digest = createHmac('sha1', Buffer.from(bytes)).update(counter).digest();
+    const offset = digest[digest.length - 1] & 0x0f;
+    const code = ((digest.readUInt32BE(offset) & 0x7fffffff) % 1_000_000).toString().padStart(6, '0');
+
+    await page.getByLabel('Six-digit authenticator code').fill(code);
+    await page.getByRole('button', { name: 'Verify and enable MFA' }).click();
+    await expect(page.getByRole('heading', { name: 'Save your recovery codes' })).toBeVisible();
+    await page.getByRole('link', { name: 'Continue to dashboard' }).click();
+}
 
 test('landing, features and docs render', async ({ page }) => {
     await page.goto(BASE + '/');
@@ -46,6 +80,7 @@ test('register, dashboard and project creation flow', async ({ page }) => {
     await page.getByLabel('Password', { exact: true }).fill('correct-horse-battery');
     await page.getByLabel('Confirm password').fill('correct-horse-battery');
     await page.getByRole('button', { name: 'Create account' }).click();
+    await enrollMfa(page);
 
     await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
 
@@ -64,6 +99,7 @@ test('app shell navigates billing, files and settings', async ({ page }) => {
     await page.getByLabel('Password', { exact: true }).fill('correct-horse-battery');
     await page.getByLabel('Confirm password').fill('correct-horse-battery');
     await page.getByRole('button', { name: 'Create account' }).click();
+    await enrollMfa(page);
     await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
 
     await page.getByRole('link', { name: 'Billing & Usage' }).click();

@@ -1,4 +1,3 @@
-#[cfg(feature = "pro")]
 /// Audit.
 pub mod audit;
 #[cfg(feature = "pro")]

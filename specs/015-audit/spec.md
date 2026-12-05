@@ -10,7 +10,7 @@ Sensitive operations need an append-only, reviewable trail without leaking secre
 `audit_logs` (organization, user, action, resource type/id, timestamps), `actions::audit::record`, recording for organization/project/member/subscription events, admin read views (`/admin`, `/admin/audit`).
 
 ## Out of Scope (deferred)
-Retention policies and exports, login/auth event coverage, tamper-evidence chaining, per-tenant audit UI for org admins.
+Exports, tamper-evidence chaining, and per-tenant audit UI for organization admins. Audit records are retained for 365 days and then pruned daily; authentication events store no credential data.
 
 ## Functional Requirements
 - FR-001: Member, organization, project and subscription mutations MUST append an audit entry with actor, tenant and resource.
