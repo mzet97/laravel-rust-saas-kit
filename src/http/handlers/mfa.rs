@@ -6,8 +6,11 @@ use laravel::prelude::*;
 use crate::models::User;
 use crate::support::mfa as mfa_support;
 
+/// Session key for the user awaiting MFA.
 pub const MFA_PENDING_USER_KEY: &str = "mfa.pending_user_id";
+/// Session key for the requested remember-login setting.
 pub const MFA_REMEMBER_KEY: &str = "mfa.remember";
+/// Session key marking completed MFA for the current login.
 pub const MFA_VERIFIED_KEY: &str = "mfa.verified";
 
 #[laravel::input]
