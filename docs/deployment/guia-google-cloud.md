@@ -64,9 +64,9 @@ nova revisão receber tráfego.
 Manual (local, para emergências), a partir da raiz do projeto:
 
 ```bash
-gcloud builds submit --tag us-central1-docker.pkg.dev/rust-saas/apps/laravel-rust-saas-kit:manual .  # ou docker build/push
+gcloud builds submit --tag us-east1-docker.pkg.dev/rust-saas/apps/laravel-rust-saas-kit:manual .  # ou docker build/push
 gcloud run jobs execute laravel-rust-saas-kit-migrate --region us-central1 --wait
-gcloud run deploy laravel-rust-saas-kit --image us-central1-docker.pkg.dev/rust-saas/apps/laravel-rust-saas-kit:manual --region us-central1
+gcloud run deploy laravel-rust-saas-kit --image us-east1-docker.pkg.dev/rust-saas/apps/laravel-rust-saas-kit:manual --region us-central1
 ```
 
 Automatizado (o caminho normal): GitHub → Actions → **Deploy to Google
@@ -118,7 +118,7 @@ gcloud run services update-traffic laravel-rust-saas-kit --region us-central1 --
 ```bash
 gcloud run services delete laravel-rust-saas-kit --region us-central1
 gcloud run jobs delete laravel-rust-saas-kit-migrate --region us-central1
-gcloud artifacts repositories delete apps --location us-central1
+gcloud artifacts repositories delete apps --location us-east1
 gcloud secrets list --format="value(name)" | xargs -I{} gcloud secrets delete {} --quiet
 ```
 

@@ -8,6 +8,7 @@ set -eu
 
 PROJECT="${GCP_PROJECT:-rust-saas}"
 REGION="${GCP_REGION:-us-central1}"
+ARTIFACT_REGION="${GCP_ARTIFACT_REGION:-us-east1}"
 REPO_OWNER_REPO="${GITHUB_REPO:-mzet97/laravel-rust-saas-kit}"
 RUN_SA="saas-kit-run@${PROJECT}.iam.gserviceaccount.com"
 DEPLOYER_SA="saas-kit-deployer@${PROJECT}.iam.gserviceaccount.com"
@@ -17,10 +18,10 @@ gcloud services enable run.googleapis.com artifactregistry.googleapis.com \
     secretmanager.googleapis.com iamcredentials.googleapis.com \
     sts.googleapis.com logging.googleapis.com --project="$PROJECT"
 
-echo "== Artifact Registry (docker, ${REGION}) =="
-gcloud artifacts repositories describe apps --location="$REGION" --project="$PROJECT" >/dev/null 2>&1 ||
+echo "== Artifact Registry (docker, ${ARTIFACT_REGION}) =="
+gcloud artifacts repositories describe apps --location="$ARTIFACT_REGION" --project="$PROJECT" >/dev/null 2>&1 ||
     gcloud artifacts repositories create apps --repository-format=docker \
-        --location="$REGION" --project="$PROJECT" \
+        --location="$ARTIFACT_REGION" --project="$PROJECT" \
         --description="Laravel Rust SaaS Kit images"
 
 echo "== Service accounts =="
