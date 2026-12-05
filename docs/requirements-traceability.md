@@ -33,5 +33,5 @@ Updated: 2026-12-05 (after PR `#24` security hardening and PR `#26` MIT migratio
 | Deployment & recovery | SPEC-026 | `Dockerfile` (Chainguard 65532), `deploy-google-cloud.yml`, backup/chaos drills | Cloud Run smoke tests, `docs/release-checklist.md` | VERIFIED |
 | Open-source MIT distribution | SPEC-027 | `LICENSE` (MIT, ADR-014), `scripts/check-licensing.sh`, `release.yml` | `sh scripts/check-licensing.sh`, `sh tests/release_tag.sh` | VERIFIED |
 | Developer experience | SPEC-028 | `saas-kit` CLI (`setup`, `doctor`, `make:module`), `/docs/{slug}` | `saas-kit doctor`, `sh scripts/check-docs.sh` | VERIFIED |
-| Release readiness | SPEC-029 | `docs/release-checklist.md`, `CHANGELOG.md`, `PROJECT_STATUS.md` | Full dual-profile CI + Playwright E2E + Cloud Run deploy | VERIFIED |
+| Release readiness | SPEC-029 | `docs/release-checklist.md`, `CHANGELOG.md`, `PROJECT_STATUS.md` | Full dual-profile CI + Playwright E2E (pending external pentest & release sign-off in checklist) | IN_PROGRESS |
 | Google Cloud Run deployment | SPEC-030 | `infra/gcp/`, `deploy-google-cloud.yml`, `guia-google-cloud.md` | Live Cloud Run deploy + smoke checks | VERIFIED |
