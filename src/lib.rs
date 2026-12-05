@@ -1,4 +1,4 @@
-//! Laravel Rust SaaS Kit — commercial SaaS starter kit library.
+//! Laravel Rust SaaS Kit — 100% open-source (MIT) SaaS starter kit library.
 //!
 //! A modular monolith on Laravel for Rust: identity, organizations and
 //! tenancy, billing, durable workflows, files, notifications, AI gateway

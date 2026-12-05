@@ -5,6 +5,7 @@ use serde_json::json;
 
 use crate::actions::audit;
 use crate::models::{User, WebhookDelivery, WebhookEndpoint};
+use crate::support::authorization::Permission;
 use crate::support::tenancy::TenantContext;
 use crate::support::webhooks;
 
@@ -20,8 +21,8 @@ pub struct NewWebhookEndpoint {
 }
 
 /// Index.
-pub async fn index(user: Authenticated<User>) -> laravel::Result<Json<Vec<WebhookEndpoint>>> {
-    let tenant = TenantContext::initial_for_user(&user).await?;
+pub async fn index(user: Authenticated<User>, request: Request) -> laravel::Result<Json<Vec<WebhookEndpoint>>> {
+    let tenant = TenantContext::for_api_request(&user, &request).await?;
     let endpoints = WebhookEndpoint::query()
         .filter(WebhookEndpoint::organization_id.eq(tenant.organization.id))
         .order_by(WebhookEndpoint::id.desc())
@@ -34,10 +35,11 @@ pub async fn index(user: Authenticated<User>) -> laravel::Result<Json<Vec<Webhoo
 /// Store.
 pub async fn store(
     user: Authenticated<User>,
-    Valid(input): Valid<NewWebhookEndpoint>,
+    form: laravel::validation::ValidRequest<NewWebhookEndpoint>,
 ) -> laravel::Result<Json<serde_json::Value>> {
-    let tenant = TenantContext::initial_for_user(&user).await?;
-    if !tenant.can("webhooks.manage") {
+    let (input, request) = form.into_parts();
+    let tenant = TenantContext::for_api_request(&user, &request).await?;
+    if !tenant.can_permission(Permission::WebhooksManage) {
         laravel::abort!(403, "Your role cannot manage webhooks.");
     }
 
@@ -74,18 +76,31 @@ pub async fn store(
 }
 
 /// Destroy.
-pub async fn destroy(user: Authenticated<User>, endpoint: WebhookEndpoint) -> laravel::Result<Json<serde_json::Value>> {
-    let tenant = TenantContext::initial_for_user(&user).await?;
+pub async fn destroy(
+    user: Authenticated<User>,
+    endpoint: WebhookEndpoint,
+    request: Request,
+) -> laravel::Result<Json<serde_json::Value>> {
+    let tenant = TenantContext::for_api_request(&user, &request).await?;
     if endpoint.organization_id != tenant.organization.id {
         laravel::abort!(404);
     }
-    if !tenant.can("webhooks.manage") {
+    if !tenant.can_permission(Permission::WebhooksManage) {
         laravel::abort!(403, "Your role cannot manage webhooks.");
     }
 
     let endpoint_id = endpoint.id;
     let endpoint = endpoint;
     endpoint.delete().await?;
+
+    audit::record(
+        Some(user.id),
+        Some(tenant.organization.id),
+        "webhook.deleted",
+        "webhook_endpoint",
+        Some(endpoint_id),
+    )
+    .await?;
 
     Ok(Json(json!({ "deleted": endpoint_id })))
 }
@@ -94,8 +109,9 @@ pub async fn destroy(user: Authenticated<User>, endpoint: WebhookEndpoint) -> la
 pub async fn deliveries(
     user: Authenticated<User>,
     endpoint: WebhookEndpoint,
+    request: Request,
 ) -> laravel::Result<Json<Vec<WebhookDelivery>>> {
-    let tenant = TenantContext::initial_for_user(&user).await?;
+    let tenant = TenantContext::for_api_request(&user, &request).await?;
     if endpoint.organization_id != tenant.organization.id {
         laravel::abort!(404);
     }
@@ -113,8 +129,8 @@ pub async fn deliveries(
 // ---- Web page ----
 
 /// Web page.
-pub async fn web_page(user: Authenticated<User>) -> laravel::Result<laravel::inertia::Page> {
-    let tenant = TenantContext::initial_for_user(&user).await?;
+pub async fn web_page(user: Authenticated<User>, session: Session) -> laravel::Result<laravel::inertia::Page> {
+    let tenant = TenantContext::from_session(&user, &session).await?;
     let endpoints = WebhookEndpoint::query()
         .filter(WebhookEndpoint::organization_id.eq(tenant.organization.id))
         .order_by(WebhookEndpoint::id.desc())
@@ -123,17 +139,18 @@ pub async fn web_page(user: Authenticated<User>) -> laravel::Result<laravel::ine
 
     Ok(laravel::inertia::render(
         "Settings/Webhooks",
-        laravel::inertia::props! { endpoints },
+        laravel::inertia::props! { endpoints, organization => &tenant.organization },
     ))
 }
 
 /// Web store.
 pub async fn web_store(
     user: Authenticated<User>,
+    session: Session,
     Valid(input): Valid<NewWebhookEndpoint>,
-) -> laravel::Result<Redirect> {
-    let tenant = TenantContext::initial_for_user(&user).await?;
-    if !tenant.can("webhooks.manage") {
+) -> laravel::Result<Response> {
+    let tenant = TenantContext::from_session_for_write(&user, &session).await?;
+    if !tenant.can_permission(Permission::WebhooksManage) {
         laravel::abort!(403, "Your role cannot manage webhooks.");
     }
     if let Err(reason) = webhooks::validate_destination(&input.url) {
@@ -141,7 +158,7 @@ pub async fn web_store(
     }
 
     let secret = format!("whsec_{}", laravel::str::random(32));
-    create!(WebhookEndpoint {
+    let endpoint = create!(WebhookEndpoint {
         organization: &tenant.organization,
         user: &*user,
         url: &input.url,
@@ -150,21 +167,53 @@ pub async fn web_store(
     })
     .await?;
 
-    Ok(Redirect::back().with(
-        "status",
-        format!("Webhook created — signing secret (shown once): {secret}"),
-    ))
+    audit::record(
+        Some(user.id),
+        Some(tenant.organization.id),
+        "webhook.created",
+        "webhook_endpoint",
+        Some(endpoint.id),
+    )
+    .await?;
+
+    let mut response = Redirect::back()
+        .with(
+            "status",
+            format!("Webhook created — signing secret (shown once): {secret}"),
+        )
+        .into_response();
+    response
+        .headers_mut()
+        .insert("cache-control", "no-store".parse().expect("valid header"));
+    Ok(response)
 }
 
 /// Web destroy.
-pub async fn web_destroy(user: Authenticated<User>, endpoint: WebhookEndpoint) -> laravel::Result<Redirect> {
-    let tenant = TenantContext::initial_for_user(&user).await?;
+pub async fn web_destroy(
+    user: Authenticated<User>,
+    session: Session,
+    endpoint: WebhookEndpoint,
+) -> laravel::Result<Redirect> {
+    let tenant = TenantContext::from_session_for_write(&user, &session).await?;
     if endpoint.organization_id != tenant.organization.id {
         laravel::abort!(404);
     }
+    if !tenant.can_permission(Permission::WebhooksManage) {
+        laravel::abort!(403, "Your role cannot manage webhooks.");
+    }
 
+    let endpoint_id = endpoint.id;
     let endpoint = endpoint;
     endpoint.delete().await?;
 
-    Ok(Redirect::back().with("status", "Webhook deleted."))
+    audit::record(
+        Some(user.id),
+        Some(tenant.organization.id),
+        "webhook.deleted",
+        "webhook_endpoint",
+        Some(endpoint_id),
+    )
+    .await?;
+
+    Ok(Redirect::back().with("status", "Webhook endpoint deleted."))
 }

@@ -74,7 +74,7 @@ pub fn routes(route: &mut Router) {
         route.post("/settings/api-keys", api_keys::web_store);
         route.delete("/settings/api-keys/{api_key}", api_keys::web_destroy);
         route.get("/workflows", workflows::index);
-        route.get("/search", search::api_search);
+        route.get("/search", search::web_search);
         route.get("/settings/webhooks", webhooks::web_page);
         route.post("/settings/webhooks", webhooks::web_store);
         route.delete("/settings/webhooks/{webhook_endpoint}", webhooks::web_destroy);

@@ -37,9 +37,10 @@ tar -czf "$OUT/laravel-rust-saas-kit-pro-$VERSION.tar.gz" -C "$OUT" pro-src
     echo
     echo "First public release. Source: https://github.com/mzet97/laravel-rust-saas-kit"
     echo
-    echo "## Editions in this package"
-    echo "- Community build: minimal composition (Cargo pro feature off), builds and tests standalone after setup."
-    echo "- Full build: everything, behind the default Cargo pro feature. Both builds share the project license: fair-code with a revenue donation clause (above US 10k/month attributable revenue -> 1% monthly donation; draft, legal review pending)."
+    echo "## Build profiles in this package (both 100% MIT open source)"
+    echo "- Minimal build (--no-default-features): auth foundation, MFA, projects example, CLI, Docker."
+    echo "- Full build (default Cargo pro feature): multi-tenancy, organizations, typed RBAC, Stripe/Asaas billing, durable workflows, metering, webhooks, files, AI gateway and admin."
+    echo "- License: MIT License (OSI-approved, 100% open source — zero royalties, no revenue restrictions, no DRM)."
     echo
     echo "## Verification at packaging time"
     echo "- Full build: 97 Rust tests + Playwright E2E (3 flows) green; Community edition tested in CI (--no-default-features)."
@@ -49,7 +50,7 @@ tar -czf "$OUT/laravel-rust-saas-kit-pro-$VERSION.tar.gz" -C "$OUT" pro-src
     echo
     echo "## Known limitations (honest list)"
     echo "- See docs/known-limitations.md for the full list. No feature is announced beyond what its tests prove."
-    echo "- The draft license requires legal review; the donation clause enforceability is not legal advice."
+    echo "- Licensed under the standard MIT License (see LICENSE and THIRD_PARTY_NOTICES.md)."
 } > "$OUT/RELEASE-NOTES.md"
 
 cd "$OUT"

@@ -7,6 +7,7 @@ use sha2::{Digest, Sha256};
 
 use crate::actions::audit;
 use crate::models::{ApiKey, User};
+use crate::support::authorization::Permission;
 use crate::support::tenancy::TenantContext;
 
 #[laravel::input]
@@ -28,8 +29,8 @@ pub fn hash_token(token: &str) -> String {
 }
 
 /// Index.
-pub async fn index(user: Authenticated<User>) -> laravel::Result<Json<Vec<ApiKey>>> {
-    let tenant = TenantContext::initial_for_user(&user).await?;
+pub async fn index(user: Authenticated<User>, request: Request) -> laravel::Result<Json<Vec<ApiKey>>> {
+    let tenant = TenantContext::for_api_request(&user, &request).await?;
     let keys = ApiKey::query()
         .filter(ApiKey::organization_id.eq(tenant.organization.id))
         .order_by(ApiKey::id.desc())
@@ -42,10 +43,11 @@ pub async fn index(user: Authenticated<User>) -> laravel::Result<Json<Vec<ApiKey
 /// Store.
 pub async fn store(
     user: Authenticated<User>,
-    Valid(input): Valid<NewApiKey>,
+    form: laravel::validation::ValidRequest<NewApiKey>,
 ) -> laravel::Result<Json<serde_json::Value>> {
-    let tenant = TenantContext::initial_for_user(&user).await?;
-    if !tenant.can("api.manage") {
+    let (input, request) = form.into_parts();
+    let tenant = TenantContext::for_api_request(&user, &request).await?;
+    if !tenant.can_permission(Permission::ApiManage) {
         laravel::abort!(403, "Your role cannot manage API keys.");
     }
 
@@ -84,12 +86,16 @@ pub async fn store(
 }
 
 /// Destroy.
-pub async fn destroy(user: Authenticated<User>, key: ApiKey) -> laravel::Result<Json<serde_json::Value>> {
-    let tenant = TenantContext::initial_for_user(&user).await?;
+pub async fn destroy(
+    user: Authenticated<User>,
+    key: ApiKey,
+    request: Request,
+) -> laravel::Result<Json<serde_json::Value>> {
+    let tenant = TenantContext::for_api_request(&user, &request).await?;
     if key.organization_id != tenant.organization.id {
         laravel::abort!(404);
     }
-    if !tenant.can("api.manage") {
+    if !tenant.can_permission(Permission::ApiManage) {
         laravel::abort!(403, "Your role cannot manage API keys.");
     }
 
@@ -112,8 +118,8 @@ pub async fn destroy(user: Authenticated<User>, key: ApiKey) -> laravel::Result<
 // ---- Web page ----
 
 /// Web page.
-pub async fn web_page(user: Authenticated<User>) -> laravel::Result<laravel::inertia::Page> {
-    let tenant = TenantContext::initial_for_user(&user).await?;
+pub async fn web_page(user: Authenticated<User>, session: Session) -> laravel::Result<laravel::inertia::Page> {
+    let tenant = TenantContext::from_session(&user, &session).await?;
     let keys = ApiKey::query()
         .filter(ApiKey::organization_id.eq(tenant.organization.id))
         .order_by(ApiKey::id.desc())
@@ -122,14 +128,18 @@ pub async fn web_page(user: Authenticated<User>) -> laravel::Result<laravel::ine
 
     Ok(laravel::inertia::render(
         "Settings/ApiKeys",
-        laravel::inertia::props! { keys },
+        laravel::inertia::props! { keys, organization => &tenant.organization },
     ))
 }
 
 /// Web store.
-pub async fn web_store(user: Authenticated<User>, Valid(input): Valid<NewApiKey>) -> laravel::Result<Redirect> {
-    let tenant = TenantContext::initial_for_user(&user).await?;
-    if !tenant.can("api.manage") {
+pub async fn web_store(
+    user: Authenticated<User>,
+    session: Session,
+    Valid(input): Valid<NewApiKey>,
+) -> laravel::Result<Response> {
+    let tenant = TenantContext::from_session_for_write(&user, &session).await?;
+    if !tenant.can_permission(Permission::ApiManage) {
         laravel::abort!(403, "Your role cannot manage API keys.");
     }
 
@@ -138,7 +148,7 @@ pub async fn web_store(user: Authenticated<User>, Valid(input): Valid<NewApiKey>
         .expires_in_days
         .map(|days| (laravel::now() + days.days()).timestamp());
 
-    create!(ApiKey {
+    let key = create!(ApiKey {
         organization: &tenant.organization,
         user: &*user,
         name: &input.name,
@@ -148,19 +158,47 @@ pub async fn web_store(user: Authenticated<User>, Valid(input): Valid<NewApiKey>
     })
     .await?;
 
-    // Shown exactly once, through the one-time status flash.
-    Ok(Redirect::back().with("status", format!("API key created — copy it now: {token}")))
+    audit::record(
+        Some(user.id),
+        Some(tenant.organization.id),
+        "api_key.created",
+        "api_key",
+        Some(key.id),
+    )
+    .await?;
+
+    // Shown exactly once, through the one-time status flash with no-store.
+    let mut response = Redirect::back()
+        .with("status", format!("API key created — copy it now: {token}"))
+        .into_response();
+    response
+        .headers_mut()
+        .insert("cache-control", "no-store".parse().expect("valid header"));
+    Ok(response)
 }
 
 /// Web destroy.
-pub async fn web_destroy(user: Authenticated<User>, key: ApiKey) -> laravel::Result<Redirect> {
-    let tenant = TenantContext::initial_for_user(&user).await?;
+pub async fn web_destroy(user: Authenticated<User>, session: Session, key: ApiKey) -> laravel::Result<Redirect> {
+    let tenant = TenantContext::from_session_for_write(&user, &session).await?;
     if key.organization_id != tenant.organization.id {
         laravel::abort!(404);
     }
+    if !tenant.can_permission(Permission::ApiManage) {
+        laravel::abort!(403, "Your role cannot manage API keys.");
+    }
 
+    let key_id = key.id;
     let key = key;
     key.delete().await?;
+
+    audit::record(
+        Some(user.id),
+        Some(tenant.organization.id),
+        "api_key.revoked",
+        "api_key",
+        Some(key_id),
+    )
+    .await?;
 
     Ok(Redirect::back().with("status", "API key revoked."))
 }

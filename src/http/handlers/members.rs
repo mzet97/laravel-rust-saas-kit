@@ -1,4 +1,5 @@
 use laravel::auth::Authenticated;
+use laravel::db;
 use laravel::model::update;
 use laravel::prelude::*;
 use serde_json::json;
@@ -6,6 +7,7 @@ use serde_json::json;
 use crate::actions::audit;
 use crate::models::organization::roles;
 use crate::models::{Organization, OrganizationMembership, User};
+use crate::support::authorization::Permission;
 use crate::support::tenancy::TenantContext;
 
 #[laravel::input]
@@ -40,22 +42,22 @@ fn check_membership_org(membership: &OrganizationMembership, organization: &Orga
     Ok(())
 }
 
-async fn owner_count(organization_id: i64) -> laravel::Result<i64> {
-    let count = OrganizationMembership::query()
-        .filter(
-            OrganizationMembership::organization_id.eq(organization_id) & OrganizationMembership::role.eq(roles::OWNER),
-        )
-        .count()
-        .await?;
-
-    Ok(count as i64)
-}
-
-/// An organization must never be left without a valid owner: the owner
-/// membership cannot be demoted or removed while it is the only one.
-async fn guard_not_last_owner(organization: &Organization, membership: &OrganizationMembership) -> laravel::Result<()> {
-    if membership.role == roles::OWNER && owner_count(organization.id).await? <= 1 {
-        laravel::abort!(422, "Transfer ownership before changing the last owner.");
+/// An organization must never be left without a valid owner: locks all owner
+/// rows inside the active transaction before verifying the last-owner invariant.
+async fn guard_not_last_owner_locked(organization_id: i64, membership: &OrganizationMembership) -> laravel::Result<()> {
+    if membership.role == roles::OWNER {
+        let owners = OrganizationMembership::query()
+            .filter(
+                OrganizationMembership::organization_id.eq(organization_id)
+                    & OrganizationMembership::role.eq(roles::OWNER),
+            )
+            .order_by(OrganizationMembership::id.asc())
+            .lock_for_update()
+            .get()
+            .await?;
+        if owners.len() <= 1 {
+            laravel::abort!(422, "Transfer ownership before changing the last owner.");
+        }
     }
 
     Ok(())
@@ -69,7 +71,7 @@ pub async fn change_role(
     Valid(input): Valid<ChangeRole>,
 ) -> laravel::Result<Json<serde_json::Value>> {
     let tenant = tenant(&user, &organization).await?;
-    if !tenant.can("members.manage") {
+    if !tenant.can_permission(Permission::MembersManage) {
         laravel::abort!(403, "Your role cannot manage members.");
     }
     check_membership_org(&membership, &organization)?;
@@ -81,19 +83,45 @@ pub async fn change_role(
         laravel::abort!(422, "Invalid role.");
     }
 
-    guard_not_last_owner(&organization, &membership).await?;
-
+    let organization_id = organization.id;
     let membership_id = membership.id;
-    let mut membership = membership;
-    update!(membership { role: &input.role }).await?;
+    let actor_id = user.id;
+    let next_role = input.role.clone();
 
-    audit::record(
-        Some(user.id),
-        Some(organization.id),
-        "member.role_changed",
-        "organization_membership",
-        Some(membership_id),
-    )
+    db::transaction_with_attempts(3, async move |_| {
+        let _locked_org = Organization::query()
+            .filter(Organization::id.eq(organization_id))
+            .lock_for_update()
+            .first()
+            .await?;
+
+        let Some(mut locked_membership) = OrganizationMembership::query()
+            .filter(
+                OrganizationMembership::id.eq(membership_id)
+                    & OrganizationMembership::organization_id.eq(organization_id),
+            )
+            .lock_for_update()
+            .first()
+            .await?
+        else {
+            laravel::abort!(404);
+        };
+
+        guard_not_last_owner_locked(organization_id, &locked_membership).await?;
+
+        update!(locked_membership { role: &next_role }).await?;
+
+        audit::record(
+            Some(actor_id),
+            Some(organization_id),
+            "member.role_changed",
+            "organization_membership",
+            Some(membership_id),
+        )
+        .await?;
+
+        Ok(())
+    })
     .await?;
 
     Ok(Json(json!({ "id": membership_id, "role": input.role })))
@@ -107,24 +135,49 @@ pub async fn remove(
 ) -> laravel::Result<Json<serde_json::Value>> {
     let tenant = tenant(&user, &organization).await?;
     let is_self = membership.user_id == user.id;
-    if !tenant.can("members.manage") && !is_self {
+    if !tenant.can_permission(Permission::MembersManage) && !is_self {
         laravel::abort!(403, "Your role cannot manage members.");
     }
     check_membership_org(&membership, &organization)?;
 
-    guard_not_last_owner(&organization, &membership).await?;
-
+    let organization_id = organization.id;
     let membership_id = membership.id;
-    let membership = membership;
-    membership.delete().await?;
+    let actor_id = user.id;
 
-    audit::record(
-        Some(user.id),
-        Some(organization.id),
-        "member.removed",
-        "organization_membership",
-        Some(membership_id),
-    )
+    db::transaction_with_attempts(3, async move |_| {
+        let _locked_org = Organization::query()
+            .filter(Organization::id.eq(organization_id))
+            .lock_for_update()
+            .first()
+            .await?;
+
+        let Some(locked_membership) = OrganizationMembership::query()
+            .filter(
+                OrganizationMembership::id.eq(membership_id)
+                    & OrganizationMembership::organization_id.eq(organization_id),
+            )
+            .lock_for_update()
+            .first()
+            .await?
+        else {
+            laravel::abort!(404);
+        };
+
+        guard_not_last_owner_locked(organization_id, &locked_membership).await?;
+
+        locked_membership.delete().await?;
+
+        audit::record(
+            Some(actor_id),
+            Some(organization_id),
+            "member.removed",
+            "organization_membership",
+            Some(membership_id),
+        )
+        .await?;
+
+        Ok(())
+    })
     .await?;
 
     Ok(Json(json!({ "removed": membership_id })))
@@ -141,48 +194,63 @@ pub async fn transfer_ownership(
         laravel::abort!(403, "Only the current owner can transfer ownership.");
     }
 
-    // The new owner must already be a member of this organization.
-    let target = OrganizationMembership::first_where(
-        OrganizationMembership::organization_id.eq(organization.id) & OrganizationMembership::user_id.eq(input.user_id),
-    )
-    .await?;
-
-    let Some(target) = target else {
-        laravel::abort!(422, "The new owner must be a member of the organization.");
-    };
-    if target.user_id == user.id {
+    if input.user_id == user.id {
         laravel::abort!(422, "You already own this organization.");
     }
 
-    let current = OrganizationMembership::first_where(
-        OrganizationMembership::organization_id.eq(organization.id) & OrganizationMembership::user_id.eq(user.id),
-    )
-    .await?;
-
-    // Swap roles and owner pointer together so the organization always
-    // has exactly one valid owner membership matching `owner_id`.
-    let mut target = target;
-    update!(target { role: roles::OWNER }).await?;
-
-    if let Some(current) = current {
-        let mut current = current;
-        update!(current { role: roles::ADMIN }).await?;
-    }
-
     let organization_id = organization.id;
-    let mut organization = organization;
-    update!(organization {
-        owner_id: input.user_id
-    })
-    .await?;
+    let actor_id = user.id;
+    let target_user_id = input.user_id;
 
-    audit::record(
-        Some(user.id),
-        Some(organization_id),
-        "organization.ownership_transferred",
-        "organization",
-        Some(organization_id),
-    )
+    // Atomically lock the organization row and memberships in deterministic
+    // order so ownership transfer can never split or leave zero owners.
+    db::transaction_with_attempts(3, async move |_| {
+        let Some(mut locked_org) = Organization::query()
+            .filter(Organization::id.eq(organization_id))
+            .lock_for_update()
+            .first()
+            .await?
+        else {
+            laravel::abort!(404);
+        };
+
+        let memberships = OrganizationMembership::query()
+            .filter(OrganizationMembership::organization_id.eq(organization_id))
+            .order_by(OrganizationMembership::id.asc())
+            .lock_for_update()
+            .get()
+            .await?;
+
+        let Some(mut current) = memberships.iter().find(|m| m.user_id == actor_id).cloned() else {
+            laravel::abort!(403, "Only the current owner can transfer ownership.");
+        };
+
+        if current.role != roles::OWNER {
+            laravel::abort!(403, "Only the current owner can transfer ownership.");
+        }
+
+        let Some(mut target) = memberships.into_iter().find(|m| m.user_id == target_user_id) else {
+            laravel::abort!(422, "The new owner must be a member of the organization.");
+        };
+
+        update!(target { role: roles::OWNER }).await?;
+        update!(current { role: roles::ADMIN }).await?;
+        update!(locked_org {
+            owner_id: target_user_id
+        })
+        .await?;
+
+        audit::record(
+            Some(actor_id),
+            Some(organization_id),
+            "organization.ownership_transferred",
+            "organization",
+            Some(organization_id),
+        )
+        .await?;
+
+        Ok(())
+    })
     .await?;
 
     Ok(Json(json!({

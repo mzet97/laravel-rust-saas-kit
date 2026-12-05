@@ -1,19 +1,38 @@
+//! Database seeders (`KIT-REV-01`).
+//!
+//! Demo seeding is strictly disabled in `APP_ENV=production` unless
+//! `DEMO_MODE=true` is explicitly opted into. The synthetic demo account
+//! (`demo@example.com`) never receives `is_platform_admin = true`.
+
 use laravel::db::seeder;
 use laravel::model::create;
 
 use crate::models::User;
 
+fn demo_seeding_allowed() -> bool {
+    let app_env = std::env::var("APP_ENV").unwrap_or_else(|_| "local".to_string());
+    let demo_mode = std::env::var("DEMO_MODE")
+        .map(|v| matches!(v.as_str(), "1" | "true" | "TRUE"))
+        .unwrap_or(false);
+    app_env != "production" || demo_mode
+}
+
 /// Database.
 #[seeder(default, without_events)]
 pub async fn database() -> laravel::Result<()> {
-    create!(User::factory() {
-        name: "Test User",
-        email: "test@example.com",
-    })
-    .await?;
+    if !demo_seeding_allowed() {
+        return Ok(());
+    }
 
-    // Rich demo tenant (idempotent): sign in with demo@example.com to walk
-    // the guided tour with real projects, members and usage already in place.
+    if User::first_where(User::email.eq("test@example.com")).await?.is_none() {
+        create!(User::factory() {
+            name: "Test User",
+            email: "test@example.com",
+        })
+        .await?;
+    }
+
+    // Rich local demo tenant (idempotent, non-privileged: never platform admin).
     #[cfg(feature = "pro")]
     {
         use crate::models::{Organization, OrganizationMembership, Project};
@@ -23,9 +42,7 @@ pub async fn database() -> laravel::Result<()> {
                 name: "Demo User",
                 email: "demo@example.com",
                 password: "correct-horse-battery",
-                // The demo must showcase the platform console too: /admin is
-                // 404 by design for everyone without this explicit flag.
-                is_platform_admin: true,
+                is_platform_admin: false,
             })
             .await?;
 
@@ -52,7 +69,7 @@ pub async fn database() -> laravel::Result<()> {
                     name: name,
                     status: status,
                     user_id: demo.id,
-                    organization_id: org.id,
+                    organization_id: Some(org.id),
                 })
                 .await?;
             }

@@ -1832,27 +1832,27 @@ npm run types:check && npm run check && npm run build`}</CodeBlock>
     },
     {
         slug: 'getting-the-kit',
-        group: 'Commerce',
-        title: 'Getting the Kit (Purchase & Activation)',
-        description: 'Buy through Gumroad, download, verify, and run the kit for the first time.',
+        group: 'Getting Started',
+        title: 'Getting the Kit (Clone & Quickstart)',
+        description: 'Clone from GitHub, install the CLI, and run the MIT open-source kit locally.',
         toc: [
-            { id: 'purchase', label: 'Purchase on Gumroad' },
-            { id: 'verify', label: 'Verify your download' },
+            { id: 'clone', label: 'Clone from GitHub' },
+            { id: 'verify', label: 'Verify releases' },
             { id: 'install-cli', label: 'Install the CLI' },
             { id: 'first-run', label: 'First run' },
-            { id: 'updates', label: 'Updates & support' },
+            { id: 'updates', label: 'Updates & license' },
         ],
         body: (
             <>
-                <h3 id="purchase">Purchase on Gumroad</h3>
+                <h3 id="clone">Clone from GitHub</h3>
                 <p>
-                    Commercial distribution runs through Gumroad, which acts as merchant of record (global sales tax and
-                    VAT are handled there). The kit itself is fair-code: the purchase buys the packaged release, updates
-                    window and support — the license and its donation clause live in <code>LICENSE</code> and apply
-                    identically to every copy, including the free one.
+                    The entire kit is 100% open source under the standard <strong>MIT License</strong> — clone it
+                    directly from GitHub with no fees, no revenue-share requirements, and no DRM:
                 </p>
-                <h3 id="verify">Verify your download</h3>
-                <CodeBlock file="terminal">{`sha256sum -c SHA256SUMS   # every package ships checksums
+                <CodeBlock file="terminal">{`git clone https://github.com/mzet97/laravel-rust-saas-kit.git
+cd laravel-rust-saas-kit`}</CodeBlock>
+                <h3 id="verify">Verify releases</h3>
+                <CodeBlock file="terminal">{`sha256sum -c SHA256SUMS   # every tagged release ships checksums
 tar -xzf laravel-rust-saas-kit-*.tar.gz`}</CodeBlock>
                 <h3 id="install-cli">Install the CLI</h3>
                 <p>
@@ -1872,14 +1872,14 @@ docker compose up -d postgres redis minio mailpit
 cargo run --bin laravel-rust-saas-kit -- migrate
 cargo run --bin laravel-rust-saas-kit  # http://127.0.0.1:8000`}</CodeBlock>
                 <p>
-                    Sign in with the seeded demo account (<code>demo@example.com</code>) after running the database
-                    seeder, or register your own user — the dashboard tour walks every module against real data.
+                    Sign in with the local seeded demo account (<code>demo@example.com</code>) after running{' '}
+                    <code>db:seed</code> in development, or register your own user — the dashboard tour walks every
+                    module against real data.
                 </p>
-                <h3 id="updates">Updates &amp; support</h3>
+                <h3 id="updates">Updates &amp; license</h3>
                 <p>
-                    Releases are versioned with upgrade guides; customer modules live outside the core so updates do not
-                    rewrite your code. There is no license server and no phone-home: activation is simply downloading
-                    with your Gumroad receipt email.
+                    Releases are versioned on GitHub; customer modules live outside the core so updates do not rewrite
+                    your code. Licensed under the OSI-approved MIT License (see <code>LICENSE</code>).
                 </p>
             </>
         ),
@@ -1936,29 +1936,27 @@ cargo doc --open`}</CodeBlock>
         ],
         body: (
             <>
-                <h3 id="editions">Editions</h3>
+                <h3 id="editions">Editions &amp; MIT License</h3>
                 <p>
-                    The whole kit is open source under one license with a revenue donation clause: free to use, modify
-                    and build commercial products with; in any month where revenue from apps built with the kit exceeds
-                    US$10,000, you donate 1% of that month's gross revenue to the project. The Community build (minimal
-                    composition) and the full build share the same license — no paid edition, no DRM, no license server.
-                    Strictly this is a fair-code/source-available model, not OSI-approved open source, and the license
-                    is a draft pending legal review. Compare every capability on the{' '}
+                    The entire kit is <strong>100% open source under the OSI-approved MIT License</strong> (ADR-014):
+                    free to use, copy, modify, merge, publish, distribute, sublicense, and build commercial products
+                    with — zero royalties, no revenue restrictions, no paid edition, and no DRM. The minimal build (
+                    <code>--no-default-features</code>) and the full build (default <code>pro</code> feature) are simply
+                    technical composition profiles under the same MIT License. Compare every capability on the{' '}
                     <Link href="/features">Features page</Link>.
                 </p>
                 <h3 id="roadmap">Roadmap</h3>
                 <p>
                     All 31 catalogued capabilities are implemented and test-proven, including live Stripe sandbox
-                    checkout and webhooks. Next: public Early Access publication (owner-gated), Asaas incoming webhooks
-                    with production keys, and revenue analytics once real payment data exists. Known limitations are
-                    published in <code>docs/known-limitations.md</code> and the public roadmap in{' '}
+                    checkout, webhooks, mandatory MFA, DNS-pinned SSRF protection, and multi-org typed RBAC. Known
+                    limitations are published in <code>docs/known-limitations.md</code> and the public roadmap in{' '}
                     <code>ROADMAP.md</code>.
                 </p>
-                <h3 id="example">Example</h3>
-                <CodeBlock file="LICENSE">{`Free below US$10,000/month of attributable revenue.
-Above it: donate 1% of that month's gross revenue,
-due within 30 days. No DRM, no license server,
-no phone-home. (Draft — legal review pending.)`}</CodeBlock>
+                <h3 id="example">MIT License Summary</h3>
+                <CodeBlock file="LICENSE">{`MIT License (OSI-approved)
+100% free for personal and commercial SaaS products.
+No royalties, no revenue thresholds, no DRM,
+no phone-home. Keep the copyright notice in LICENSE.`}</CodeBlock>
             </>
         ),
     },

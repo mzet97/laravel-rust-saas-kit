@@ -35,8 +35,8 @@ if grep -RIE --exclude=generate-community.sh 'BEGIN (RSA |EC |OPENSSH )?PRIVATE 
     echo "FAIL: secret pattern found in Community output" >&2
     exit 1
 fi
-if [ -e "$OUT/LICENSE-PRO-DRAFT" ] || [ -e "$OUT/.env" ]; then
-    echo "FAIL: denylisted file present in Community output" >&2
+if [ -e "$OUT/LICENSE-PRO-DRAFT" ] || [ -e "$OUT/COMMERCIAL-LICENSE-FAQ.md" ] || [ -e "$OUT/.env" ]; then
+    echo "FAIL: denylisted file present in minimal build output" >&2
     exit 1
 fi
 

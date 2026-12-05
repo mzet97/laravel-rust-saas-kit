@@ -29,12 +29,12 @@ const groups = [
     {
         id: 'community',
         title: 'Every Build',
-        note: 'Included in every build under the fair-code license: auth, typed models, Inertia frontend, queue jobs, CLI and Docker.',
+        note: 'Included in every build under the MIT License: auth, mandatory MFA, typed models, Inertia frontend, queue jobs, CLI and Docker.',
     },
     {
         id: 'pro',
         title: 'Full Build',
-        note: 'Open source with the project donation clause — nothing here charges you. Available only means implemented and covered by automated tests.',
+        note: '100% open source under the MIT License — zero fees, zero royalties. Available only means implemented and covered by automated tests.',
     },
 ] as const;
 

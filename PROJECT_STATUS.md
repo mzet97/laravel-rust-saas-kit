@@ -11,11 +11,12 @@
 - Constitution, spec index, SPEC-000/001/002, capability matrix, threat model (summary), traceability created.
 - First increment VERIFIED: Projects module + ownership test, health endpoints, API-token guard, commercial landing/pricing/Early Access, `saas-kit setup/doctor/make:module` (generator smoke-tested), Compose stack (Postgres/Redis healthy), 5 migrations applied locally.
 
-## In Progress
-- Commercial sales plan (approved 2026-12-03) executed locally: persisted design system (`design-system/laravel-rust-saas-kit/MASTER.md`, IBM Plex Sans + JetBrains Mono, slate/green tokens), rewritten sales landing (real workflow code, fair-code math table, honest benchmark scope), functional demo upgrades (seeded demo tenant, guided 5-minute dashboard tour, live Workflows page over `workflow_runs`, Ctrl+K command palette over tenant-filtered search), Gumroad purchase path (`GUMROAD_PRODUCT_URL` env-driven CTA + ready-to-paste listing copy in `docs/commercial/gumroad-product.md` + "Getting the Kit" docs topic), OG image from a real screenshot (`public/og.png`, `docs/screenshots/`).
+## In Progress / Latest Milestone
+- **MIT 100% Open Source migration (ADR-014, 2026-12-05):** replaced fair-code / 1% donation clause and Gumroad paths with the standard OSI-approved MIT License across `LICENSE`, `Cargo.toml`, `package.json`, `README.md`, landing/features/docs, `release.yml`, and `scripts/check-licensing.sh`.
+- **Security & Multi-Tenancy Hardening (PR #24 + Code Review Pass):** mandatory MFA (TOTP + recovery codes), DNS-pinned SSRF protection, encrypted webhook secrets, minimized webhook payloads, non-privileged prod-guarded demo seeder, multi-org session & API-key tenant scoping, transactional Stripe webhook retry/members/invitations/projects, typed RBAC (`Role`/`Permission`), and SQL-aggregated storage/admin metrics.
 
 ## Pending / Next Priority
-- Owner actions only: create the Gumroad product (account required), set `GUMROAD_PRODUCT_URL`, authorize external publication, rotate the exposed Stripe test secret, legal review of the draft license. Stripe sandbox checkout/webhooks already validated live; Asaas production keys and revenue analytics wait on real data.
+- Asaas incoming webhooks with production keys and revenue analytics once real payment data exists.
 
 ## Tests Executed (2026-12-02, real results)
 - `cargo test`: 42 passed (+ Next.js-style docs: /docs/{slug} topics with sidebar/TOC/pager, unknown slugs 404; live-verified after restart). Postgres/Redis via Compose on host; 12 migrations applied locally.

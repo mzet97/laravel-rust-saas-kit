@@ -22,25 +22,32 @@ pub async fn show(user: Authenticated<User>, session: Session) -> laravel::Resul
         .get()
         .await?;
 
-    // Guided 5-minute route: every flag is computed from live tenant data.
+    // Guided 5-minute route: every flag is computed concurrently from live tenant data.
     let org_id = tenant.organization.id;
+    let (member_count, file_count, api_key_count, webhook_count, subscription_count) = tokio::try_join!(
+        crate::models::OrganizationMembership::query()
+            .filter(crate::models::OrganizationMembership::organization_id.eq(org_id))
+            .count(),
+        crate::models::StoredFile::query()
+            .filter(crate::models::StoredFile::organization_id.eq(org_id))
+            .count(),
+        crate::models::ApiKey::query()
+            .filter(crate::models::ApiKey::organization_id.eq(org_id))
+            .count(),
+        crate::models::WebhookEndpoint::query()
+            .filter(crate::models::WebhookEndpoint::organization_id.eq(org_id))
+            .count(),
+        crate::models::Subscription::query()
+            .filter(crate::models::Subscription::organization_id.eq(org_id))
+            .count(),
+    )?;
     let checklist = serde_json::json!({
         "has_project": !projects.is_empty(),
-        "has_member": crate::models::OrganizationMembership::query()
-            .filter(crate::models::OrganizationMembership::organization_id.eq(org_id))
-            .count().await? > 1,
-        "has_file": crate::models::StoredFile::query()
-            .filter(crate::models::StoredFile::organization_id.eq(org_id))
-            .count().await? > 0,
-        "has_api_key": crate::models::ApiKey::query()
-            .filter(crate::models::ApiKey::organization_id.eq(org_id))
-            .count().await? > 0,
-        "has_webhook": crate::models::WebhookEndpoint::query()
-            .filter(crate::models::WebhookEndpoint::organization_id.eq(org_id))
-            .count().await? > 0,
-        "has_subscription": crate::models::Subscription::query()
-            .filter(crate::models::Subscription::organization_id.eq(org_id))
-            .count().await? > 0,
+        "has_member": member_count > 1,
+        "has_file": file_count > 0,
+        "has_api_key": api_key_count > 0,
+        "has_webhook": webhook_count > 0,
+        "has_subscription": subscription_count > 0,
     });
 
     Ok(inertia::render(

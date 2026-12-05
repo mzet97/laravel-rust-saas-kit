@@ -215,6 +215,7 @@ async fn consume_recovery_code(user_id: i64, code: &str) -> laravel::Result<bool
 async fn complete_session(auth: &Auth<User>, session: &Session, user: &User) -> laravel::Result<()> {
     let remember = session.get::<bool>(MFA_REMEMBER_KEY).unwrap_or(false);
     auth.login(user).remember(remember).await?;
+    session.regenerate()?;
     session.forget(MFA_PENDING_USER_KEY);
     session.forget(MFA_REMEMBER_KEY);
     session.put(MFA_VERIFIED_KEY, true);

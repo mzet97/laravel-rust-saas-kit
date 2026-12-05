@@ -4,6 +4,7 @@ use serde_json::json;
 
 use crate::actions::{audit, billing};
 use crate::models::User;
+use crate::support::authorization::Permission;
 use crate::support::billing::{FakePaymentProvider, SubscriptionStatus};
 use crate::support::tenancy::TenantContext;
 use crate::workflows::trial_lifecycle::TrialLifecycle;
@@ -18,8 +19,11 @@ pub struct SubscribeRequest {
 }
 
 /// Show subscription.
-pub async fn show_subscription(user: Authenticated<User>) -> laravel::Result<Json<serde_json::Value>> {
-    let tenant = TenantContext::initial_for_user(&user).await?;
+pub async fn show_subscription(
+    user: Authenticated<User>,
+    request: Request,
+) -> laravel::Result<Json<serde_json::Value>> {
+    let tenant = TenantContext::for_api_request(&user, &request).await?;
     let plan = billing::plan_for_organization(tenant.organization.id).await?;
     let subscription = billing::current_subscription(tenant.organization.id).await?;
 
@@ -33,10 +37,11 @@ pub async fn show_subscription(user: Authenticated<User>) -> laravel::Result<Jso
 /// Subscribe.
 pub async fn subscribe(
     user: Authenticated<User>,
-    Valid(input): Valid<SubscribeRequest>,
+    form: laravel::validation::ValidRequest<SubscribeRequest>,
 ) -> laravel::Result<Json<serde_json::Value>> {
-    let tenant = TenantContext::initial_for_user(&user).await?;
-    if !tenant.can("billing.manage") {
+    let (input, request) = form.into_parts();
+    let tenant = TenantContext::for_api_request(&user, &request).await?;
+    if !tenant.can_permission(Permission::BillingManage) {
         laravel::abort!(403, "Your role cannot manage billing.");
     }
 
@@ -51,9 +56,10 @@ pub async fn subscribe(
         let customer_id = stripe.create_customer(&user.email, &user.name).await?;
         let (success_url, cancel_url) = crate::support::stripe::checkout_urls();
         let session = stripe
-            .create_checkout_session(
+            .create_checkout_session_for_plan(
                 &customer_id,
                 plan.name,
+                Some(plan.slug),
                 &plan.monthly,
                 &success_url,
                 &cancel_url,
@@ -120,9 +126,9 @@ pub async fn subscribe(
 }
 
 /// Cancel.
-pub async fn cancel(user: Authenticated<User>) -> laravel::Result<Json<serde_json::Value>> {
-    let tenant = TenantContext::initial_for_user(&user).await?;
-    if !tenant.can("billing.manage") {
+pub async fn cancel(user: Authenticated<User>, request: Request) -> laravel::Result<Json<serde_json::Value>> {
+    let tenant = TenantContext::for_api_request(&user, &request).await?;
+    if !tenant.can_permission(Permission::BillingManage) {
         laravel::abort!(403, "Your role cannot manage billing.");
     }
 
@@ -163,10 +169,11 @@ pub struct AsaasPixRequest {
 /// confirmation arrives by webhook (SPEC-018) once keys exist.
 pub async fn asaas_pix(
     user: Authenticated<User>,
-    Valid(input): Valid<AsaasPixRequest>,
+    form: laravel::validation::ValidRequest<AsaasPixRequest>,
 ) -> laravel::Result<Json<serde_json::Value>> {
-    let tenant = TenantContext::initial_for_user(&user).await?;
-    if !tenant.can("billing.manage") {
+    let (input, request) = form.into_parts();
+    let tenant = TenantContext::for_api_request(&user, &request).await?;
+    if !tenant.can_permission(Permission::BillingManage) {
         laravel::abort!(403, "Your role cannot manage billing.");
     }
 
@@ -204,9 +211,9 @@ pub async fn asaas_pix(
 }
 
 /// Portal.
-pub async fn portal(user: Authenticated<User>) -> laravel::Result<Json<serde_json::Value>> {
-    let tenant = TenantContext::initial_for_user(&user).await?;
-    if !tenant.can("billing.manage") {
+pub async fn portal(user: Authenticated<User>, request: Request) -> laravel::Result<Json<serde_json::Value>> {
+    let tenant = TenantContext::for_api_request(&user, &request).await?;
+    if !tenant.can_permission(Permission::BillingManage) {
         laravel::abort!(403, "Your role cannot manage billing.");
     }
 
@@ -232,8 +239,8 @@ pub async fn portal(user: Authenticated<User>) -> laravel::Result<Json<serde_jso
 // ---- Web pages (session-authenticated app) ----
 
 /// Page.
-pub async fn page(user: Authenticated<User>) -> laravel::Result<laravel::inertia::Page> {
-    let tenant = TenantContext::initial_for_user(&user).await?;
+pub async fn page(user: Authenticated<User>, session: Session) -> laravel::Result<laravel::inertia::Page> {
+    let tenant = TenantContext::from_session(&user, &session).await?;
     let plan = billing::plan_for_organization(tenant.organization.id).await?;
     let subscription = billing::current_subscription(tenant.organization.id).await?;
     let plans = crate::support::billing::catalog()
@@ -283,21 +290,30 @@ pub struct WebSubscribe {
 }
 
 /// Web subscribe.
-pub async fn web_subscribe(user: Authenticated<User>, Valid(input): Valid<WebSubscribe>) -> laravel::Result<Redirect> {
+pub async fn web_subscribe(
+    user: Authenticated<User>,
+    session: Session,
+    Valid(input): Valid<WebSubscribe>,
+) -> laravel::Result<Redirect> {
+    let tenant = TenantContext::from_session_for_write(&user, &session).await?;
+    if !tenant.can_permission(Permission::BillingManage) {
+        laravel::abort!(403, "Your role cannot manage billing.");
+    }
+
     // Reuse the API flow by delegating to the same provider decision:
     // Stripe when configured (redirect to hosted Checkout), else fake.
     if let Ok(stripe) = crate::support::stripe::StripeProvider::from_env() {
-        let tenant = TenantContext::initial_for_user(&user).await?;
         let plan = match billing::plan_by_slug(&input.plan_slug) {
             Some(plan) => plan,
             None => laravel::abort!(422, "Unknown plan."),
         };
         let customer_id = stripe.create_customer(&user.email, &user.name).await?;
         let (success_url, cancel_url) = crate::support::stripe::checkout_urls();
-        let session = stripe
-            .create_checkout_session(
+        let checkout = stripe
+            .create_checkout_session_for_plan(
                 &customer_id,
                 plan.name,
+                Some(plan.slug),
                 &plan.monthly,
                 &success_url,
                 &cancel_url,
@@ -311,20 +327,54 @@ pub async fn web_subscribe(user: Authenticated<User>, Valid(input): Valid<WebSub
         })
         .await?;
 
-        return Ok(Redirect::to(&session.url));
+        audit::record(
+            Some(user.id),
+            Some(tenant.organization.id),
+            "subscription.checkout_started",
+            "subscription",
+            Some(subscription.id),
+        )
+        .await?;
+
+        return Ok(Redirect::to(&checkout.url));
     }
 
-    let tenant = TenantContext::initial_for_user(&user).await?;
-    billing::subscribe(&tenant.organization, &input.plan_slug, "fake").await?;
+    let app_env = laravel::config().app.env.to_string();
+    if FakePaymentProvider::ensure_allowed(&app_env).is_err() {
+        laravel::abort!(503, "No payment provider is configured.");
+    }
+
+    let subscription = billing::subscribe(&tenant.organization, &input.plan_slug, "fake").await?;
+
+    audit::record(
+        Some(user.id),
+        Some(tenant.organization.id),
+        "subscription.created",
+        "subscription",
+        Some(subscription.id),
+    )
+    .await?;
 
     Ok(Redirect::back().with("status", "Subscription started (fake provider, local only)."))
 }
 
 /// Web cancel.
-pub async fn web_cancel(user: Authenticated<User>) -> laravel::Result<Redirect> {
-    let tenant = TenantContext::initial_for_user(&user).await?;
+pub async fn web_cancel(user: Authenticated<User>, session: Session) -> laravel::Result<Redirect> {
+    let tenant = TenantContext::from_session_for_write(&user, &session).await?;
+    if !tenant.can_permission(Permission::BillingManage) {
+        laravel::abort!(403, "Your role cannot manage billing.");
+    }
+
     if let Some(subscription) = billing::current_subscription(tenant.organization.id).await? {
-        billing::transition(subscription, SubscriptionStatus::Canceled).await?;
+        let subscription = billing::transition(subscription, SubscriptionStatus::Canceled).await?;
+        audit::record(
+            Some(user.id),
+            Some(tenant.organization.id),
+            "subscription.canceled",
+            "subscription",
+            Some(subscription.id),
+        )
+        .await?;
     }
 
     Ok(Redirect::back().with("status", "Subscription canceled."))
