@@ -49,6 +49,22 @@ async fn login_requires_mfa_enrollment_before_dashboard(app: Application) -> lar
 }
 
 #[laravel::test]
+async fn existing_password_only_session_must_log_in_again_before_mfa(app: Application) -> laravel::Result<()> {
+    let user = create!(User::factory() { password: "password" }).await?;
+
+    let blocked = app.get("/dashboard").acting_as(&user).await;
+    blocked.assert_redirect_to("/login");
+
+    app.get("/login")
+        .with_cookies_from(&blocked)
+        .await
+        .assert_ok()
+        .assert_guest();
+
+    Ok(())
+}
+
+#[laravel::test]
 async fn completing_mfa_enrollment_allows_access_and_persists_no_plain_secret(app: Application) -> laravel::Result<()> {
     let user = create!(User::factory() { password: "password" }).await?;
     let login = app

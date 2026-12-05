@@ -35,6 +35,11 @@ pub async fn require_mfa(
         return Ok(next.run(request).await);
     }
 
+    if session.get::<i64>(crate::http::handlers::mfa::MFA_PENDING_USER_KEY) != Some(user.id) {
+        auth.logout().await?;
+        return Ok(Redirect::to("/login").into_response());
+    }
+
     let destination = if user.mfa_enabled {
         "/mfa/challenge"
     } else {
