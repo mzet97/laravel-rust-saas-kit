@@ -119,23 +119,23 @@ pub async fn accept(
         }
 
         let organization_id = invitation.organization_id;
-        let role = invitation.role.clone();
+        let invited_role = invitation.role.clone();
 
         let existing = OrganizationMembership::first_where(
             OrganizationMembership::organization_id.eq(organization_id) & OrganizationMembership::user_id.eq(user_id),
         )
         .await?;
 
-        let membership_id = if let Some(existing) = existing {
-            existing.id
+        let (membership_id, persisted_role) = if let Some(existing) = existing {
+            (existing.id, existing.role)
         } else {
             let membership = create!(OrganizationMembership {
                 organization_id: organization_id,
                 user_id: user_id,
-                role: &role,
+                role: &invited_role,
             })
             .await?;
-            membership.id
+            (membership.id, membership.role)
         };
 
         update!(invitation {
@@ -152,7 +152,7 @@ pub async fn accept(
         )
         .await?;
 
-        Ok((organization_id, role))
+        Ok((organization_id, persisted_role))
     })
     .await?;
 

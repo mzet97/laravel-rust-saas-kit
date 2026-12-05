@@ -8,7 +8,10 @@ use sha2::{Digest, Sha256};
 use app::actions::tenancy;
 use app::http::handlers::organizations::ACTIVE_ORGANIZATION_KEY;
 use app::models::organization::roles;
-use app::models::{ApiKey, IncomingWebhookEvent, Organization, OrganizationMembership, Project, Subscription, User};
+use app::models::{
+    ApiKey, IncomingWebhookEvent, Organization, OrganizationInvitation, OrganizationMembership, Project, Subscription,
+    User,
+};
 
 const SECRET: &str = "whsec_test_secret";
 
@@ -383,6 +386,44 @@ async fn ai_config_preserves_byok_key_when_omitted_and_web_billing_enforces_rbac
         }))
         .await
         .assert_forbidden();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn accepting_invitation_for_existing_member_returns_persisted_role(app: Application) -> laravel::Result<()> {
+    let owner = User::factory().create().await?;
+    let org = tenancy::ensure_initial_organization(&owner).await?;
+    let existing_member = User::factory().create().await?;
+
+    create!(OrganizationMembership {
+        organization: &org,
+        user: &existing_member,
+        role: roles::VIEWER,
+    })
+    .await?;
+
+    let token = laravel::str::random(40);
+    let token_hash = hex::encode(Sha256::digest(token.as_bytes()));
+    let expires_at = (laravel::now() + laravel::time::ToSpan::days(7)).timestamp();
+    create!(OrganizationInvitation {
+        organization: &org,
+        email: &existing_member.email,
+        role: roles::ADMIN,
+        token_hash: token_hash,
+        expires_at: expires_at,
+    })
+    .await?;
+
+    app.post(format!("/invitations/{token}/accept"))
+        .acting_as(&existing_member)
+        .with_session(json!({ "mfa.verified": true }))
+        .await
+        .assert_ok()
+        .assert_json(json!({
+            "organization_id": org.id,
+            "role": roles::VIEWER,
+        }));
 
     Ok(())
 }
