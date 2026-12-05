@@ -1,10 +1,10 @@
 # ADR-011: Tenant Context Propagation
 
-- **Status:** Accepted (SPEC-004)
+- **Status:** Accepted & Hardened (SPEC-004, updated 2026-12-05 in PR `#26`)
 
-**Context.** Cross-tenant leaks usually come from implicit context: a stray id, a global, or a job that forgot its tenant. The context must be explicit and provable at every boundary.
+**Context.** Cross-tenant leaks usually come from implicit context: a stray id, a global, a stale session fallback, or an API key ignoring its bound organization. The context must be explicit and provable at every boundary.
 
-**Decision.** `TenantContext` (organization + role) is resolved from membership and passed explicitly through handlers, actions, jobs and workflows. Session-stored active tenant is re-validated against membership on every resolution. Jobs/workflows receive tenant identity as data (ids), never ambient globals. Cache keys, storage paths and channels are tenant-namespaced when those features land.
+**Decision.** `TenantContext` (organization + typed `Role`) is resolved from membership and passed explicitly through handlers, actions, jobs and workflows. Web reads use `TenantContext::from_session`, web writes use fail-closed `TenantContext::from_session_for_write` (403 if session membership was revoked, never silently falling back to another tenant), and API endpoints use `TenantContext::for_api_request` (strictly binding scoped `ApiKey::organization_id`). Jobs/workflows receive tenant identity as data (ids), never ambient globals. Cache keys, storage paths and channels are tenant-namespaced.
 
 **Alternatives.** Trusting a client-sent tenant header/id (prohibited); global mutable tenant state (rejected: concurrency hazards); ORM-level automatic scoping without explicit context (rejected for now: hidden behavior, harder to audit).
 

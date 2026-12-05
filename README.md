@@ -13,12 +13,12 @@ A 100% open-source (MIT) SaaS starter kit built natively on [Laravel for Rust](h
 
 The entire project is **100% open source under the OSI-approved MIT License** — free for personal and commercial use with zero royalties, no revenue restrictions, and no DRM.
 
-## Quick Start (Community)
+## Quick Start
 
 Prerequisites: Rust 1.99+, Node 22/24, Docker.
 
 ```bash
-# 1. Start local services (in this distrobox environment, prefix with distrobox-host-exec)
+# 1. Start local services
 docker compose up -d postgres redis minio mailpit
 
 # 2. Configure
@@ -31,7 +31,7 @@ cargo run --bin laravel-rust-saas-kit          # http://127.0.0.1:8000
 npm run build                                   # frontend assets (or npm run dev for Vite)
 ```
 
-Demo: open `/` for the commercial landing page and `/projects` (login required) for the removable Projects example module. Health: `/health/live`, `/health/ready`, framework `/up`.
+Demo: open `/` for the landing page, `/features` for the live capability catalog, `/docs/getting-started` for built-in documentation, and `/projects` (login + TOTP MFA required) for the removable Projects example module. Health endpoints: `/health/live`, `/health/ready`, `/api/health/ready`, and framework `/up`.
 
 ![Landing](docs/screenshots/landing.png)
 
@@ -68,20 +68,40 @@ cargo install laravel-rust-saas-kit   # installs `saas-kit` (and the app server 
 - `saas-kit make:module <Name>` — generate model + handler + SDD spec + test (explicit wiring steps printed; the build never breaks silently).
 - `new`, `make:crud`, `make:workflow`, `make:integration`, `upgrade` are specified requirements gated on verified framework capabilities and report their status honestly until implemented.
 
-## Architecture
+## Architecture & Security Highlights
 
-Modular monolith, single codebase and database. Boundaries: SaaS Core / Community modules / Pro modules / Customer modules / Example modules (Projects) / Framework adapters. Community data upgrades to Pro via forward migrations that create an initial tenant and backfill ownership (backup first; rollback = new forward migration, per framework rules), covered by automated migration tests.
+Modular monolith with a single Rust codebase and PostgreSQL database (25 forward-only migrations). Boundaries: SaaS Core / Minimal (`--no-default-features`) / Full (`pro`, default) / Customer modules / Example modules (`Projects`) / Framework adapters. Minimal builds upgrade seamlessly to Full via forward migrations that create an initial tenant and backfill ownership.
 
-See `docs/architecture/framework-capability-matrix.md`, `docs/security/threat-model.md`, `docs/requirements-traceability.md`, `PROJECT_STATUS.md`, and `ROADMAP.md`.
+Built-in security & transactional guarantees (verified in `tests/` and CI):
+- **Mandatory TOTP MFA** with encrypted secrets, replay-resistant step counter, hashed one-time recovery codes, per-IP/account throttling, and `session.regenerate()` after verification.
+- **Strict Multi-Tenancy & Typed RBAC (`Role`/`Permission`)**: web writes resolve the active session organization fail-closed (`403` on revoked membership, no silent fallback); API keys bind strictly to their `organization_id` (`TenantContext::for_api_request`); cross-tenant resources return `404`.
+- **Transactional Integrity**: `db::transaction_with_attempts(3)` + `lock_for_update()` for project/storage quotas (SQL `SUM(size_bytes)` + orphan storage cleanup), atomic Stripe webhook deduplication & retry (`processed_at IS NULL` reprocessed, `metadata[plan_slug]` reconciled), member role changes/ownership transfer, and invitation acceptance.
+- **Outbound SSRF & Secret Hygiene**: HTTPS-only webhooks with DNS-pinned private/loopback/link-local/ULA rejection, disabled redirects, `APP_KEY`-encrypted webhook secrets and BYOK AI keys (preserved on partial updates), `Cache-Control: no-store` on secret-issuing views, configurable `TRUSTED_PROXIES`, and non-privileged prod-guarded demo seeder.
 
-## Development
+See [docs/architecture/framework-capability-matrix.md](docs/architecture/framework-capability-matrix.md), [docs/architecture/data-model.md](docs/architecture/data-model.md), [docs/security/threat-model.md](docs/security/threat-model.md), [docs/security/audit-2026-12.md](docs/security/audit-2026-12.md), [docs/deployment/guia-google-cloud.md](docs/deployment/guia-google-cloud.md), [PROJECT_STATUS.md](PROJECT_STATUS.md), and [ROADMAP.md](ROADMAP.md).
+
+## Development & Verification
 
 ```bash
-cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test --locked
+# Rust format, lint & test (Full + Minimal builds)
+cargo fmt --check
+cargo clippy --all-targets --locked -- -D warnings
+cargo clippy --no-default-features --all-targets --locked -- -D warnings
+cargo test --locked
+cargo test --no-default-features --locked
+
+# Policy, documentation & security checks
+sh scripts/check-licensing.sh
+sh scripts/check-docs.sh
+python3 scripts/check-security-exceptions.py
+sh tests/release_tag.sh
+
+# Frontend & E2E
 npm run types:check && npm run check && npm run build
+npx playwright test e2e/smoke.spec.ts
 ```
 
-Spec-Driven Development: `.specify/memory/constitution.md` governs; specs in `specs/` are detailed Just-in-Time per milestone.
+Spec-Driven Development: [.specify/memory/constitution.md](.specify/memory/constitution.md) governs; specs in `specs/` and ADRs in [docs/decisions/README.md](docs/decisions/README.md).
 
 ## License
 

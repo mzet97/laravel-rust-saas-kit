@@ -1,8 +1,8 @@
 # Security Policy
 
-Report vulnerabilities privately to the project owner; do not open public issues for undisclosed flaws. Never commit secrets, credentials, or production keys. Local demo credentials in `.env.example`/Compose are for development only and must never be enabled in production.
+Report vulnerabilities privately to the project owner; do not open public issues for undisclosed flaws. Never commit secrets, credentials, or production keys. Local demo credentials in `.env.example`/Compose are for development only; the demo seeder refuses to run in production unless `DEMO_MODE=true` is explicitly set and never grants `is_platform_admin = true`.
 
-Release gates (Pro): cross-tenant isolation, authn/authz, payment webhooks, idempotency, migrations, backup/restore, secret protection, dependency audit, and Community/Pro separation must all be verified with evidence before any commercial availability claim. See `docs/security/threat-model.md`.
+Release gates: cross-tenant isolation (fail-closed session writes + strict API-key `organization_id` binding), mandatory TOTP MFA + `session.regenerate()`, typed RBAC (`Role`/`Permission`), atomic payment webhook deduplication/retry, transactional quota/membership locks, HTTPS-only DNS-pinned outbound webhooks, forward-only migrations, backup/restore, secret protection, dependency audits, and Minimal/Full build verification must all pass with evidence. See [docs/security/threat-model.md](docs/security/threat-model.md) and [docs/security/audit-2026-12.md](docs/security/audit-2026-12.md).
 
 ## Automated security gates
 

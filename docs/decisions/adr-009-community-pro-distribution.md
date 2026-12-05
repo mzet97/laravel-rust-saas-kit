@@ -1,6 +1,6 @@
 # ADR-009: Community/Pro Distribution
 
-- **Status:** Accepted (SPEC-027)
+- **Status:** Superseded by [ADR-014](adr-014-mit-open-source-license.md) (2026-12-05 — 100% OSI-approved MIT License; Cargo `pro` feature retained strictly as a technical composition switch)
 
 **Context.** One private source must yield a free Community edition and a commercial Pro edition without leaking proprietary code or crippling buyers with DRM.
 

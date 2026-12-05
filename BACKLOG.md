@@ -1,9 +1,15 @@
 # Backlog (prioritized)
 
-1. T-001 First compilable increment (health, Projects, landing, tests green).
-2. T-002 Community auth pages + dashboard + design tokens.
-3. T-006 `saas-kit doctor/setup/make:module`.
-4. T-007 Compose stack + Dockerfile + CI.
-5. T-010 M2 tenancy/orgs/RBAC + cross-tenant tests.
-6. T-011 Stripe sandbox billing + entitlements + workflow demo.
-7. T-012 Security release gates + Early Access packaging (publication gated on owner authorization).
+## Completed
+1. [x] T-001 First compilable increment (health, Projects, landing, tests green).
+2. [x] T-002 Auth pages, mandatory TOTP MFA, dashboard + design tokens.
+3. [x] T-006 `saas-kit doctor/setup/make:module` CLI.
+4. [x] T-007 Docker Compose stack, Chainguard distroless Dockerfile, CI + Security workflows, Cloud Run deployment.
+5. [x] T-010 Multi-tenancy, organizations, typed RBAC, API-key tenant binding, cross-tenant regression suite (`PR #26`).
+6. [x] T-011 Stripe Checkout/Portal/atomic webhook retry, entitlements, durable workflows, Asaas Pix adapter.
+7. [x] T-012 Security release gates, Cosign attestations, SBOMs, and 100% MIT open-source migration (`ADR-014`, `PR #26`).
+
+## Next
+8. [ ] T-013 Asaas incoming webhook handler & signature verification with live sandbox/production credentials.
+9. [ ] T-014 Revenue analytics (MRR/churn cohorts) backed by real payment events.
+10. [ ] T-015 Additional `saas-kit` CLI generators (`new`, `make:crud`, `make:workflow`, `make:integration`, `upgrade`).
