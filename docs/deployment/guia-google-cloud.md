@@ -70,10 +70,14 @@ gcloud run deploy laravel-rust-saas-kit --image us-central1-docker.pkg.dev/rust-
 ```
 
 Automatizado (o caminho normal): GitHub → Actions → **Deploy to Google
-Cloud Run** → Run workflow. O pipeline compila a imagem, executa as
-migrations, publica a nova revisão e roda smoke tests na URL pública.
-Deploy automático a cada push na `main` está **desligado** por enquanto,
-de propósito.
+Cloud Run** → Run workflow. O pipeline valida todos os gates de segurança
+(`Gitleaks`, `cargo-audit`, `cargo-deny`, `OSV-Scanner`, `Semgrep`, `Trivy`,
+`actionlint`, `zizmor`), compila a imagem distroless Chainguard (`UID 65532`),
+escaneia vulnerabilidades críticas/altas, gera e assina o SBOM CycloneDX com
+Cosign keyless, executa as migrations, publica a nova revisão por digest
+imutável (`TRUSTED_PROXIES=*`, `APP_ENV=production`) e roda smoke tests na
+URL pública (`https://laravel-rust-saas-kit-owd2wt6pnq-uc.a.run.app`).
+Deploy automático a cada push na `main` está **desligado** de propósito.
 
 ## 16. URL pública
 

@@ -1,41 +1,37 @@
 # Requirements Traceability
 
-Every functional/security requirement cluster maps to its spec, task,
-implementation and proving test. States follow the project status model;
-VERIFIED requires the linked evidence in the spec's verification.md.
+Updated: 2026-12-05 (after PR `#24` security hardening and PR `#26` MIT migration & review hardening). Every functional/security requirement cluster maps to its spec, implementation, and proving tests.
 
-| Req cluster | Spec | Task(s) | Implementation | Test | State |
-|---|---|---|---|---|---|
-| Product foundations & vision | SPEC-000 | 001/T-001 | Skeleton bootstrap, landing + showcase | cargo test (full suite) | IN_PROGRESS |
-| Foundation, health, CLI, upgrade path | SPEC-001 | 001/T-001..T-005 | health.rs, saas-kit, scripts | health + doctor + generator smoke | IMPLEMENTED |
-| Design system, landing, docs | SPEC-002 | 002/T-001..T-003 | Welcome/Features/Docs pages, catalog | tests/showcase.rs, tests/welcome.rs | IMPLEMENTED |
-| Identity & sessions | SPEC-003 | 003/T-001..T-002 | handlers/auth.rs, guards | tests/auth.rs (4) | VERIFIED |
-| Tenant isolation (SEC) | SPEC-004 | 004/T-001..T-005 | TenantContext, tenant handlers | tests/tenancy.rs, organizations, switching | VERIFIED |
-| RBAC enforcement (SEC) | SPEC-005 | 005/T-001..T-003 | TenantContext::can, admin gate | 403/404 suites | VERIFIED |
-| Organizations, invitations, members | SPEC-006 | 006/T-001..T-004 | organizations/invitations/members handlers | tests/organizations, invitations (3), members (5) | VERIFIED |
-| Money & provider boundary | SPEC-007 | 007/T-001..T-002 | support/billing.rs | tests/billing.rs (4) | VERIFIED |
-| Subscription lifecycle | SPEC-008 | 008/T-001..T-003 | actions/billing, handlers/billing | tests/subscriptions.rs (3) | VERIFIED |
-| Entitlements & metering | SPEC-009 | 009/T-001..T-004 | actions/metering, usage tables | tests/metering.rs (2) + limit tests | VERIFIED |
-| Feature flags | SPEC-010 | 010/T-001..T-002 | src/features.rs, showcase | tests/showcase.rs | IMPLEMENTED |
-| Notifications | SPEC-011 | — | — | — | SPECIFIED |
-| Queue jobs | SPEC-012 | 012/T-001 | jobs/prune_expired_invitations | tests/jobs.rs | VERIFIED |
-| Durable workflows | SPEC-013 | 013/T-001 | workflows/onboard_user | tests/workflows.rs | VERIFIED |
-| Storage | SPEC-014 | — | — | — | SPECIFIED |
-| Audit trail | SPEC-015 | 015/T-001..T-003 | actions/audit, admin views | tests/admin.rs | VERIFIED |
-| Admin console | SPEC-016 | 016/T-001..T-003 | handlers/admin, Admin pages | tests/admin.rs | IMPLEMENTED |
-| Public API contract | SPEC-017 | 017/T-001..T-003 | routes/api.rs, guards, contracts/openapi.yaml | API suites + route diff | IMPLEMENTED |
-| Webhooks | SPEC-018 | — | — | — | SPECIFIED |
-| Search | SPEC-019 | — | — | — | SPECIFIED |
-| Realtime | SPEC-020 | — | — | — | SPECIFIED |
-| Observability | SPEC-021 | — | — | — | SPECIFIED |
-| Analytics | SPEC-022 | — | — | — | SPECIFIED |
-| AI gateway | SPEC-023 | — | — | — | SPECIFIED |
-| Internationalization | SPEC-024 | — | — | — | SPECIFIED |
-| Security hardening gates | SPEC-025 | — | — | — | SPECIFIED |
-| Deployment & recovery | SPEC-026 | — | — | — | SPECIFIED |
-| Commercial distribution | SPEC-027 | — | generator exists (001/T-005) | leak scan | SPECIFIED |
-| Developer experience | SPEC-028 | 028/T-001..T-003 | saas-kit CLI, docs registry | doctor + generator smoke | IMPLEMENTED |
-| Release readiness | SPEC-029 | — | — | — | SPECIFIED |
-
-Blocked-on-owner items (Stripe/Asaas credentials, external publication)
-are recorded in PROJECT_STATUS.md and the owning spec's tasks.
+| Req cluster | Spec | Implementation | Proving Tests / Verification | State |
+|---|---|---|---|---|
+| Product foundations & vision | SPEC-000 | Skeleton bootstrap, landing, `/features`, `/docs` | `tests/welcome.rs`, `tests/showcase.rs`, E2E | VERIFIED |
+| Foundation, health, CLI, upgrade path | SPEC-001 | `health.rs`, `saas-kit` CLI, Minimal→Full migrations | `tests/projects.rs`, `tests/upgrade.rs`, `saas-kit doctor` | VERIFIED |
+| Design system, landing, docs | SPEC-002 | `Welcome.tsx`, `Features.tsx`, `docs/registry.tsx` | `tests/welcome.rs`, `tests/showcase.rs`, `e2e/smoke.spec.ts` | VERIFIED |
+| Identity, sessions & mandatory MFA | SPEC-003 | `auth.rs`, `mfa.rs`, `verification.rs`, `passwords.rs`, `profile.rs` | `tests/auth.rs`, `tests/mfa.rs`, `tests/account.rs` | VERIFIED |
+| Tenant isolation (SEC) | SPEC-004 | `TenantContext` (`from_session_for_write`, `for_api_request`) | `tests/tenancy.rs`, `tests/organizations.rs`, `tests/review_hardening.rs` | VERIFIED |
+| Typed RBAC enforcement (SEC) | SPEC-005 | `support/authorization.rs` (`Role`, `Permission`), admin gate | `tests/members.rs`, `tests/review_hardening.rs`, `tests/admin.rs` | VERIFIED |
+| Organizations, invitations, members | SPEC-006 | `organizations.rs`, `invitations.rs`, `members.rs` (transactional locks) | `tests/organizations.rs`, `tests/invitations.rs`, `tests/members.rs`, `tests/review_hardening.rs` | VERIFIED |
+| Money & provider boundary | SPEC-007 | `support/billing.rs`, `support/stripe.rs`, `support/asaas.rs` | `tests/billing.rs`, `tests/stripe.rs` | VERIFIED |
+| Subscription lifecycle & webhooks | SPEC-008 | `actions/billing.rs`, `handlers/billing.rs`, `stripe_webhooks.rs` | `tests/subscriptions.rs`, `tests/stripe.rs`, `tests/review_hardening.rs` | VERIFIED |
+| Entitlements & atomic metering | SPEC-009 | `actions/metering.rs`, usage tables, transactional quota locks | `tests/metering.rs`, `tests/files.rs`, `tests/review_hardening.rs` | VERIFIED |
+| Feature flags | SPEC-010 | `src/features.rs`, `admin.rs` flag endpoints | `tests/admin.rs`, `tests/showcase.rs` | VERIFIED |
+| Notifications | SPEC-011 | `actions/notify.rs`, `handlers/notifications.rs` | `tests/notifications.rs` | VERIFIED |
+| Queue jobs | SPEC-012 | `jobs/` (pruning, webhook delivery, invitation mail), failed jobs | `tests/jobs.rs`, `tests/admin.rs` | VERIFIED |
+| Durable workflows | SPEC-013 | `workflows/` (onboarding, trial, export, org deletion) | `tests/workflows.rs` | VERIFIED |
+| Private storage | SPEC-014 | `handlers/files.rs` (SQL byte sum, path validation, signed URLs) | `tests/files.rs` | VERIFIED |
+| Audit trail | SPEC-015 | `actions/audit.rs`, 365-day pruning job, admin views | `tests/admin.rs`, `tests/mfa.rs`, `tests/review_hardening.rs` | VERIFIED |
+| Admin console | SPEC-016 | `handlers/admin.rs` (SQL `GROUP BY` metrics, 404 gate) | `tests/admin.rs` | VERIFIED |
+| Public API & scoped API keys | SPEC-017 | `routes/api.rs`, `guards.rs`, `api_keys.rs`, `openapi.yaml` | `tests/api_keys.rs`, `tests/review_hardening.rs` | VERIFIED |
+| Signed SSRF-safe webhooks | SPEC-018 | `support/webhooks.rs` (HTTPS, DNS pin), `handlers/webhooks.rs` | `tests/webhooks.rs` | VERIFIED |
+| Tenant-filtered search | SPEC-019 | `handlers/search.rs` (`api_search`, `web_search`) | `tests/search.rs`, `e2e/smoke.spec.ts` | VERIFIED |
+| Realtime private channels | SPEC-020 | `routes/channels.rs` (membership + MFA gate) | `tests/mfa.rs`, `tests/realtime.rs` | VERIFIED |
+| Observability | SPEC-021 | OTel feature, stateless `/health/ready` & `/api/health/ready` | `tests/projects.rs`, chaos DB outage drill | VERIFIED |
+| Analytics | SPEC-022 | `admin::metrics`, `docs/analytics-definitions.md` | `tests/admin.rs` | IMPLEMENTED (MRR awaits live billing data) |
+| AI gateway (BYOK) | SPEC-023 | `support/ai.rs`, `handlers/ai.rs` (encrypted key preserved) | `tests/ai.rs`, `tests/review_hardening.rs` | VERIFIED |
+| Internationalization | SPEC-024 | `support/i18n.rs`, `user_preferences`, `en-US`/`pt-BR`/`es-ES` | `tests/i18n.rs` | VERIFIED |
+| Security hardening gates | SPEC-025 | `.github/workflows/security.yml`, `audit-2026-12.md`, `TRUSTED_PROXIES` | 7/7 CI + Security gates, `tests/review_hardening.rs` | VERIFIED |
+| Deployment & recovery | SPEC-026 | `Dockerfile` (Chainguard 65532), `deploy-google-cloud.yml`, backup/chaos drills | Cloud Run smoke tests, `docs/release-checklist.md` | VERIFIED |
+| Open-source MIT distribution | SPEC-027 | `LICENSE` (MIT, ADR-014), `scripts/check-licensing.sh`, `release.yml` | `sh scripts/check-licensing.sh`, `sh tests/release_tag.sh` | VERIFIED |
+| Developer experience | SPEC-028 | `saas-kit` CLI (`setup`, `doctor`, `make:module`), `/docs/{slug}` | `saas-kit doctor`, `sh scripts/check-docs.sh` | VERIFIED |
+| Release readiness | SPEC-029 | `docs/release-checklist.md`, `CHANGELOG.md`, `PROJECT_STATUS.md` | Full dual-profile CI + Playwright E2E + Cloud Run deploy | VERIFIED |
+| Google Cloud Run deployment | SPEC-030 | `infra/gcp/`, `deploy-google-cloud.yml`, `guia-google-cloud.md` | Live Cloud Run deploy + smoke checks | VERIFIED |

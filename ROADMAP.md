@@ -1,8 +1,18 @@
 # Public Roadmap
 
-- **Now (M1):** Community Foundation — auth, dashboard, design system, Projects example, commercial landing/pricing/demo, `saas-kit` CLI (`setup`, `doctor`, `make:module`), Docker local stack.
-- **Next (M2):** Pro Core — organizations & multi-tenancy, RBAC, plans/subscriptions (Stripe sandbox), entitlements & usage, feature flags, admin console, audit, first durable-workflow demo.
-- **Later (M3–M4):** Queues/workflows full suite, notifications, storage, public API & webhooks, search, realtime, Asaas (optional, Brazil), AI Gateway (optional), advanced observability, i18n (en-US, pt-BR, es-ES).
-- **Hardening (M5–M6):** Security & chaos testing, benchmarks, backup/restore, Community/Pro distribution, Early Access.
+All build profiles (`--no-default-features` Minimal and default `pro` Full) are **100% Open Source under the MIT License** ([ADR-014](docs/decisions/adr-014-mit-open-source-license.md)).
 
-Only shipped-and-verified items are listed as available; everything above is planned.
+## Shipped & Verified
+
+- **M1 — Foundation:** Auth, mandatory TOTP MFA, dashboard shell, design system, removable `Projects` example, landing/features/docs, `saas-kit` CLI (`setup`, `doctor`, `make:module`), Docker local stack.
+- **M2 — Multi-Tenancy & Commercial Core:** Organizations, hashed expiring invitations, typed RBAC (`Role`/`Permission`), fail-closed session writes & API-key tenant binding, Stripe Checkout/Portal/Webhooks, entitlements & atomic metering, feature flags, admin console, 365-day audit trail.
+- **M3–M4 — Operational Platform:** Durable workflows (onboarding, trial, export, org deletion), queues & scheduled jobs, private file storage with SQL quota enforcement, signed DNS-pinned SSRF-safe webhooks, tenant-filtered search, realtime channels, optional Asaas Pix (Brazil), optional BYOK AI Gateway, OpenTelemetry, i18n (`en-US`, `pt-BR`, `es-ES`).
+- **M5–M6 — Security, Hardening & Cloud Delivery:** Full security CI (`Gitleaks`, `cargo-audit`, `cargo-deny`, `OSV-Scanner`, `Semgrep`, `Trivy`, `actionlint`, `zizmor`, CycloneDX SBOM, Cosign), transactional concurrency locks (`PR #26`), chaos & backup/restore drills, k6 benchmarks, 100% MIT open-source distribution, and Google Cloud Run deployment pipeline.
+
+## Planned Next
+
+- Asaas incoming webhook verification and reconciliation with production credentials.
+- Revenue analytics (MRR/churn) once real payment history is available.
+- Additional `saas-kit` CLI generators (`new`, `make:crud`, `make:workflow`, `make:integration`, `upgrade`) aligned with future `laravel-rust` releases.
+
+Only shipped-and-verified items are listed under **Shipped & Verified**; everything under **Planned Next** is not yet implemented.

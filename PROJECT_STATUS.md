@@ -1,53 +1,42 @@
 # Project Status
 
-- **Current milestone:** M2 — Pro Commercial Core (slices: tenancy, workflow demo, billing domain)
-- **Framework:** Laravel CLI 0.3.0, `laravel-rust 0.1.4`, Rust 1.99.1, Node 24.15.0
-- **Environment:** Docker via `distrobox-host-exec` (Docker 29.10.0, Compose v5.7.1); no AWS budget — local only.
+- **Updated:** 2026-12-05
+- **License:** 100% Open Source — OSI-approved **MIT License** ([ADR-014](docs/decisions/adr-014-mit-open-source-license.md), PR `#26`)
+- **Framework:** Laravel CLI `0.3.0`, `laravel-rust 0.1.4`, Rust `1.99+`, Node `24.x`, PostgreSQL `17`
+- **Build profiles:** Full (`default = ["pro"]`) and Minimal (`--no-default-features`) — both 100% MIT and CI-verified on every PR/push.
 
-## Completed
-- SDD completion pass: 30/30 specs, 4 templates, plan/tasks/acceptance/verification for all 16 implemented specs, 12 expanded ADRs, formal data model, OpenAPI contract, 100% traceability matrix; `scripts/check-sdd.sh` passes.
-- Installer inspected (cargo-dist, sha256-verified, installs to `~/.laravel/bin`, PATH untouched) and CLI installed.
-- Official Rust skeleton generated, inspected, promoted to repo root; package renamed `laravel-rust-saas-kit`.
-- Constitution, spec index, SPEC-000/001/002, capability matrix, threat model (summary), traceability created.
-- First increment VERIFIED: Projects module + ownership test, health endpoints, API-token guard, commercial landing/pricing/Early Access, `saas-kit setup/doctor/make:module` (generator smoke-tested), Compose stack (Postgres/Redis healthy), 5 migrations applied locally.
+## Shipped & Verified Milestones
 
-## In Progress / Latest Milestone
-- **MIT 100% Open Source migration (ADR-014, 2026-12-05):** replaced fair-code / 1% donation clause and Gumroad paths with the standard OSI-approved MIT License across `LICENSE`, `Cargo.toml`, `package.json`, `README.md`, landing/features/docs, `release.yml`, and `scripts/check-licensing.sh`.
-- **Security & Multi-Tenancy Hardening (PR #24 + Code Review Pass):** mandatory MFA (TOTP + recovery codes), DNS-pinned SSRF protection, encrypted webhook secrets, minimized webhook payloads, non-privileged prod-guarded demo seeder, multi-org session & API-key tenant scoping, transactional Stripe webhook retry/members/invitations/projects, typed RBAC (`Role`/`Permission`), and SQL-aggregated storage/admin metrics.
+- **SDD & Architecture:** 30 specs in `specs/`, 4 templates, 14 ADRs (`docs/decisions/README.md`), formal data model (`docs/architecture/data-model.md`), OpenAPI contract, and 100% traceability matrix (`scripts/check-sdd.sh` passes).
+- **Auth & Mandatory MFA (`SPEC-003`, PR `#24`):** registration, login, e-mail verification (signed links), anti-enumeration password reset, profile/password management, mandatory TOTP enrollment & challenge, encrypted TOTP secrets, atomic replay counter, hashed one-time recovery codes, per-IP/account throttles, and `session.regenerate()` after MFA completion.
+- **Multi-Tenancy, Organizations & Typed RBAC (`SPEC-004`–`006`, PR `#26`):** organizations, hashed expiring invitations (transactional `accept` returning the persisted membership role), member management with transactional last-owner invariant and atomic ownership transfer, session organization switching with fail-closed writes (`TenantContext::from_session_for_write`), scoped API keys bound strictly to `organization_id` (`TenantContext::for_api_request`), and typed `Role`/`Permission` authorization (`src/support/authorization.rs`).
+- **Billing, Plans & Metering (`SPEC-007`–`009`, PR `#26`):** persisted subscriptions with explicit state machine, Stripe hosted Checkout + Customer Portal + atomic transactional webhook deduplication/retry (`processed_at IS NULL` reprocessed, `metadata[plan_slug]` reconciled), Asaas Pix adapter (Brazil), per-plan entitlements, atomic idempotent metering, and RBAC + production fake-provider guard on both API and web routes.
+- **Workflows, Queues, Storage, API, Webhooks, Notifications, Search, AI, Admin (`SPEC-010`–`023`):** durable onboarding/trial/export/deletion workflows, scheduled pruning jobs, private tenant files with SQL-aggregated byte quota enforcement + orphan cleanup + path validation, HTTPS-only DNS-pinned SSRF-safe webhooks with `APP_KEY`-encrypted secrets, tenant-filtered web & API search, in-app notifications, BYOK AI gateway (preserving encrypted key on partial config updates, `clear_api_key: true` to clear), and platform admin console with SQL `GROUP BY` metrics + 365-day audit trail.
+- **Security, Packaging & Cloud Run (`SPEC-025`–`030`, PR `#24` & PR `#26`):** `TRUSTED_PROXIES` env support, non-overwriting security headers, non-privileged prod-guarded demo seeder (`is_platform_admin: false`), zero-high/critical CVE Chainguard runtime image (`USER 65532:65532`, `--chown=65532:65532`), keyless Cosign image signing & SBOM attestations, backup/restore drill, chaos drills (DB outage, Redis outage, worker SIGKILL), and k6 benchmarks.
+- **MIT 100% Open Source Migration (`ADR-014`, PR `#26`):** replaced fair-code/donation clause and Gumroad paths with standard OSI-approved MIT License across `LICENSE`, `Cargo.toml`, `package.json`, `README.md`, landing/features/docs, `release.yml`, and `scripts/check-licensing.sh`.
 
-## Pending / Next Priority
-- Asaas incoming webhooks with production keys and revenue analytics once real payment data exists.
+## Latest Verified Test & CI Results (2026-12-05, `main` after PR `#26`)
 
-## Tests Executed (2026-12-02, real results)
-- `cargo test`: 42 passed (+ Next.js-style docs: /docs/{slug} topics with sidebar/TOC/pager, unknown slugs 404; live-verified after restart). Postgres/Redis via Compose on host; 12 migrations applied locally.
-- `cargo fmt --check` pass; `cargo clippy --all-targets -- -D warnings` pass; `cargo check` pass.
-- `npm run types:check` pass; `npm run check` pass (after `check:fix`); `npm run build` pass.
-- Live smoke (detached local server): `GET /` 200, `GET /health/live` `{"status":"ok"}`, `GET /api/version` `{"laravel":"0.1.4"}`.
-- `saas-kit doctor`: all critical checks passed (toolchain, APP_KEY, Postgres 127.0.0.1:5432, Redis 6379, storage writable).
+| Gate | Command / Workflow | Result |
+|---|---|---|
+| Rust format | `cargo fmt --check` | Pass |
+| Rust lint (Full & Minimal) | `cargo clippy --all-targets --locked -- -D warnings` (both profiles) | 0 errors |
+| Rust tests (Full) | `cargo test --locked` | **120 passed, 0 failed** (37 suites, incl. 8 tests in `tests/review_hardening.rs`) |
+| Rust tests (Minimal) | `cargo test --no-default-features --locked` | **30 passed, 0 failed** (37 suites) |
+| Migrations | 25 forward-only migrations (`000000`–`000024`) on fresh PostgreSQL 17 | **25/25 applied cleanly** |
+| Licensing audit | `sh scripts/check-licensing.sh` | Pass (100% MIT) |
+| Rustdoc audit | `sh scripts/check-docs.sh` | Pass (123 files documented in both profiles) |
+| Security & release gates | `python3 scripts/check-security-exceptions.py`, `sh tests/release_tag.sh` | Pass |
+| Frontend | `npm run types:check && npm run check && npm run build` | Pass |
+| Playwright E2E | `npx playwright test e2e/smoke.spec.ts` | **3/3 passed** |
+| GitHub Actions (`CI` + `Security`) | 7 required checks (`Rust`, `Frontend`, `E2E`, `Secret scan`, `Dependency advisories`, `Source/config/workflow scans`, `SBOM`) | **7/7 successful** |
 
-## Blockers / Risks
-- Laravel Rust 0.x beta: APIs may break; mitigated by version pin + compile proofs.
-- MFA/API-keys/webhook-signing have no native 0.1.4 guide (see capability matrix).
+## Pending / Next Priorities
 
-## Technical Debt
-- None yet.
+- Asaas incoming webhook verification and reconciliation with live sandbox/production credentials.
+- Revenue analytics (MRR/churn) once live payment history is collected.
+- Additional `saas-kit` CLI generators (`new`, `make:crud`, `make:workflow`, `make:integration`, `upgrade`) as framework APIs stabilize toward `laravel-rust 1.0`.
 
-## Demo Route Verification (live server)
-- Guest: `/`, `/login`, `/register`, `/health/*`, `/api/version` -> 200; `/dashboard`, `/projects`, `/organizations`, `/admin*` -> 302 to `/login`.
-- Authenticated (fresh registration): `/dashboard`, `/projects`, `/organizations` -> 200; `/admin` -> 404 for non-platform-admins (by design).
-- Operational note: after any rebuild, restart the long-running local server (`./target/debug/laravel-rust-saas-kit`); a stale binary keeps serving old routes (root cause of the reported demo 404s, fixed by restart, no code change needed).
+## Risks
 
-## Latest Increment
-- SPEC-003 completed slice: native e-mail verification (signed links, resend, notice) and password reset (anti-enumeration), profile + password change. 48 tests passing; SPEC-003 T-003 VERIFIED, T-006 IN_PROGRESS (profile done).
-
-- Workflows 2/4/5 live (trial conversion, data export to private file, org deletion with 7-day grace) and metering quota consumption is atomic under concurrency (57 tests).
-
-- Backup/restore drill executed: pg_dump (60K) restored into a scratch database (27 public tables) and dropped. k6 local debug benchmark: 900 reqs, 0 failures, p95 8.38ms (benchmarks/results/2026-12-02-local-debug.md; release re-run required before claims).
-
-- Community standalone achieved via Cargo feature separation: Pro build 78 tests, Community (--no-default-features) build 15 tests, both clippy-clean; CI now tests both editions.
-
-- Chaos evidence: webhook retry recovery + metering rollback tests pass; live Redis stop/start drill kept the app healthy (database-backed drivers) and recovered.
-
-- Chaos drills executed live: DB outage degraded readiness (503, stateless route after fix), Redis outage tolerated, queue worker SIGKILL mid-webhook-delivery recovered by redelivery after restart.
-
-- Plan completion pass: Stripe implemented (live sandbox run awaits key location), AWS proven on LocalStack, notifications/realtime/AI/observability completed to available, i18n persisted (full string coverage remains). Catalog: 28 available, 3 in progress of 31. Early Access artifacts repackaged locally (unpublished).
+- `laravel-rust` is currently `0.1.4` (pre-1.0); mitigated by Cargo lockfile pinning, dual-profile CI, and compile-time regression tests.
