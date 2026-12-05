@@ -10,6 +10,7 @@ async fn api_keys_authenticate_once_shown_and_stop_when_revoked(app: Application
     let created = app
         .post("/api/v1/api-keys")
         .acting_as(&owner)
+        .with_session(serde_json::json!({"mfa.verified": true}))
         .json(json!({ "name": "ci", "scopes": "projects.read" }))
         .await;
     created.assert_ok();
@@ -19,7 +20,11 @@ async fn api_keys_authenticate_once_shown_and_stop_when_revoked(app: Application
     assert!(token.starts_with("sk_"));
 
     // Listing never exposes hashes or tokens.
-    let listed = app.get("/api/v1/api-keys").acting_as(&owner).await;
+    let listed = app
+        .get("/api/v1/api-keys")
+        .acting_as(&owner)
+        .with_session(serde_json::json!({"mfa.verified": true}))
+        .await;
     listed.assert_ok().assert_json_count(1);
     assert!(!listed.text().contains(&token));
 
@@ -29,6 +34,7 @@ async fn api_keys_authenticate_once_shown_and_stop_when_revoked(app: Application
     // Revoking kills it immediately.
     app.delete(format!("/api/v1/api-keys/{key_id}"))
         .acting_as(&owner)
+        .with_session(serde_json::json!({"mfa.verified": true}))
         .await
         .assert_ok();
 
@@ -45,17 +51,20 @@ async fn foreign_keys_are_hidden(app: Application) -> laravel::Result<()> {
     let created = app
         .post("/api/v1/api-keys")
         .acting_as(&owner)
+        .with_session(serde_json::json!({"mfa.verified": true}))
         .json(json!({ "name": "mine" }))
         .await;
     let key_id = created.json()["id"].as_i64().unwrap();
 
     app.delete(format!("/api/v1/api-keys/{key_id}"))
         .acting_as(&outsider)
+        .with_session(serde_json::json!({"mfa.verified": true}))
         .await
         .assert_not_found();
 
     app.get("/api/v1/api-keys")
         .acting_as(&outsider)
+        .with_session(serde_json::json!({"mfa.verified": true}))
         .await
         .assert_ok()
         .assert_json_count(0);

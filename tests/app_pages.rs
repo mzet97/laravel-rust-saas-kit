@@ -16,12 +16,17 @@ async fn app_pages_render_for_signed_in_users(app: Application) -> laravel::Resu
         "/settings/webhooks",
         "/workflows",
     ] {
-        app.get(path).acting_as(&user).await.assert_ok();
+        app.get(path)
+            .acting_as(&user)
+            .with_session(serde_json::json!({"mfa.verified": true}))
+            .await
+            .assert_ok();
     }
 
     // Session-authenticated search behind the Ctrl+K palette.
     app.get("/search?q=zzz-no-match")
         .acting_as(&user)
+        .with_session(serde_json::json!({"mfa.verified": true}))
         .await
         .assert_ok()
         .assert_json_fragment(serde_json::json!({ "projects": [] }));
@@ -38,6 +43,7 @@ async fn web_billing_subscribe_and_cancel_work(app: Application) -> laravel::Res
     app.post("/billing/subscribe")
         .from("/billing")
         .acting_as(&user)
+        .with_session(serde_json::json!({"mfa.verified": true}))
         .form([("plan_slug", "starter")])
         .await
         .assert_redirect();
@@ -51,6 +57,7 @@ async fn web_billing_subscribe_and_cancel_work(app: Application) -> laravel::Res
     app.post("/billing/cancel")
         .from("/billing")
         .acting_as(&user)
+        .with_session(serde_json::json!({"mfa.verified": true}))
         .await
         .assert_redirect();
 

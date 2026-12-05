@@ -3,11 +3,13 @@ use laravel::prelude::*;
 use laravel::auth::RedirectIfAuthenticated;
 use laravel::http::middleware::Throttle;
 
+use crate::http::handlers::mfa;
 #[cfg(feature = "pro")]
 use crate::http::handlers::{
     admin, ai, api_keys, billing, files, invitations, notifications, organizations, search, webhooks, workflows,
 };
 use crate::http::handlers::{auth, dashboard, health, passwords, profile, projects, showcase, verification, welcome};
+use crate::http::middleware::throttle_mfa;
 
 /// Routes.
 pub fn routes(route: &mut Router) {
@@ -21,6 +23,14 @@ pub fn routes(route: &mut Router) {
     route
         .post("/login", auth::login)
         .middleware(Throttle::per_minute(10).bucket("auth-login"));
+    route.get("/mfa/setup", mfa::setup);
+    route
+        .post("/mfa/setup", mfa::store)
+        .middleware((Throttle::per_minute(5).bucket("mfa-setup"), throttle_mfa));
+    route.get("/mfa/challenge", mfa::challenge);
+    route
+        .post("/mfa/challenge", mfa::verify)
+        .middleware((Throttle::per_minute(5).bucket("mfa-challenge"), throttle_mfa));
     route.get("/register", auth::show_register);
     route
         .post("/register", auth::register)

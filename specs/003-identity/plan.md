@@ -1,6 +1,7 @@
 # Plan — SPEC-003: Identity
 
 - **Spec / Status:** SPEC-003 / APPROVED (retroactive)
-- **Approach:** Native session auth exactly as the 0.1.4 docs prescribe (`Auth::attempt`, marked login/home pages, `Authenticated<User>`), registration via `create!(User)` + `auth.login`. Rejected: custom password/session handling (framework already does fixation protection and rehashing).
-- **Surfaces:** `src/http/handlers/auth.rs`, `dashboard.rs`, `auth/Login.tsx`, `auth/Register.tsx`, `Dashboard.tsx`, `users.api_token`/`is_platform_admin` migrations.
-- **Test strategy:** full HTTP flows in `tests/auth.rs` (register, login, wrong password, guest redirect) with cookies carried between requests.
+- **Approach:** Use `Auth::validate` for password checking without authenticating, rotate the session into a pending-MFA state, then establish the standard session guard only after TOTP or recovery-code verification. API bearer tokens remain independent.
+- **MFA library:** `totp-rs` 6.0.0 (MIT), using its RFC-compatible SHA-1 defaults, 6-digit/30-second tokens, 160-bit CSPRNG secrets, matched-step verification, and zeroization feature. The application encrypts TOTP secrets with `APP_KEY`; it stores recovery-code SHA-256 hashes only.
+- **Surfaces:** auth handlers, MFA handler/middleware, user/recovery-code migrations, MFA Inertia pages, and private-channel authorization.
+- **Test strategy:** HTTP flows cover enrollment, MFA gate, replay rejection, one-time recovery, per-account throttling, and private-channel denial before MFA.

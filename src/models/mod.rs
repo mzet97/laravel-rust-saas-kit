@@ -4,7 +4,6 @@ mod ai;
 mod api_key;
 #[cfg(feature = "pro")]
 mod app_notification;
-#[cfg(feature = "pro")]
 mod audit_log;
 #[cfg(feature = "pro")]
 mod incoming_webhook_event;
@@ -35,7 +34,6 @@ pub use ai::{AiConversation, AiMessage, AiProviderConfig};
 pub use api_key::ApiKey;
 #[cfg(feature = "pro")]
 pub use app_notification::AppNotification;
-#[cfg(feature = "pro")]
 pub use audit_log::AuditLog;
 #[cfg(feature = "pro")]
 pub use incoming_webhook_event::IncomingWebhookEvent;

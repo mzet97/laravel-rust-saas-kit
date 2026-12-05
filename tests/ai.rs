@@ -18,6 +18,7 @@ async fn chat_answers_via_fake_provider_and_meters_tokens(app: Application) -> l
 
     app.post("/api/v1/ai/chat")
         .acting_as(&user)
+        .with_session(serde_json::json!({"mfa.verified": true}))
         .json(json!({ "message": "Hello gateway" }))
         .await
         .assert_ok()
@@ -27,7 +28,11 @@ async fn chat_answers_via_fake_provider_and_meters_tokens(app: Application) -> l
     let used = metering::used_in_period(organization.id, "ai.tokens.monthly", &metering::current_period()).await?;
     assert!(used > 0);
 
-    app.get("/ai").acting_as(&user).await.assert_ok();
+    app.get("/ai")
+        .acting_as(&user)
+        .with_session(serde_json::json!({"mfa.verified": true}))
+        .await
+        .assert_ok();
 
     Ok(())
 }
@@ -47,6 +52,7 @@ async fn byok_keys_are_encrypted_and_conversations_persist(app: Application) -> 
     let configured = app
         .put("/api/v1/ai/config")
         .acting_as(&user)
+        .with_session(serde_json::json!({"mfa.verified": true}))
         .json(json!({
             "provider": "openai-compatible",
             "model": "gpt-test",
@@ -71,6 +77,7 @@ async fn byok_keys_are_encrypted_and_conversations_persist(app: Application) -> 
     // Back to the fake provider for the chat itself.
     app.put("/api/v1/ai/config")
         .acting_as(&user)
+        .with_session(serde_json::json!({"mfa.verified": true}))
         .json(json!({ "provider": "fake" }))
         .await
         .assert_ok();
@@ -78,6 +85,7 @@ async fn byok_keys_are_encrypted_and_conversations_persist(app: Application) -> 
     let first = app
         .post("/api/v1/ai/chat")
         .acting_as(&user)
+        .with_session(serde_json::json!({"mfa.verified": true}))
         .json(json!({ "message": "Start a conversation" }))
         .await;
     first.assert_ok();
@@ -85,6 +93,7 @@ async fn byok_keys_are_encrypted_and_conversations_persist(app: Application) -> 
 
     app.post("/api/v1/ai/chat")
         .acting_as(&user)
+        .with_session(serde_json::json!({"mfa.verified": true}))
         .json(json!({ "message": "Continue it", "conversation_id": conversation_id }))
         .await
         .assert_ok();
@@ -99,6 +108,7 @@ async fn byok_keys_are_encrypted_and_conversations_persist(app: Application) -> 
     let outsider = User::factory().create().await?;
     app.post("/api/v1/ai/chat")
         .acting_as(&outsider)
+        .with_session(serde_json::json!({"mfa.verified": true}))
         .json(json!({ "message": "intrude", "conversation_id": conversation_id }))
         .await
         .assert_not_found();
@@ -113,6 +123,7 @@ async fn chat_stream_returns_a_streamed_reply(app: Application) -> laravel::Resu
     let response = app
         .post("/api/v1/ai/chat/stream")
         .acting_as(&user)
+        .with_session(serde_json::json!({"mfa.verified": true}))
         .json(json!({ "message": "Stream me please" }))
         .await;
     response.assert_ok();

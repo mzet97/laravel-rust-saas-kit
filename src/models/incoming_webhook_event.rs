@@ -2,8 +2,6 @@ use laravel::model::model;
 use laravel::time::Timestamp;
 
 /// A received provider webhook, deduplicated by (provider, event_id).
-/// The payload is kept for reconciliation; it must never contain card
-/// data (providers never send it) and is excluded from API responses.
 #[model]
 pub struct IncomingWebhookEvent {
     /// Unique identifier.
@@ -14,9 +12,8 @@ pub struct IncomingWebhookEvent {
     pub event_id: String,
     /// Event type.
     pub event_type: String,
-    #[serde(skip)]
-    /// Payload.
-    pub payload: String,
+    /// SHA-256 digest of the raw, signature-verified payload.
+    pub payload_hash: String,
     /// Processed at.
     pub processed_at: Option<Timestamp>,
     /// When the record was created.

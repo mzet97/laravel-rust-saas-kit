@@ -9,6 +9,7 @@ pub mod billing;
 pub mod catalog;
 #[cfg(feature = "pro")]
 pub mod i18n;
+pub mod mfa;
 #[cfg(feature = "pro")]
 pub mod stripe;
 #[cfg(feature = "pro")]

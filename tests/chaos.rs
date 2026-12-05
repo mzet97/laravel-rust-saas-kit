@@ -20,7 +20,7 @@ async fn webhook_delivery_recovers_after_a_transient_failure(_app: Application) 
         organization: &organization,
         user: &owner,
         url: "https://8.8.8.8/receive",
-        secret: "whsec_test",
+        secret_encrypted: &laravel::crypt::encrypt_string("whsec_test")?,
         events: Some("project.created".to_string()),
     })
     .await?;

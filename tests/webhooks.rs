@@ -18,13 +18,16 @@ fn ssrf_destinations_are_rejected() {
         "http://[fe80::1]/hook",
         "http://[::ffff:127.0.0.1]/hook",
         "http://100.64.0.1/hook",
+        "http://192.0.2.1/hook",
         "ftp://example.com/hook",
+        "https://testuser@hooks.example.com/receive",
         "https://service.local/hook",
     ] {
         assert!(webhooks::validate_destination(url).is_err(), "{url} must be rejected");
     }
 
     assert!(webhooks::validate_destination("https://hooks.example.com/receive").is_ok());
+    assert!(webhooks::validate_destination("http://hooks.example.com/receive").is_err());
 }
 
 #[test]
@@ -45,17 +48,32 @@ async fn creating_a_project_delivers_a_signed_webhook(app: Application) -> larav
     let created = app
         .post("/api/v1/webhooks")
         .acting_as(&owner)
+        .with_session(serde_json::json!({"mfa.verified": true}))
         .json(json!({ "url": "https://8.8.8.8/receive", "events": "project.created" }))
         .await;
     created.assert_ok();
-    assert!(created.json()["secret"].as_str().unwrap().starts_with("whsec_"));
+    let signing_secret = created.json()["secret"].as_str().unwrap().to_string();
+    assert!(signing_secret.starts_with("whsec_"));
 
-    let listed = app.get("/api/v1/webhooks").acting_as(&owner).await;
+    let endpoints = app::models::WebhookEndpoint::query().get().await?;
+    assert_eq!(endpoints.len(), 1);
+    assert_ne!(endpoints[0].secret_encrypted, signing_secret);
+    assert_eq!(
+        laravel::crypt::decrypt_string(&endpoints[0].secret_encrypted)?,
+        signing_secret
+    );
+
+    let listed = app
+        .get("/api/v1/webhooks")
+        .acting_as(&owner)
+        .with_session(serde_json::json!({"mfa.verified": true}))
+        .await;
     listed.assert_ok();
     assert!(listed.json()[0].get("secret").is_none());
 
     app.post("/api/v1/projects")
         .acting_as(&owner)
+        .with_session(serde_json::json!({"mfa.verified": true}))
         .json(json!({ "name": "Hooked Project" }))
         .await
         .assert_ok();
@@ -83,6 +101,7 @@ async fn internal_webhook_urls_are_rejected_at_creation(app: Application) -> lar
 
     app.post("/api/v1/webhooks")
         .acting_as(&owner)
+        .with_session(serde_json::json!({"mfa.verified": true}))
         .json(json!({ "url": "http://169.254.169.254/hook" }))
         .await
         .assert_unprocessable();

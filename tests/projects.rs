@@ -16,6 +16,7 @@ async fn a_user_only_sees_their_own_projects(app: Application) {
 
     app.get("/api/v1/projects")
         .acting_as(&user)
+        .with_session(serde_json::json!({"mfa.verified": true}))
         .await
         .assert_ok()
         .assert_json_count(1);

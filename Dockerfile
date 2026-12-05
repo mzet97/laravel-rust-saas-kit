@@ -23,16 +23,14 @@ COPY build.rs ./
 COPY resources/views ./resources/views
 RUN cargo build --release --locked
 
-FROM gcr.io/distroless/cc-debian13:nonroot@sha256:29ee70762214fe8190cea04ef1c0a84a8365879e047ce8f911ae5a5ab2355fa2 AS runtime
-# Minimal runtime (SPEC-030 hardening): no shell, no curl, no package
-# manager — the binary needs only glibc/libm (verified with ldd).
-# Cloud Run sets SERVER_HOST/SERVER_PORT via service env; local runs
-# pass -e SERVER_HOST=0.0.0.0 -e SERVER_PORT=8080.
+FROM cgr.dev/chainguard/glibc-dynamic:latest@sha256:975a3e321b5169d7c78fcc559481eaacbe4220659c713ff4e896d9766f534f34 AS runtime
 WORKDIR /app
 COPY --from=builder /app/target/release/laravel-rust-saas-kit /usr/local/bin/app
+COPY --from=builder /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/
+COPY --from=builder /usr/share/zoneinfo /usr/share/zoneinfo
 COPY --from=frontend /app/public/build ./public/build
 COPY resources/views ./resources/views
 COPY --chown=65534:65534 docker/empty-storage/ ./storage/
-USER nonroot
+USER 65532:65532
 EXPOSE 8080
 ENTRYPOINT ["/usr/local/bin/app"]

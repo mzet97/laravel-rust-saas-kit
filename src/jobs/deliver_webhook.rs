@@ -20,7 +20,8 @@ impl DeliverWebhook {
         let endpoint = WebhookEndpoint::find_or_fail(delivery.webhook_endpoint_id).await?;
 
         let timestamp = laravel::now().timestamp().as_second();
-        let signature = webhooks::sign(&endpoint.secret, timestamp, &delivery.payload);
+        let secret = laravel::crypt::decrypt_string(&endpoint.secret_encrypted)?;
+        let signature = webhooks::sign(&secret, timestamp, &delivery.payload);
 
         let response = match webhooks::http_client(&endpoint.url).await {
             Ok(client) => client

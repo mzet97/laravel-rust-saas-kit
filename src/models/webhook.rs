@@ -15,8 +15,8 @@ pub struct WebhookEndpoint {
     /// Url.
     pub url: String,
     #[serde(skip)]
-    /// Secret.
-    pub secret: String,
+    /// Encrypted signing secret.
+    pub secret_encrypted: String,
     /// Events.
     pub events: Option<String>,
     /// When the record was created.

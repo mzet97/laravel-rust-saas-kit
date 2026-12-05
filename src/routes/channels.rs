@@ -18,13 +18,21 @@ pub fn routes(channel: &mut Channels) {
 }
 
 #[cfg(feature = "pro")]
-async fn organization_channel(organization: Organization, user: Authenticated<User>) -> bool {
+async fn organization_channel(organization: Organization, user: Authenticated<User>, session: Session) -> bool {
+    if session.get::<bool>(crate::http::handlers::mfa::MFA_VERIFIED_KEY) != Some(true) {
+        return false;
+    }
+
     TenantContext::for_user(&user, organization.id)
         .await
         .map(|context| context.is_some())
         .unwrap_or(false)
 }
 
-async fn user_channel(Params(target): Params<i64>, user: Authenticated<User>) -> bool {
+async fn user_channel(Params(target): Params<i64>, user: Authenticated<User>, session: Session) -> bool {
+    if session.get::<bool>(crate::http::handlers::mfa::MFA_VERIFIED_KEY) != Some(true) {
+        return false;
+    }
+
     target == user.id
 }

@@ -20,12 +20,14 @@ async fn api_projects_are_scoped_to_the_tenant(app: Application) -> laravel::Res
 
     app.get("/api/v1/projects")
         .acting_as(&owner)
+        .with_session(serde_json::json!({"mfa.verified": true}))
         .await
         .assert_ok()
         .assert_json_count(1);
 
     app.get("/api/v1/projects")
         .acting_as(&outsider)
+        .with_session(serde_json::json!({"mfa.verified": true}))
         .await
         .assert_ok()
         .assert_json_count(0);
@@ -53,6 +55,7 @@ async fn viewers_cannot_create_projects(app: Application) -> laravel::Result<()>
 
     app.post("/api/v1/projects")
         .acting_as(&viewer)
+        .with_session(serde_json::json!({"mfa.verified": true}))
         .json(json!({ "name": "Nope" }))
         .await
         .assert_forbidden();
@@ -67,6 +70,7 @@ async fn free_plan_project_limit_is_enforced(app: Application) -> laravel::Resul
     for i in 1..=3 {
         app.post("/api/v1/projects")
             .acting_as(&owner)
+            .with_session(serde_json::json!({"mfa.verified": true}))
             .json(json!({ "name": format!("Project {i}") }))
             .await
             .assert_ok();
@@ -74,6 +78,7 @@ async fn free_plan_project_limit_is_enforced(app: Application) -> laravel::Resul
 
     app.post("/api/v1/projects")
         .acting_as(&owner)
+        .with_session(serde_json::json!({"mfa.verified": true}))
         .json(json!({ "name": "One Too Many" }))
         .await
         .assert_unprocessable();
@@ -89,7 +94,11 @@ async fn organizations_page_only_lists_memberships(app: Application) -> laravel:
 
     // Page renders for members only; the query behind it filters by
     // membership (cross-tenant listing is proven by the API test above).
-    app.get("/organizations").acting_as(&outsider).await.assert_ok();
+    app.get("/organizations")
+        .acting_as(&outsider)
+        .with_session(serde_json::json!({"mfa.verified": true}))
+        .await
+        .assert_ok();
 
     let outsider_memberships = OrganizationMembership::query()
         .filter(OrganizationMembership::user_id.eq(outsider.id))

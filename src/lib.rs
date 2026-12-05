@@ -18,8 +18,7 @@ pub mod events;
 pub mod features;
 /// HTTP layer: handlers, middleware and guards.
 pub mod http;
-/// Queued jobs (full build).
-#[cfg(feature = "pro")]
+/// Queued application jobs.
 pub mod jobs;
 /// Event listeners.
 pub mod listeners;

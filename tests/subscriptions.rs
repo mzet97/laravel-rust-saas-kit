@@ -9,12 +9,14 @@ async fn subscribe_then_cancel_follows_the_state_machine(app: Application) -> la
 
     app.get("/api/v1/billing/subscription")
         .acting_as(&owner)
+        .with_session(serde_json::json!({"mfa.verified": true}))
         .await
         .assert_ok()
         .assert_json(json!({ "plan_slug": "free", "status": "none" }));
 
     app.post("/api/v1/billing/subscribe")
         .acting_as(&owner)
+        .with_session(serde_json::json!({"mfa.verified": true}))
         .json(json!({ "plan_slug": "professional" }))
         .await
         .assert_ok()
@@ -22,6 +24,7 @@ async fn subscribe_then_cancel_follows_the_state_machine(app: Application) -> la
 
     app.post("/api/v1/billing/cancel")
         .acting_as(&owner)
+        .with_session(serde_json::json!({"mfa.verified": true}))
         .await
         .assert_ok()
         .assert_json(json!({ "status": "canceled" }));
@@ -29,6 +32,7 @@ async fn subscribe_then_cancel_follows_the_state_machine(app: Application) -> la
     // Canceled -> Canceled is not a legal transition.
     app.post("/api/v1/billing/cancel")
         .acting_as(&owner)
+        .with_session(serde_json::json!({"mfa.verified": true}))
         .await
         .assert_unprocessable();
 
@@ -42,6 +46,7 @@ async fn upgrading_the_plan_lifts_the_project_limit(app: Application) -> laravel
     for i in 1..=3 {
         app.post("/api/v1/projects")
             .acting_as(&owner)
+            .with_session(serde_json::json!({"mfa.verified": true}))
             .json(json!({ "name": format!("Project {i}") }))
             .await
             .assert_ok();
@@ -49,18 +54,21 @@ async fn upgrading_the_plan_lifts_the_project_limit(app: Application) -> laravel
 
     app.post("/api/v1/projects")
         .acting_as(&owner)
+        .with_session(serde_json::json!({"mfa.verified": true}))
         .json(json!({ "name": "Blocked" }))
         .await
         .assert_unprocessable();
 
     app.post("/api/v1/billing/subscribe")
         .acting_as(&owner)
+        .with_session(serde_json::json!({"mfa.verified": true}))
         .json(json!({ "plan_slug": "professional" }))
         .await
         .assert_ok();
 
     app.post("/api/v1/projects")
         .acting_as(&owner)
+        .with_session(serde_json::json!({"mfa.verified": true}))
         .json(json!({ "name": "Now Allowed" }))
         .await
         .assert_ok();
@@ -74,6 +82,7 @@ async fn unknown_plans_are_rejected(app: Application) -> laravel::Result<()> {
 
     app.post("/api/v1/billing/subscribe")
         .acting_as(&owner)
+        .with_session(serde_json::json!({"mfa.verified": true}))
         .json(json!({ "plan_slug": "platinum-ultimate" }))
         .await
         .assert_unprocessable();

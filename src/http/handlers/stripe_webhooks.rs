@@ -1,6 +1,7 @@
 use laravel::model::{create, update};
 use laravel::prelude::*;
 use serde_json::json;
+use sha2::{Digest, Sha256};
 
 use crate::actions::billing;
 use crate::models::{IncomingWebhookEvent, Subscription};
@@ -36,6 +37,7 @@ pub async fn receive(request: Request) -> laravel::Result<Json<serde_json::Value
     let event: serde_json::Value = serde_json::from_str(&payload).unwrap_or_else(|_| json!({}));
     let event_id = event["id"].as_str().unwrap_or_default().to_string();
     let event_type = event["type"].as_str().unwrap_or_default().to_string();
+    let payload_hash = hex::encode(Sha256::digest(payload.as_bytes()));
 
     if event_id.is_empty() {
         laravel::abort!(400, "Missing event id.");
@@ -53,7 +55,7 @@ pub async fn receive(request: Request) -> laravel::Result<Json<serde_json::Value
         provider: "stripe",
         event_id: event_id,
         event_type: event_type.clone(),
-        payload: payload.clone(),
+        payload_hash: payload_hash,
     })
     .await?;
 
