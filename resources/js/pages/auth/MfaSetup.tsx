@@ -1,4 +1,5 @@
 import { Form } from '@inertiajs/react';
+import { useState } from 'react';
 
 type Props = {
     secret: string;
@@ -6,6 +7,18 @@ type Props = {
 };
 
 export default function MfaSetup({ secret, provisioningUri }: Props) {
+    const [copied, setCopied] = useState(false);
+
+    const copyKey = async () => {
+        try {
+            await navigator.clipboard.writeText(secret);
+            setCopied(true);
+            setTimeout(() => setCopied(false), 2000);
+        } catch {
+            setCopied(false);
+        }
+    };
+
     return (
         <div className="flex min-h-screen items-center justify-center px-6">
             <div className="w-full max-w-lg space-y-6">
@@ -17,7 +30,16 @@ export default function MfaSetup({ secret, provisioningUri }: Props) {
                     </p>
                 </div>
                 <div className="space-y-2 rounded-xl border border-zinc-200 p-4 dark:border-zinc-800">
-                    <p className="text-xs font-medium uppercase tracking-wide text-zinc-500">Setup key</p>
+                    <div className="flex items-center justify-between gap-2">
+                        <p className="text-xs font-medium uppercase tracking-wide text-zinc-500">Setup key</p>
+                        <button
+                            type="button"
+                            onClick={copyKey}
+                            className="rounded-md border border-zinc-300 px-2 py-0.5 text-xs font-medium hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-900"
+                        >
+                            {copied ? 'Copied!' : 'Copy key'}
+                        </button>
+                    </div>
                     <code className="block break-all text-sm">{secret}</code>
                     <a className="break-all text-xs underline" href={provisioningUri}>
                         Open authenticator provisioning link

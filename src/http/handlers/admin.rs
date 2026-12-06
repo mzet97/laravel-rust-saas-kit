@@ -19,13 +19,14 @@ fn require_platform_admin(user: &User) -> laravel::Result<()> {
 pub async fn overview(user: Authenticated<User>) -> laravel::Result<Page> {
     require_platform_admin(&user)?;
 
-    let organizations = Organization::query().count().await?;
-    let users = User::query().count().await?;
-    let active_subscriptions = Subscription::query()
-        .filter(Subscription::status.eq("active") | Subscription::status.eq("trialing"))
-        .count()
-        .await?;
-    let recent_audit = AuditLog::query().order_by(AuditLog::id.desc()).limit(10).get().await?;
+    let (organizations, users, active_subscriptions, recent_audit) = tokio::try_join!(
+        Organization::query().count(),
+        User::query().count(),
+        Subscription::query()
+            .filter(Subscription::status.eq("active") | Subscription::status.eq("trialing"))
+            .count(),
+        AuditLog::query().order_by(AuditLog::id.desc()).limit(10).get(),
+    )?;
 
     Ok(inertia::render(
         "Admin/Index",
@@ -153,21 +154,21 @@ pub async fn failed_jobs(user: Authenticated<User>) -> laravel::Result<Json<serd
 pub async fn metrics(user: Authenticated<User>) -> laravel::Result<Json<serde_json::Value>> {
     require_platform_admin(&user)?;
 
-    let organizations = Organization::query().count().await?;
-    let users = User::query().count().await?;
-    let status_rows =
+    let (organizations, users, status_rows, failed_jobs, queued_jobs, workflow_runs) = tokio::try_join!(
+        Organization::query().count(),
+        User::query().count(),
         laravel::db::query!("SELECT status, CAST(COUNT(*) AS BIGINT) AS total FROM subscriptions GROUP BY status")
-            .select()
-            .await?;
+            .select(),
+        laravel::db::table("failed_jobs").count(),
+        laravel::db::table("jobs").count(),
+        laravel::db::table("workflow_runs").count(),
+    )?;
     let mut subscriptions_by_status = std::collections::BTreeMap::new();
     for row in status_rows {
         let status: String = row.try_get("status")?;
         let total: i64 = row.try_get("total")?;
         subscriptions_by_status.insert(status, total);
     }
-    let failed_jobs = laravel::db::table("failed_jobs").count().await?;
-    let queued_jobs = laravel::db::table("jobs").count().await?;
-    let workflow_runs = laravel::db::table("workflow_runs").count().await?;
 
     Ok(Json(serde_json::json!({
         "organizations": organizations,
