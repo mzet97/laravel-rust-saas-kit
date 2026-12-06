@@ -8,7 +8,7 @@ set -eu
 
 PROJECT="${GCP_PROJECT:-rust-saas}"
 REGION="${GCP_REGION:-us-central1}"
-ARTIFACT_REGION="${GCP_ARTIFACT_REGION:-us-east1}"
+ARTIFACT_REGION="${GCP_ARTIFACT_REGION:-$REGION}"
 REPO_OWNER_REPO="${GITHUB_REPO:-mzet97/laravel-rust-saas-kit}"
 RUN_SA="saas-kit-run@${PROJECT}.iam.gserviceaccount.com"
 DEPLOYER_SA="saas-kit-deployer@${PROJECT}.iam.gserviceaccount.com"
@@ -71,4 +71,7 @@ echo "  gh variable set GCP_WORKLOAD_IDENTITY_PROVIDER --body \"projects/${PROJE
 echo "  gh variable set GCP_DEPLOYER_SERVICE_ACCOUNT --body \"${DEPLOYER_SA}\""
 echo "  gh variable set GCP_PROJECT --body \"${PROJECT}\""
 echo "  gh variable set GCP_REGION --body \"${REGION}\""
+echo "  # Optional custom domain (Cloudflare -> Cloud Run):"
+echo "  # gh variable set APP_URL --body \"https://app.yourdomain.com\""
+echo "  # gh variable set CORS_ALLOWED_ORIGINS --body \"https://app.yourdomain.com\""
 echo "Done. Secret VALUES (app-key, database-url, stripe-*) are added with add-secret-values.sh, never here."
