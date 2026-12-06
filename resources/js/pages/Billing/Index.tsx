@@ -11,7 +11,7 @@ interface Plan {
 
 interface Props {
     plan_slug: string;
-    status: string;
+    subscription_status: string;
     provider: string;
     can_manage?: boolean;
     plans: Plan[];
@@ -19,7 +19,15 @@ interface Props {
     ai_usage: number;
 }
 
-export default function Index({ plan_slug, status, provider, can_manage = true, plans, api_usage, ai_usage }: Props) {
+export default function Index({
+    plan_slug,
+    subscription_status,
+    provider,
+    can_manage = true,
+    plans,
+    api_usage,
+    ai_usage,
+}: Props) {
     const { status: flashStatus } = usePage().props as unknown as { status?: string };
 
     return (
@@ -27,8 +35,8 @@ export default function Index({ plan_slug, status, provider, can_manage = true, 
             <div className="mx-auto max-w-3xl px-6 py-10">
                 <h1 className="text-2xl font-semibold tracking-tight text-white">Billing & Usage</h1>
                 <p className="mt-1 text-sm text-zinc-400">
-                    Current plan: <strong className="text-zinc-100">{plan_slug}</strong> · Status: {status} · Provider:{' '}
-                    {provider}
+                    Current plan: <strong className="text-zinc-100">{plan_slug}</strong> · Status: {subscription_status}{' '}
+                    · Provider: {provider}
                 </p>
 
                 {flashStatus && (
@@ -84,7 +92,7 @@ export default function Index({ plan_slug, status, provider, can_manage = true, 
                     ))}
                 </div>
 
-                {can_manage && status !== 'none' && status !== 'canceled' && (
+                {can_manage && subscription_status !== 'none' && subscription_status !== 'canceled' && (
                     <Form method="post" action="/billing/cancel" className="mt-8">
                         {({ processing }) => (
                             <button

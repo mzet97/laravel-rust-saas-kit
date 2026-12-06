@@ -21,7 +21,7 @@
 |---|---|---|
 | Rust format | `cargo fmt --check` | Pass |
 | Rust lint (Full & Minimal) | `cargo clippy --all-targets --locked -- -D warnings` (both profiles) | 0 errors |
-| Rust tests (Full) | `cargo test --locked` | **124 passed, 0 failed** (37 suites, incl. 12 tests in `tests/review_hardening.rs`) |
+| Rust tests (Full) | `cargo test --locked` | **126 passed, 0 failed** (37 suites, incl. 14 tests in `tests/review_hardening.rs`) |
 | Rust tests (Minimal) | `cargo test --no-default-features --locked` | **30 passed, 0 failed** (37 suites) |
 | Migrations | 25 forward-only migrations (`000000`–`000024`) on fresh PostgreSQL | **25/25 applied cleanly** |
 | Licensing audit | `sh scripts/check-licensing.sh` | Pass (100% MIT) |

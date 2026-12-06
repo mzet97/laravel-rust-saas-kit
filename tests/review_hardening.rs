@@ -666,3 +666,78 @@ async fn metering_rejects_non_positive_amount_and_handles_cold_idempotent_burst(
 
     Ok(())
 }
+
+#[laravel::test]
+async fn transferred_initial_organization_is_never_reclaimed_after_removal(app: Application) -> laravel::Result<()> {
+    let original_owner = User::factory().create().await?;
+    let initial_org = tenancy::ensure_initial_organization(&original_owner).await?;
+
+    let new_owner = User::factory().create().await?;
+    create!(OrganizationMembership {
+        organization: &initial_org,
+        user: &new_owner,
+        role: roles::ADMIN,
+    })
+    .await?;
+
+    // Transfer ownership of the initial `user-{id}` organization to `new_owner`.
+    app.post(format!("/api/v1/organizations/{}/transfer-ownership", initial_org.id))
+        .acting_as(&original_owner)
+        .with_session(json!({ "mfa.verified": true }))
+        .json(json!({ "user_id": new_owner.id }))
+        .await
+        .assert_ok();
+
+    // Remove `original_owner` from the transferred organization.
+    let former_membership = OrganizationMembership::first_where(
+        OrganizationMembership::organization_id.eq(initial_org.id)
+            & OrganizationMembership::user_id.eq(original_owner.id),
+    )
+    .await?
+    .expect("former owner should still be an admin before removal");
+    app.delete(format!(
+        "/api/v1/organizations/{}/members/{}",
+        initial_org.id, former_membership.id
+    ))
+    .acting_as(&new_owner)
+    .with_session(json!({ "mfa.verified": true }))
+    .await
+    .assert_ok();
+
+    // Next tenant-resolving call for `original_owner` MUST provision a brand-new
+    // organization and NEVER re-grant membership in the transferred organization.
+    let fresh_org = tenancy::ensure_initial_organization(&original_owner).await?;
+    assert_ne!(
+        fresh_org.id, initial_org.id,
+        "former owner must get a distinct organization instead of reclaiming the transferred slug"
+    );
+    assert_eq!(fresh_org.owner_id, original_owner.id);
+
+    let reclaimed = OrganizationMembership::first_where(
+        OrganizationMembership::organization_id.eq(initial_org.id)
+            & OrganizationMembership::user_id.eq(original_owner.id),
+    )
+    .await?;
+    assert!(
+        reclaimed.is_none(),
+        "former owner must never regain membership in the transferred organization"
+    );
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn billing_page_separates_subscription_status_from_flash_status(app: Application) -> laravel::Result<()> {
+    let owner = User::factory().create().await?;
+
+    app.get("/billing")
+        .acting_as(&owner)
+        .with_session(json!({ "mfa.verified": true }))
+        .await
+        .assert_inertia()
+        .component("Billing/Index")
+        .equals("subscription_status", "none")
+        .equals("status", serde_json::Value::Null);
+
+    Ok(())
+}

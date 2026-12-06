@@ -283,7 +283,7 @@ pub async fn page(user: Authenticated<User>, session: Session) -> laravel::Resul
         "Billing/Index",
         laravel::inertia::props! {
             "plan_slug" => plan.slug,
-            "status" => subscription.as_ref().map(|s| s.status.clone()).unwrap_or_else(|| "none".to_string()),
+            "subscription_status" => subscription.as_ref().map(|s| s.status.clone()).unwrap_or_else(|| "none".to_string()),
             "provider" => subscription.as_ref().map(|s| s.provider.clone()).unwrap_or_else(|| "none".to_string()),
             can_manage,
             plans,
