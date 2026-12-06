@@ -23,6 +23,9 @@ pub struct NewWebhookEndpoint {
 /// Index.
 pub async fn index(user: Authenticated<User>, request: Request) -> laravel::Result<Json<Vec<WebhookEndpoint>>> {
     let tenant = TenantContext::for_api_request(&user, &request).await?;
+    if !tenant.can_permission(Permission::WebhooksManage) {
+        laravel::abort!(403, "Your role cannot view webhooks.");
+    }
     let endpoints = WebhookEndpoint::query()
         .filter(WebhookEndpoint::organization_id.eq(tenant.organization.id))
         .order_by(WebhookEndpoint::id.desc())
@@ -36,7 +39,7 @@ pub async fn index(user: Authenticated<User>, request: Request) -> laravel::Resu
 pub async fn store(
     user: Authenticated<User>,
     form: laravel::validation::ValidRequest<NewWebhookEndpoint>,
-) -> laravel::Result<Json<serde_json::Value>> {
+) -> laravel::Result<Response> {
     let (input, request) = form.into_parts();
     let tenant = TenantContext::for_api_request(&user, &request).await?;
     if !tenant.can_permission(Permission::WebhooksManage) {
@@ -72,7 +75,8 @@ pub async fn store(
         "url": endpoint.url,
         "events": endpoint.events,
         "secret": secret,
-    })))
+    }))
+    .with_header("cache-control", "no-store, private"))
 }
 
 /// Destroy.
@@ -115,6 +119,9 @@ pub async fn deliveries(
     if endpoint.organization_id != tenant.organization.id {
         laravel::abort!(404);
     }
+    if !tenant.can_permission(Permission::WebhooksManage) {
+        laravel::abort!(403, "Your role cannot view webhook deliveries.");
+    }
 
     let deliveries = WebhookDelivery::query()
         .filter(WebhookDelivery::webhook_endpoint_id.eq(endpoint.id))
@@ -131,15 +138,20 @@ pub async fn deliveries(
 /// Web page.
 pub async fn web_page(user: Authenticated<User>, session: Session) -> laravel::Result<laravel::inertia::Page> {
     let tenant = TenantContext::from_session(&user, &session).await?;
-    let endpoints = WebhookEndpoint::query()
-        .filter(WebhookEndpoint::organization_id.eq(tenant.organization.id))
-        .order_by(WebhookEndpoint::id.desc())
-        .get()
-        .await?;
+    let can_manage = tenant.can_permission(Permission::WebhooksManage);
+    let endpoints = if can_manage {
+        WebhookEndpoint::query()
+            .filter(WebhookEndpoint::organization_id.eq(tenant.organization.id))
+            .order_by(WebhookEndpoint::id.desc())
+            .get()
+            .await?
+    } else {
+        Vec::new()
+    };
 
     Ok(laravel::inertia::render(
         "Settings/Webhooks",
-        laravel::inertia::props! { endpoints, organization => &tenant.organization },
+        laravel::inertia::props! { endpoints, can_manage, organization => &tenant.organization },
     ))
 }
 

@@ -24,14 +24,31 @@ pub async fn show_subscription(
     request: Request,
 ) -> laravel::Result<Json<serde_json::Value>> {
     let tenant = TenantContext::for_api_request(&user, &request).await?;
-    let plan = billing::plan_for_organization(tenant.organization.id).await?;
+    if !tenant.can_permission(Permission::BillingRead) {
+        laravel::abort!(403, "Your role cannot view billing.");
+    }
     let subscription = billing::current_subscription(tenant.organization.id).await?;
+    let plan = effective_plan(subscription.as_ref());
 
     Ok(Json(json!({
         "plan_slug": plan.slug,
         "status": subscription.as_ref().map(|s| s.status.as_str()).unwrap_or("none"),
         "provider": subscription.as_ref().map(|s| s.provider.as_str()).unwrap_or("none"),
     })))
+}
+
+fn effective_plan(subscription: Option<&crate::models::Subscription>) -> crate::support::billing::Plan {
+    if let Some(subscription) = subscription
+        && matches!(
+            subscription.status.as_str(),
+            "trialing" | "active" | "past_due" | "paused"
+        )
+        && let Some(plan) = billing::plan_by_slug(&subscription.plan_slug)
+    {
+        return plan;
+    }
+
+    billing::plan_by_slug("free").expect("free plan is always in the catalog")
 }
 
 /// Subscribe.
@@ -241,8 +258,15 @@ pub async fn portal(user: Authenticated<User>, request: Request) -> laravel::Res
 /// Page.
 pub async fn page(user: Authenticated<User>, session: Session) -> laravel::Result<laravel::inertia::Page> {
     let tenant = TenantContext::from_session(&user, &session).await?;
-    let plan = billing::plan_for_organization(tenant.organization.id).await?;
-    let subscription = billing::current_subscription(tenant.organization.id).await?;
+    let org_id = tenant.organization.id;
+    let period = crate::actions::metering::current_period();
+    let (subscription, api_usage, ai_usage) = tokio::try_join!(
+        billing::current_subscription(org_id),
+        crate::actions::metering::used_in_period(org_id, "api.requests.monthly", &period),
+        crate::actions::metering::used_in_period(org_id, "ai.tokens.monthly", &period),
+    )?;
+    let plan = effective_plan(subscription.as_ref());
+    let can_manage = tenant.can_permission(Permission::BillingManage);
     let plans = crate::support::billing::catalog()
         .iter()
         .map(|p| {
@@ -254,18 +278,6 @@ pub async fn page(user: Authenticated<User>, session: Session) -> laravel::Resul
             })
         })
         .collect::<Vec<_>>();
-    let api_usage = crate::actions::metering::used_in_period(
-        tenant.organization.id,
-        "api.requests.monthly",
-        &crate::actions::metering::current_period(),
-    )
-    .await?;
-    let ai_usage = crate::actions::metering::used_in_period(
-        tenant.organization.id,
-        "ai.tokens.monthly",
-        &crate::actions::metering::current_period(),
-    )
-    .await?;
 
     Ok(laravel::inertia::render(
         "Billing/Index",
@@ -273,6 +285,7 @@ pub async fn page(user: Authenticated<User>, session: Session) -> laravel::Resul
             "plan_slug" => plan.slug,
             "status" => subscription.as_ref().map(|s| s.status.clone()).unwrap_or_else(|| "none".to_string()),
             "provider" => subscription.as_ref().map(|s| s.provider.clone()).unwrap_or_else(|| "none".to_string()),
+            can_manage,
             plans,
             api_usage,
             ai_usage,

@@ -427,3 +427,242 @@ async fn accepting_invitation_for_existing_member_returns_persisted_role(app: Ap
 
     Ok(())
 }
+
+#[laravel::test]
+async fn api_key_cannot_cross_organization_on_org_parameterized_routes_or_search(
+    app: Application,
+) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let org_a = tenancy::ensure_initial_organization(&user).await?;
+
+    let org_b = create!(Organization {
+        name: "Secret Beta Org",
+        slug: format!("secret-beta-{}", laravel::str::random(6).to_lowercase()),
+        owner: &user,
+    })
+    .await?;
+    create!(OrganizationMembership {
+        organization: &org_b,
+        user: &user,
+        role: roles::OWNER,
+    })
+    .await?;
+
+    let member_b = User::factory().create().await?;
+    let membership_b = create!(OrganizationMembership {
+        organization: &org_b,
+        user: &member_b,
+        role: roles::MEMBER,
+    })
+    .await?;
+
+    // Issue a scoped API key strictly bound to Org A.
+    let plain_token = format!("sk_{}", laravel::str::random(40));
+    let token_hash = hex::encode(Sha256::digest(plain_token.as_bytes()));
+    create!(ApiKey {
+        organization: &org_a,
+        user: &user,
+        name: "Org A Scoped Key",
+        token_hash: token_hash,
+    })
+    .await?;
+
+    // Org A key MUST be rejected on every Org B parameterized route.
+    app.post(format!("/api/v1/organizations/{}/invitations", org_b.id))
+        .token(&plain_token)
+        .json(json!({ "email": "intruder@example.test", "role": "member" }))
+        .await
+        .assert_forbidden();
+
+    app.patch(format!(
+        "/api/v1/organizations/{}/members/{}/role",
+        org_b.id, membership_b.id
+    ))
+    .token(&plain_token)
+    .json(json!({ "role": "admin" }))
+    .await
+    .assert_forbidden();
+
+    app.delete(format!(
+        "/api/v1/organizations/{}/members/{}",
+        org_b.id, membership_b.id
+    ))
+    .token(&plain_token)
+    .await
+    .assert_forbidden();
+
+    app.post(format!("/api/v1/organizations/{}/transfer-ownership", org_b.id))
+        .token(&plain_token)
+        .json(json!({ "user_id": member_b.id }))
+        .await
+        .assert_forbidden();
+
+    app.post(format!("/api/v1/organizations/{}/export", org_b.id))
+        .token(&plain_token)
+        .await
+        .assert_forbidden();
+
+    app.post(format!("/api/v1/organizations/{}/deletion", org_b.id))
+        .token(&plain_token)
+        .await
+        .assert_forbidden();
+
+    // API search with Org A key must NOT disclose Org B by name.
+    let search_res = app.get("/api/v1/search?q=Secret").token(&plain_token).await;
+    search_res.assert_ok();
+    assert!(
+        search_res.json()["organizations"].as_array().unwrap().is_empty(),
+        "API key scoped to Org A must not leak Org B in search results"
+    );
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn viewer_rbac_enforced_on_sensitive_reads_export_and_before_metering(app: Application) -> laravel::Result<()> {
+    let owner = User::factory().create().await?;
+    let org = tenancy::ensure_initial_organization(&owner).await?;
+    let viewer = User::factory().create().await?;
+    create!(OrganizationMembership {
+        organization: &org,
+        user: &viewer,
+        role: roles::VIEWER,
+    })
+    .await?;
+
+    let viewer_token = format!("sk_{}", laravel::str::random(40));
+    create!(ApiKey {
+        organization: &org,
+        user: &viewer,
+        name: "Viewer Key",
+        token_hash: hex::encode(Sha256::digest(viewer_token.as_bytes())),
+    })
+    .await?;
+
+    // Viewer cannot list org API keys, webhooks, billing subscription, or export org data.
+    app.get("/api/v1/api-keys")
+        .token(&viewer_token)
+        .await
+        .assert_forbidden();
+    app.get("/api/v1/webhooks")
+        .token(&viewer_token)
+        .await
+        .assert_forbidden();
+    app.get("/api/v1/billing/subscription")
+        .token(&viewer_token)
+        .await
+        .assert_forbidden();
+    app.post(format!("/api/v1/organizations/{}/export", org.id))
+        .token(&viewer_token)
+        .await
+        .assert_forbidden();
+
+    // Viewer attempting POST /api/v1/projects is rejected BEFORE burning monthly API metering quota.
+    app.post("/api/v1/projects")
+        .token(&viewer_token)
+        .json(json!({ "name": "Unauthorized Project" }))
+        .await
+        .assert_forbidden();
+
+    let period = app::actions::metering::current_period();
+    let used = app::actions::metering::used_in_period(org.id, "api.requests.monthly", &period).await?;
+    assert_eq!(used, 0, "unauthorized project create must not consume API quota");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn secret_issuing_api_endpoints_validate_expiry_and_set_no_store(app: Application) -> laravel::Result<()> {
+    let owner = User::factory().create().await?;
+    let org = tenancy::ensure_initial_organization(&owner).await?;
+
+    // Invalid expires_in_days must be rejected with 422.
+    app.post("/api/v1/api-keys")
+        .acting_as(&owner)
+        .with_session(json!({ "mfa.verified": true }))
+        .json(json!({ "name": "Bad Expiry", "expires_in_days": 0 }))
+        .await
+        .assert_unprocessable();
+
+    app.post("/api/v1/api-keys")
+        .acting_as(&owner)
+        .with_session(json!({ "mfa.verified": true }))
+        .json(json!({ "name": "Huge Expiry", "expires_in_days": 9999 }))
+        .await
+        .assert_unprocessable();
+
+    // Secret-issuing endpoints return Cache-Control: no-store.
+    let key_res = app
+        .post("/api/v1/api-keys")
+        .acting_as(&owner)
+        .with_session(json!({ "mfa.verified": true }))
+        .json(json!({ "name": "Good Key", "expires_in_days": 30 }))
+        .await;
+    key_res.assert_ok();
+    assert!(
+        key_res
+            .header("cache-control")
+            .is_some_and(|value| value.contains("no-store")),
+        "API key creation must send Cache-Control: no-store"
+    );
+
+    let webhook_res = app
+        .post("/api/v1/webhooks")
+        .acting_as(&owner)
+        .with_session(json!({ "mfa.verified": true }))
+        .json(json!({ "url": "https://8.8.8.8/hook" }))
+        .await;
+    webhook_res.assert_ok();
+    assert!(
+        webhook_res
+            .header("cache-control")
+            .is_some_and(|value| value.contains("no-store")),
+        "Webhook creation must send Cache-Control: no-store"
+    );
+
+    let invite_res = app
+        .post(format!("/api/v1/organizations/{}/invitations", org.id))
+        .acting_as(&owner)
+        .with_session(json!({ "mfa.verified": true }))
+        .json(json!({ "email": "new-member@example.test", "role": "member" }))
+        .await;
+    invite_res.assert_ok();
+    assert!(
+        invite_res
+            .header("cache-control")
+            .is_some_and(|value| value.contains("no-store")),
+        "Invitation creation must send Cache-Control: no-store"
+    );
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn metering_rejects_non_positive_amount_and_handles_cold_idempotent_burst(
+    _app: Application,
+) -> laravel::Result<()> {
+    let owner = User::factory().create().await?;
+    let org = tenancy::ensure_initial_organization(&owner).await?;
+
+    assert!(
+        app::actions::metering::consume(org.id, "api.requests.monthly", 0, "zero-amt")
+            .await
+            .is_err()
+    );
+    assert!(
+        app::actions::metering::consume(org.id, "api.requests.monthly", -5, "neg-amt")
+            .await
+            .is_err()
+    );
+
+    let first = app::actions::metering::consume(org.id, "api.requests.monthly", 5, "cold-key-1").await?;
+    let dup = app::actions::metering::consume(org.id, "api.requests.monthly", 5, "cold-key-1").await?;
+    assert!(first);
+    assert!(!dup);
+
+    let period = app::actions::metering::current_period();
+    let used = app::actions::metering::used_in_period(org.id, "api.requests.monthly", &period).await?;
+    assert_eq!(used, 5);
+
+    Ok(())
+}
