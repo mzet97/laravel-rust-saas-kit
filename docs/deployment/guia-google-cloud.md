@@ -64,19 +64,24 @@ nova revisão receber tráfego.
 Manual (local, para emergências), a partir da raiz do projeto:
 
 ```bash
-gcloud builds submit --tag us-east1-docker.pkg.dev/rust-saas/apps/laravel-rust-saas-kit:manual .  # ou docker build/push
+gcloud builds submit --tag us-central1-docker.pkg.dev/rust-saas/apps/laravel-rust-saas-kit:manual .  # ou docker build/push
 gcloud run jobs execute laravel-rust-saas-kit-migrate --region us-central1 --wait
-gcloud run deploy laravel-rust-saas-kit --image us-east1-docker.pkg.dev/rust-saas/apps/laravel-rust-saas-kit:manual --region us-central1
+gcloud run deploy laravel-rust-saas-kit --image us-central1-docker.pkg.dev/rust-saas/apps/laravel-rust-saas-kit:manual --region us-central1
 ```
 
 Automatizado (o caminho normal): GitHub → Actions → **Deploy to Google
 Cloud Run** → Run workflow. O pipeline valida todos os gates de segurança
 (`Gitleaks`, `cargo-audit`, `cargo-deny`, `OSV-Scanner`, `Semgrep`, `Trivy`,
-`actionlint`, `zizmor`), compila a imagem distroless Chainguard (`UID 65532`),
-escaneia vulnerabilidades críticas/altas, gera e assina o SBOM CycloneDX com
-Cosign keyless, executa as migrations, publica a nova revisão por digest
-imutável (`TRUSTED_PROXIES=*`, `APP_ENV=production`) e roda smoke tests na
-URL pública (`https://laravel-rust-saas-kit-owd2wt6pnq-uc.a.run.app`).
+`actionlint`, `zizmor`), compila a imagem distroless Chainguard (`UID 65532`,
+com cache BuildKit e binário release thin-LTO/stripped), envia para o Artifact
+Registry na mesma região do Cloud Run (`us-central1` por padrão, evitando
+erros/latência cross-region), escaneia vulnerabilidades críticas/altas, gera e
+assina o SBOM CycloneDX com Cosign keyless, executa as migrations
+(`/usr/local/bin/app migrate --force`), publica a nova revisão por digest
+imutável (`--cpu-boost`, `TRUSTED_PROXIES=*`, `SESSION_ENCRYPT=true`,
+`APP_ENV=production`, respeitando `vars.APP_URL` quando configurado) e roda
+smoke tests verificando `/health/live`, `/api/health/ready` e headers de
+segurança (`CSP`, `HSTS`, `Referrer-Policy`, `Permissions-Policy`).
 Deploy automático a cada push na `main` está **desligado** de propósito.
 
 ## 16. URL pública
@@ -118,10 +123,62 @@ gcloud run services update-traffic laravel-rust-saas-kit --region us-central1 --
 ```bash
 gcloud run services delete laravel-rust-saas-kit --region us-central1
 gcloud run jobs delete laravel-rust-saas-kit-migrate --region us-central1
-gcloud artifacts repositories delete apps --location us-east1
+gcloud artifacts repositories delete apps --location us-central1
 gcloud secrets list --format="value(name)" | xargs -I{} gcloud secrets delete {} --quiet
 ```
 
 Com `min-instances 0`, um serviço parado sem tráfego custa ~R$ 0, mas a
 remoção acima elimina também registry e segredos. O banco Neon é
 removido no painel do Neon.
+
+## 21. Domínio Customizado + Cloudflare DNS (sem custo de Load Balancer)
+
+Para servir o app no seu domínio próprio via **Cloudflare** mantendo custo ~R$ 0 no GCP (sem Cloud Load Balancer):
+
+### Passo 1 — Verificar propriedade do domínio no Google Cloud
+```bash
+gcloud domains list-user-verified --project=rust-saas
+# Se o domínio ainda não estiver listado, verifique via Google Search Console / Webmaster Central
+# adicionando o registro TXT solicitado no DNS da Cloudflare.
+```
+
+### Passo 2 — Criar o Domain Mapping no Cloud Run (`us-central1`)
+```bash
+gcloud beta run domain-mappings create \
+  --service laravel-rust-saas-kit \
+  --domain app.seudominio.com \
+  --region us-central1 \
+  --project rust-saas
+```
+O comando exibirá o registro DNS necessário (para subdomínio: `CNAME -> ghs.googlehosted.com`; para domínio raiz/apex: registros `A` e `AAAA` do Google).
+
+### Passo 3 — Configurar DNS na Cloudflare em 2 etapas (TLS seguro)
+1. **Emissão inicial do certificado Google**: crie o registro (`CNAME` ou `A`/`AAAA`) na Cloudflare em modo **DNS Only (nuvem cinza)** e aguarde até o certificado ficar ativo:
+   ```bash
+   gcloud beta run domain-mappings describe --domain app.seudominio.com --region us-central1 --project rust-saas
+   ```
+   Aguarde `CertificateProvisioned: True` e `Ready: True`.
+2. **Ativar Proxy Cloudflare (nuvem laranja)** e hardening de borda:
+   - Mude o registro para **Proxied (nuvem laranja)**.
+   - Em **SSL/TLS → Overview**, selecione **Full (strict)**.
+   - Em **SSL/TLS → Edge Certificates**, ative **Always Use HTTPS**, **Minimum TLS Version: 1.2** e **Automatic HTTPS Rewrites**.
+   - Em **Caching → Cache Rules**, crie 2 regras:
+     - **Assets imutáveis do Vite**: `URI Path starts with /build/assets/` → `Eligible for cache`, Edge TTL `1 year`.
+     - **Rotas dinâmicas/autenticadas/API**: respeitar `Origin` (`Cache-Control: no-store, private` já enviado pela aplicação em rotas autenticadas e segredos) ou configurar `Bypass cache`.
+
+### Passo 4 — Atualizar variáveis do GitHub Actions e Cloud Run
+```bash
+gh variable set APP_URL --body "https://app.seudominio.com"
+gh variable set CORS_ALLOWED_ORIGINS --body "https://app.seudominio.com"
+# Opcional durante transição (aceita ambos os hosts no middleware TrustHosts):
+gh variable set TRUSTED_HOSTS --body "app.seudominio.com,laravel-rust-saas-kit-owd2wt6pnq-uc.a.run.app"
+```
+Depois dispare novamente **Deploy to Google Cloud Run** (ou atualize as envs no serviço) e, se usar Stripe, atualize a URL do webhook no Stripe Dashboard para `https://app.seudominio.com/api/webhooks/stripe`.
+
+### Passo 5 — Validação ponta a ponta
+```bash
+dig +short app.seudominio.com
+curl -fsSI "https://app.seudominio.com/health/live"
+curl -fsS  "https://app.seudominio.com/api/health/ready"
+curl -fsSI "https://app.seudominio.com/login" | grep -iE 'strict-transport-security|content-security-policy|cache-control|cf-ray'
+```

@@ -1695,15 +1695,21 @@ impl SendInvitationEmail {
             <>
                 <h3 id="docker">Docker & Compose</h3>
                 <p>
-                    The Dockerfile is multi-stage: release build, slim runtime, non-root user, healthcheck on{' '}
-                    <code>/health/live</code>. Compose provides PostgreSQL, Redis, MinIO (S3-compatible) and Mailpit,
-                    plus an optional <code>app</code> profile. Configure everything through environment variables;
-                    secrets never enter the image.
+                    The Dockerfile is multi-stage with BuildKit Cargo caches, a thin-LTO stripped release binary,
+                    Chainguard distroless non-root runtime (<code>UID 65532</code>), and health endpoints at{' '}
+                    <code>/health/live</code> and <code>/api/health/ready</code>. Compose provides PostgreSQL, Redis,
+                    MinIO (S3-compatible) and Mailpit, plus an optional <code>app</code> profile. Production deploys to
+                    Google Cloud Run (<code>us-central1</code>) with keyless Cosign signatures, CycloneDX SBOMs,{' '}
+                    <code>--cpu-boost</code>, <code>SESSION_ENCRYPT=true</code>, and Cloudflare DNS Full (Strict)
+                    support. Configure everything through environment variables; secrets never enter the image.
                 </p>
                 <h3 id="security-model">Security model</h3>
                 <p>
-                    Tenant isolation with 404-hiding, backend RBAC on every mutation, hashed tokens (API and
-                    invitations), CSRF and session protections from the framework, redacted logs and dependency auditing
+                    Mandatory TOTP MFA, strict tenant isolation with 404-hiding, scoped API keys bound to their{' '}
+                    <code>organization_id</code> across all endpoints and search, typed backend RBAC on reads and
+                    mutations, atomic transactional quotas and metering, HTTPS-only DNS-pinned outbound webhooks,
+                    production HSTS, <code>Cache-Control: no-store, private</code> on authenticated and secret-issuing
+                    responses, configurable <code>CORS_ALLOWED_ORIGINS</code>, and automated dependency/secret auditing
                     in CI. The STRIDE threat model lives in <code>docs/security/threat-model.md</code>. Legal templates
                     require legal review; no automatic LGPD/GDPR compliance is claimed.
                 </p>
@@ -1732,10 +1738,12 @@ impl SendInvitationEmail {
             <>
                 <h3 id="authentication">Authentication</h3>
                 <p>
-                    Send <code>Authorization: Bearer &lt;token&gt;</code>. Tokens are stored only as SHA-256 hashes.
-                    Public, unauthenticated endpoints: <code>GET /api/version</code> and{' '}
-                    <code>GET /api/capabilities</code> (the same catalog that powers{' '}
-                    <Link href="/features">the Features page</Link>).
+                    Send <code>Authorization: Bearer &lt;token&gt;</code>. Tokens are stored only as SHA-256 hashes,
+                    scoped strictly to their issuing <code>organization_id</code> (including{' '}
+                    <code>/api/v1/organizations/&#123;org&#125;/...</code> and <code>/api/v1/search</code>), and
+                    secret-issuing endpoints return <code>Cache-Control: no-store, private</code>. Public,
+                    unauthenticated endpoints: <code>GET /api/version</code> and <code>GET /api/capabilities</code> (the
+                    same catalog that powers <Link href="/features">the Features page</Link>).
                 </p>
                 <h3 id="endpoints">Endpoints</h3>
                 <CodeBlock file="src/routes/api.rs">{`GET    /api/v1/projects

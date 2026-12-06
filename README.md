@@ -68,17 +68,29 @@ cargo install laravel-rust-saas-kit   # installs `saas-kit` (and the app server 
 - `saas-kit make:module <Name>` — generate model + handler + SDD spec + test (explicit wiring steps printed; the build never breaks silently).
 - `new`, `make:crud`, `make:workflow`, `make:integration`, `upgrade` are specified requirements gated on verified framework capabilities and report their status honestly until implemented.
 
-## Architecture & Security Highlights
+## Architecture, Security & Performance Highlights
 
-Modular monolith with a single Rust codebase and PostgreSQL database (25 forward-only migrations). Boundaries: SaaS Core / Minimal (`--no-default-features`) / Full (`pro`, default) / Customer modules / Example modules (`Projects`) / Framework adapters. Minimal builds upgrade seamlessly to Full via forward migrations that create an initial tenant and backfill ownership.
+Modular monolith with a single Rust codebase (`edition = "2024"`, `mimalloc` allocator, thin-LTO stripped release binary) and PostgreSQL database (25 forward-only migrations). Boundaries: SaaS Core / Minimal (`--no-default-features`) / Full (`pro`, default) / Customer modules / Example modules (`Projects`) / Framework adapters. Minimal builds upgrade seamlessly to Full via forward migrations that atomically create an initial tenant and backfill ownership.
 
-Built-in security & transactional guarantees (verified in `tests/` and CI):
-- **Mandatory TOTP MFA** with encrypted secrets, replay-resistant step counter, hashed one-time recovery codes, per-IP/account throttling, and `session.regenerate()` after verification.
-- **Strict Multi-Tenancy & Typed RBAC (`Role`/`Permission`)**: web writes resolve the active session organization fail-closed (`403` on revoked membership, no silent fallback); API keys bind strictly to their `organization_id` (`TenantContext::for_api_request`); cross-tenant resources return `404`.
-- **Transactional Integrity**: `db::transaction_with_attempts(3)` + `lock_for_update()` for project/storage quotas (SQL `SUM(size_bytes)` + orphan storage cleanup), atomic Stripe webhook deduplication & retry (`processed_at IS NULL` reprocessed, `metadata[plan_slug]` reconciled), member role changes/ownership transfer, and invitation acceptance.
-- **Outbound SSRF & Secret Hygiene**: HTTPS-only webhooks with DNS-pinned private/loopback/link-local/ULA rejection, disabled redirects, `APP_KEY`-encrypted webhook secrets and BYOK AI keys (preserved on partial updates), `Cache-Control: no-store` on secret-issuing views, configurable `TRUSTED_PROXIES`, and non-privileged prod-guarded demo seeder.
+### Security & Transactional Guarantees (CI-verified)
+- **Mandatory TOTP MFA**: encrypted TOTP secrets, atomic replay-resistant step counter, hashed one-time recovery codes with one-click copy UI, per-IP and per-account throttling, `session.regenerate()` after verification, `SESSION_ENCRYPT=true` in production, and `Cache-Control: no-store, private` on secret-bearing & authenticated web responses.
+- **Strict Multi-Tenancy & Typed RBAC (`Role`/`Permission`)**: web writes resolve the active session organization fail-closed (`403` on revoked membership, no silent fallback); scoped `ApiKey`s are strictly bound to their `organization_id` across every resource, `/v1/organizations/{org}/...` route, and `/v1/search`; typed RBAC is enforced on reads, exports, billing, API keys, webhooks, and **before** API usage metering; cross-tenant resources return `404`.
+- **Transactional & Concurrency Integrity**: `db::transaction_with_attempts(3)` + `lock_for_update()` + `ON CONFLICT DO NOTHING` for usage metering (`usage_counters` cold-start burst safety + `checked_add`), initial organization provisioning/backfill, project & storage quotas (SQL `SUM(size_bytes)` + orphan storage cleanup), atomic Stripe webhook deduplication & retry (`processed_at IS NULL` reprocessed, `metadata[plan_slug]` reconciled), member role changes/ownership transfer, and invitation acceptance.
+- **Outbound SSRF, CORS & Edge Hygiene**: HTTPS-only outbound webhooks with DNS-pinned private/loopback/link-local/ULA rejection and disabled redirects; `APP_KEY`-encrypted webhook secrets and BYOK AI keys; configurable `CORS_ALLOWED_ORIGINS` (defaults to `APP_URL` in production, 600s preflight cache), `TRUSTED_PROXIES`, optional `TRUSTED_HOSTS`, HSTS in production, and non-privileged prod-guarded demo seeder.
 
-See [docs/architecture/framework-capability-matrix.md](docs/architecture/framework-capability-matrix.md), [docs/architecture/data-model.md](docs/architecture/data-model.md), [docs/security/threat-model.md](docs/security/threat-model.md), [docs/security/audit-2026-12.md](docs/security/audit-2026-12.md), [docs/deployment/guia-google-cloud.md](docs/deployment/guia-google-cloud.md), [PROJECT_STATUS.md](PROJECT_STATUS.md), and [ROADMAP.md](ROADMAP.md).
+### Performance & Usability
+- **Concurrent DB Queries**: `tokio::try_join!` parallelizes dashboard checklist counts, admin overview/metrics aggregates (SQL `GROUP BY`), billing page usage lookups, and multi-entity search.
+- **Cloud-Native Packaging**: multi-stage `Dockerfile` with BuildKit cargo caches, Chainguard distroless non-root runtime (`UID 65532`, zero High/Critical CVEs), Cosign keyless image signing & CycloneDX SBOM attestations, and Cloud Run `--cpu-boost` with same-region Artifact Registry pulls (`us-central1`).
+- **Polished Inertia + React UI**: high-contrast dark app shell, role-aware navigation (Platform Admin hidden for non-admins), active organization & role indicator, `⌘K` / `Ctrl+K` Command Palette with abortable debounced search, one-click Copy for one-time secrets & MFA codes, and loading/flash feedback across forms.
+
+## Production Deployment (Google Cloud Run + Cloudflare DNS)
+
+Automated production deployment lives in [`.github/workflows/deploy-google-cloud.yml`](.github/workflows/deploy-google-cloud.yml) (OIDC Workload Identity Federation, zero static JSON keys, security gates + Trivy + Cosign + migration job + immutable digest deploy + security-header smoke tests).
+
+- Full GCP Cloud Run & Cloudflare custom-domain runbook (PT-BR): [docs/deployment/guia-google-cloud.md](docs/deployment/guia-google-cloud.md)
+- Custom domains work without extra Load Balancer cost via **Cloud Run Domain Mapping** + **Cloudflare Proxy (SSL/TLS Full Strict)** and GitHub Actions variables `APP_URL`, `CORS_ALLOWED_ORIGINS`, and optional `TRUSTED_HOSTS`.
+
+See [docs/architecture/framework-capability-matrix.md](docs/architecture/framework-capability-matrix.md), [docs/architecture/data-model.md](docs/architecture/data-model.md), [docs/security/threat-model.md](docs/security/threat-model.md), [docs/security/audit-2026-12.md](docs/security/audit-2026-12.md), [PROJECT_STATUS.md](PROJECT_STATUS.md), and [ROADMAP.md](ROADMAP.md).
 
 ## Development & Verification
 
