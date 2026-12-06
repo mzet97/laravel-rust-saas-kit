@@ -229,7 +229,7 @@ jobs:
                   curl -fsS "$SMOKE_URL/health/live"
                   curl -fsS "$SMOKE_URL/api/health/ready"
                   headers=$(curl -fsSI "$SMOKE_URL/")
-                  echo "$headers" | grep -qi '^content-security-policy:'
-                  echo "$headers" | grep -qi '^strict-transport-security:'
-                  echo "$headers" | grep -qi '^referrer-policy:'
-                  echo "$headers" | grep -qi '^permissions-policy:'
+                  grep -qi '^content-security-policy:' <<< "$headers"
+                  grep -qi '^strict-transport-security:' <<< "$headers"
+                  grep -qi '^referrer-policy:' <<< "$headers"
+                  grep -qi '^permissions-policy:' <<< "$headers"
