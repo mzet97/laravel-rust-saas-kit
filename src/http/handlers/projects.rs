@@ -224,6 +224,9 @@ pub async fn api_store(
 ) -> laravel::Result<Json<Project>> {
     let (input, request) = form.into_parts();
     let tenant = TenantContext::for_api_request(&user, &request).await?;
+    if !tenant.can_permission(Permission::ProjectsWrite) {
+        laravel::abort!(403, "Your role cannot create projects.");
+    }
 
     // Metered API usage (SPEC-009): clients may send Idempotency-Key so
     // retried creates do not double-count.
@@ -232,10 +235,6 @@ pub async fn api_store(
         .map(str::to_string)
         .unwrap_or_else(|| laravel::str::random(32));
     crate::actions::metering::consume(tenant.organization.id, "api.requests.monthly", 1, &idempotency_key).await?;
-
-    if !tenant.can_permission(Permission::ProjectsWrite) {
-        laravel::abort!(403, "Your role cannot create projects.");
-    }
 
     let org_id = tenant.organization.id;
     let user_id = user.id;

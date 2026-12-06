@@ -21,11 +21,16 @@ COPY src ./src
 COPY database ./database
 COPY build.rs ./
 COPY resources/views ./resources/views
-RUN cargo build --release --locked
+RUN --mount=type=cache,target=/usr/local/cargo/registry \
+    --mount=type=cache,target=/usr/local/cargo/git \
+    --mount=type=cache,target=/app/target \
+    cargo build --release --locked \
+    && mkdir -p /out \
+    && cp /app/target/release/laravel-rust-saas-kit /out/app
 
 FROM cgr.dev/chainguard/glibc-dynamic:latest@sha256:975a3e321b5169d7c78fcc559481eaacbe4220659c713ff4e896d9766f534f34 AS runtime
 WORKDIR /app
-COPY --from=builder /app/target/release/laravel-rust-saas-kit /usr/local/bin/app
+COPY --from=builder /out/app /usr/local/bin/app
 COPY --from=builder /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/
 COPY --from=builder /usr/share/zoneinfo /usr/share/zoneinfo
 COPY --from=frontend /app/public/build ./public/build

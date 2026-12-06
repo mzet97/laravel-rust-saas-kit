@@ -88,10 +88,12 @@ fn is_public_path(path: &str) -> bool {
 
 /// Baseline security headers (SPEC-025 slice). The framework already
 /// sends X-Frame-Options and X-Content-Type-Options; this adds CSP,
-/// Referrer-Policy and Permissions-Policy without breaking Inertia/Vite
-/// or overwriting stricter route-specific headers.
+/// Referrer-Policy, Permissions-Policy, HSTS in production, and
+/// `Cache-Control: no-store, private` on non-public web paths without
+/// overwriting stricter route-specific headers.
 #[middleware]
 pub async fn security_headers(request: Request, next: Next) -> Response {
+    let is_public = is_public_path(request.path());
     let mut response = next.run(request).await;
 
     let headers = response.headers_mut();
@@ -106,6 +108,16 @@ pub async fn security_headers(request: Request, next: Next) -> Response {
     headers
         .entry("permissions-policy")
         .or_insert_with(|| "camera=(), microphone=(), geolocation=()".parse().unwrap());
+    if laravel::config().app.env.is_production() {
+        headers
+            .entry("strict-transport-security")
+            .or_insert_with(|| "max-age=31536000; includeSubDomains".parse().unwrap());
+    }
+    if !is_public {
+        headers
+            .entry("cache-control")
+            .or_insert_with(|| "no-store, private".parse().unwrap());
+    }
 
     response
 }

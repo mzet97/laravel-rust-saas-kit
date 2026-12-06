@@ -96,24 +96,52 @@ impl TenantContext {
         Self::active_for_write(user, active).await
     }
 
+    /// Returns the organization bound to a presenting scoped `ApiKey`, if any.
+    /// Aborts with 401 when the key does not belong to `user` or is expired.
+    pub async fn api_key_organization_id(user: &User, request: &Request) -> laravel::Result<Option<i64>> {
+        let Some(token) = request.bearer_token() else {
+            return Ok(None);
+        };
+
+        let hash = hex::encode(Sha256::digest(token));
+        let Some(key) = ApiKey::first_where(ApiKey::token_hash.eq(hash)).await? else {
+            return Ok(None);
+        };
+
+        if key.user_id != user.id || key.is_expired() {
+            laravel::abort!(401, "Invalid or expired API key.");
+        }
+
+        Ok(Some(key.organization_id))
+    }
+
     /// Resolves the tenant for an API request (`KIT-REV-02`): when authenticated
     /// with a scoped `ApiKey`, binds strictly to `key.organization_id` (403 if
     /// membership was revoked). Legacy per-user tokens fall back to `initial_for_user`.
     pub async fn for_api_request(user: &User, request: &Request) -> laravel::Result<Self> {
-        if let Some(token) = request.bearer_token() {
-            let hash = hex::encode(Sha256::digest(token));
-            if let Some(key) = ApiKey::first_where(ApiKey::token_hash.eq(hash)).await? {
-                if key.user_id != user.id || key.is_expired() {
-                    laravel::abort!(401, "Invalid or expired API key.");
-                }
-                return match Self::for_user(user, key.organization_id).await? {
-                    Some(context) => Ok(context),
-                    None => laravel::abort!(403, "You no longer belong to this API key's organization."),
-                };
-            }
+        if let Some(organization_id) = Self::api_key_organization_id(user, request).await? {
+            return match Self::for_user(user, organization_id).await? {
+                Some(context) => Ok(context),
+                None => laravel::abort!(403, "You no longer belong to this API key's organization."),
+            };
         }
 
         Self::initial_for_user(user).await
+    }
+
+    /// Resolves a path-targeted organization for an API request, enforcing that
+    /// any presenting scoped `ApiKey` is bound to that exact organization.
+    pub async fn for_api_organization(user: &User, request: &Request, organization_id: i64) -> laravel::Result<Self> {
+        if let Some(bound_organization_id) = Self::api_key_organization_id(user, request).await?
+            && bound_organization_id != organization_id
+        {
+            laravel::abort!(403, "API key is not scoped to this organization.");
+        }
+
+        match Self::for_user(user, organization_id).await? {
+            Some(context) => Ok(context),
+            None => laravel::abort!(404),
+        }
     }
 
     /// Returns the typed `Role` for this tenant membership.

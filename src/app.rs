@@ -32,6 +32,20 @@ pub fn configure() -> ApplicationBuilder {
             if !proxies.is_empty() {
                 middleware.trust_proxies(proxies);
             }
+            // Optional comma-separated list of allowed Host headers (e.g. during
+            // custom-domain cutover when serving both a Cloudflare domain and a
+            // Cloud Run URL). When unset, the framework enforces `APP_URL`'s host
+            // automatically in production.
+            if let Ok(raw_hosts) = std::env::var("TRUSTED_HOSTS") {
+                let hosts: Vec<String> = raw_hosts
+                    .split(',')
+                    .map(|entry| entry.trim().to_string())
+                    .filter(|entry| !entry.is_empty())
+                    .collect();
+                if !hosts.is_empty() {
+                    middleware.trust_hosts(hosts);
+                }
+            }
             middleware.web(|web| {
                 web.append(inertia::middleware(HandleInertiaRequests))
                     .append(security_headers)

@@ -31,11 +31,10 @@ fn hash_token(token: &str) -> String {
 pub async fn store(
     user: Authenticated<User>,
     organization: Organization,
-    Valid(input): Valid<NewInvitation>,
-) -> laravel::Result<Json<serde_json::Value>> {
-    let Some(tenant) = TenantContext::for_user(&user, organization.id).await? else {
-        laravel::abort!(404);
-    };
+    form: laravel::validation::ValidRequest<NewInvitation>,
+) -> laravel::Result<Response> {
+    let (input, request) = form.into_parts();
+    let tenant = TenantContext::for_api_organization(&user, &request, organization.id).await?;
     if !tenant.can_permission(Permission::MembersInvite) {
         laravel::abort!(403, "Your role cannot invite members.");
     }
@@ -89,7 +88,8 @@ pub async fn store(
         "invitation_id": invitation.id,
         "token": token,
         "expires_at": invitation.expires_at,
-    })))
+    }))
+    .with_header("cache-control", "no-store, private"))
 }
 
 /// Accept.

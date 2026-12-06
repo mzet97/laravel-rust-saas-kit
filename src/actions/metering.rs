@@ -32,14 +32,15 @@ pub async fn used_in_period(organization_id: i64, metric: &str, period: &str) ->
 /// concurrent requests cannot jointly exceed a defined limit, and a
 /// rejected consumption writes nothing.
 pub async fn consume(organization_id: i64, metric: &str, amount: i64, idempotency_key: &str) -> laravel::Result<bool> {
-    let period = current_period();
-    let plan = billing::plan_for_organization(organization_id).await?;
-    let limit = plan.limits.get(metric).copied().flatten();
+    if amount <= 0 {
+        laravel::abort!(422, "Usage amount must be positive.");
+    }
 
+    let period = current_period();
     let metric = metric.to_string();
     let idempotency_key = idempotency_key.to_string();
 
-    db::transaction_with_attempts(3, async |_| {
+    db::transaction_with_attempts(3, async |tx| {
         if UsageRecord::first_where(UsageRecord::idempotency_key.eq(idempotency_key.clone()))
             .await?
             .is_some()
@@ -47,36 +48,38 @@ pub async fn consume(organization_id: i64, metric: &str, amount: i64, idempotenc
             return Ok(false);
         }
 
-        let counter = match UsageCounter::first_where(
-            UsageCounter::organization_id.eq(organization_id)
-                & UsageCounter::metric.eq(metric.clone())
-                & UsageCounter::period.eq(period.clone()),
+        // Ensure the counter row exists idempotently so concurrent cold bursts
+        // in a new period never collide on the unique (organization_id, metric, period) key.
+        db::query!(
+            tx,
+            "INSERT INTO usage_counters (organization_id, metric, period, used, created_at, updated_at) VALUES ({organization_id}, {metric}, {period}, 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP) ON CONFLICT (organization_id, metric, period) DO NOTHING"
         )
-        .await?
-        {
-            Some(counter) => counter,
-            None => {
-                create!(UsageCounter {
-                    organization_id,
-                    metric: metric.clone(),
-                    period: period.clone(),
-                    used: 0,
-                })
-                .await?
-            }
-        };
+        .insert()
+        .await?;
 
         // Lock the counter row for the rest of the transaction: every
         // concurrent consumer of this tenant+metric serializes here.
-        let locked = UsageCounter::query()
-            .filter(UsageCounter::id.eq(counter.id))
+        let Some(mut counter) = UsageCounter::query()
+            .filter(
+                UsageCounter::organization_id.eq(organization_id)
+                    & UsageCounter::metric.eq(metric.clone())
+                    & UsageCounter::period.eq(period.clone()),
+            )
             .lock_for_update()
             .first()
-            .await?;
-        let mut counter = locked.unwrap_or(counter);
+            .await?
+        else {
+            laravel::abort!(500, "Failed to lock usage counter.");
+        };
+
+        let plan = billing::plan_for_organization(organization_id).await?;
+        let limit = plan.limits.get(metric.as_str()).copied().flatten();
+        let Some(new_used) = counter.used.checked_add(amount) else {
+            laravel::abort!(422, "Usage counter overflow for {metric}.");
+        };
 
         if let Some(limit) = limit
-            && counter.used + amount > limit
+            && new_used > limit
         {
             laravel::abort!(422, "Usage limit reached for {metric}.");
         }
@@ -90,7 +93,6 @@ pub async fn consume(organization_id: i64, metric: &str, amount: i64, idempotenc
         })
         .await?;
 
-        let new_used = counter.used + amount;
         update!(counter { used: new_used }).await?;
 
         Ok(true)

@@ -7,6 +7,7 @@ use crate::actions::audit;
 use crate::http::handlers::dashboard;
 use crate::models::organization::roles;
 use crate::models::{Organization, OrganizationMembership, User};
+use crate::support::authorization::Permission;
 use crate::support::tenancy::TenantContext;
 
 #[laravel::input]
@@ -59,11 +60,15 @@ pub async fn index(user: Authenticated<User>, session: Session) -> laravel::Resu
 
     // Only organizations the user belongs to — never list other tenants.
     let organization_ids: Vec<i64> = memberships.iter().map(|m| m.organization_id).collect();
-    let organizations = Organization::query()
-        .filter(Organization::id.is_in(organization_ids))
-        .order_by(Organization::id.asc())
-        .get()
-        .await?;
+    let organizations = if organization_ids.is_empty() {
+        Vec::new()
+    } else {
+        Organization::query()
+            .filter(Organization::id.is_in(organization_ids))
+            .order_by(Organization::id.asc())
+            .get()
+            .await?
+    };
 
     let active_organization_id: Option<i64> = session.get(ACTIVE_ORGANIZATION_KEY);
 
@@ -107,10 +112,9 @@ pub async fn store(user: Authenticated<User>, Valid(input): Valid<NewOrganizatio
 pub async fn request_deletion(
     user: Authenticated<User>,
     organization: Organization,
+    request: Request,
 ) -> laravel::Result<Json<serde_json::Value>> {
-    let Some(tenant) = TenantContext::for_user(&user, organization.id).await? else {
-        laravel::abort!(404);
-    };
+    let tenant = TenantContext::for_api_organization(&user, &request, organization.id).await?;
     if tenant.role != crate::models::organization::roles::OWNER {
         laravel::abort!(403, "Only the owner can delete the organization.");
     }
@@ -146,10 +150,21 @@ pub async fn request_deletion(
 pub async fn export_data(
     user: Authenticated<User>,
     organization: Organization,
+    request: Request,
 ) -> laravel::Result<Json<serde_json::Value>> {
-    let Some(_tenant) = TenantContext::for_user(&user, organization.id).await? else {
-        laravel::abort!(404);
-    };
+    let tenant = TenantContext::for_api_organization(&user, &request, organization.id).await?;
+    if !tenant.can_permission(Permission::OrganizationManage) {
+        laravel::abort!(403, "Your role cannot export organization data.");
+    }
+
+    audit::record(
+        Some(user.id),
+        Some(organization.id),
+        "organization.export_requested",
+        "organization",
+        Some(organization.id),
+    )
+    .await?;
 
     crate::workflows::export_organization_data::ExportOrganizationData {
         organization_id: organization.id,

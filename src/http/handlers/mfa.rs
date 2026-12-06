@@ -53,7 +53,8 @@ pub async fn setup(session: Session) -> laravel::Result<Page> {
         "auth/MfaSetup",
         props! { secret, "provisioningUri" => provisioning_uri },
     )
-    .encrypt_history(true))
+    .encrypt_history(true)
+    .with_header("cache-control", "no-store, private"))
 }
 
 /// Complete TOTP enrollment and issue one-time recovery codes.
@@ -104,7 +105,11 @@ pub async fn store(auth: Auth<User>, session: Session, Valid(form): Valid<MfaCod
     crate::actions::audit::record(Some(user.id), None, "auth.mfa_enabled", "user", Some(user.id)).await?;
     complete_session(&auth, &session, &user).await?;
 
-    Ok(inertia::render("auth/MfaRecoveryCodes", props! { "recoveryCodes" => recovery_codes }).encrypt_history(true))
+    Ok(
+        inertia::render("auth/MfaRecoveryCodes", props! { "recoveryCodes" => recovery_codes })
+            .encrypt_history(true)
+            .with_header("cache-control", "no-store, private"),
+    )
 }
 
 /// Show the MFA challenge.

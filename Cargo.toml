@@ -43,3 +43,9 @@ debug = "line-tables-only"
 
 [profile.dev.package."*"]
 debug = false
+
+# Lean, fast release binaries for Cloud Run (smaller image pull, faster cold start, lower RSS).
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = "symbols"

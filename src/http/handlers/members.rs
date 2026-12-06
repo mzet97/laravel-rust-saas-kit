@@ -27,11 +27,8 @@ pub struct TransferOwnership {
     pub user_id: i64,
 }
 
-async fn tenant(user: &User, organization: &Organization) -> laravel::Result<TenantContext> {
-    match TenantContext::for_user(user, organization.id).await? {
-        Some(tenant) => Ok(tenant),
-        None => laravel::abort!(404),
-    }
+async fn tenant(user: &User, request: &Request, organization: &Organization) -> laravel::Result<TenantContext> {
+    TenantContext::for_api_organization(user, request, organization.id).await
 }
 
 fn check_membership_org(membership: &OrganizationMembership, organization: &Organization) -> laravel::Result<()> {
@@ -68,9 +65,10 @@ pub async fn change_role(
     user: Authenticated<User>,
     organization: Organization,
     membership: OrganizationMembership,
-    Valid(input): Valid<ChangeRole>,
+    form: laravel::validation::ValidRequest<ChangeRole>,
 ) -> laravel::Result<Json<serde_json::Value>> {
-    let tenant = tenant(&user, &organization).await?;
+    let (input, request) = form.into_parts();
+    let tenant = tenant(&user, &request, &organization).await?;
     if !tenant.can_permission(Permission::MembersManage) {
         laravel::abort!(403, "Your role cannot manage members.");
     }
@@ -132,8 +130,9 @@ pub async fn remove(
     user: Authenticated<User>,
     organization: Organization,
     membership: OrganizationMembership,
+    request: Request,
 ) -> laravel::Result<Json<serde_json::Value>> {
-    let tenant = tenant(&user, &organization).await?;
+    let tenant = tenant(&user, &request, &organization).await?;
     let is_self = membership.user_id == user.id;
     if !tenant.can_permission(Permission::MembersManage) && !is_self {
         laravel::abort!(403, "Your role cannot manage members.");
@@ -187,9 +186,10 @@ pub async fn remove(
 pub async fn transfer_ownership(
     user: Authenticated<User>,
     organization: Organization,
-    Valid(input): Valid<TransferOwnership>,
+    form: laravel::validation::ValidRequest<TransferOwnership>,
 ) -> laravel::Result<Json<serde_json::Value>> {
-    let tenant = tenant(&user, &organization).await?;
+    let (input, request) = form.into_parts();
+    let tenant = tenant(&user, &request, &organization).await?;
     if tenant.role != roles::OWNER {
         laravel::abort!(403, "Only the current owner can transfer ownership.");
     }
