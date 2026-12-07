@@ -4,6 +4,8 @@ All notable changes are documented here (Keep a Changelog format). Versions foll
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-07
+
 ### Changed
 - **Principal Security, Concurrency, Performance & Deploy Hardening (2026-12-06):**
   - **API Key Org-Binding & RBAC (`KIT-REV-08`, `KIT-REV-09`):** Added `TenantContext::for_api_organization` and `TenantContext::api_key_organization_id` enforcing strict `ApiKey::organization_id` scoping on `/v1/organizations/{org}/{invitations,members,transfer-ownership,deletion,export}` and `/v1/search`. Enforced `ApiManage`, `WebhooksManage`, `BillingRead`, and `OrganizationManage` (+ audit logging) on sensitive read/export routes; moved `ProjectsWrite` check ahead of `metering::consume` in `projects::api_store`; validated `expires_in_days` in `1..=3650`.
