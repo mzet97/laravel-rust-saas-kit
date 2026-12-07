@@ -33,24 +33,24 @@ tar -czf "$OUT/laravel-rust-saas-kit-pro-$VERSION.tar.gz" -C "$OUT" pro-src
 
 # --- Notes + checksums ---
 {
-    echo "# Laravel Rust SaaS Kit $VERSION"
+    echo "# Laravel Rust SaaS Kit v$VERSION"
     echo
-    echo "First public release. Source: https://github.com/mzet97/laravel-rust-saas-kit"
+    echo "100% open-source (MIT) SaaS starter kit on Laravel for Rust. Source: https://github.com/mzet97/laravel-rust-saas-kit"
     echo
-    echo "## Build profiles in this package (both 100% MIT open source)"
-    echo "- Minimal build (--no-default-features): auth foundation, MFA, projects example, CLI, Docker."
-    echo "- Full build (default Cargo pro feature): multi-tenancy, organizations, typed RBAC, Stripe/Asaas billing, durable workflows, metering, webhooks, files, AI gateway and admin."
+    echo "## Build profiles in this release (both 100% MIT open source)"
+    echo "- Minimal build (--no-default-features): auth foundation, mandatory TOTP MFA, projects example, \`saas-kit\` CLI, Docker."
+    echo "- Full build (default Cargo \`pro\` feature): multi-tenancy, organizations, typed RBAC, Stripe/Asaas billing, durable workflows, atomic usage metering, DNS-pinned HTTPS webhooks, tenant files, AI gateway, and platform admin."
+    echo "- Prebuilt \`saas-kit\` CLI binaries attached for Linux (x86_64, ARM64), macOS (Intel, Apple Silicon), and Windows (x86_64), plus crates.io (\`cargo install laravel-rust-saas-kit\`)."
     echo "- License: MIT License (OSI-approved, 100% open source — zero royalties, no revenue restrictions, no DRM)."
     echo
-    echo "## Verification at packaging time"
-    echo "- Full build: 97 Rust tests + Playwright E2E (3 flows) green; Community edition tested in CI (--no-default-features)."
-    echo "- CI gates: cargo fmt, clippy -D warnings, licensing audit, 100% rustdoc audit (scripts/check-docs.sh)."
-    echo "- Stripe validated end-to-end live in sandbox (hosted checkout, signed webhooks, activation from invoice.paid)."
-    echo "- Benchmarks, backup drill and chaos drills: see docs/release-checklist.md"
+    echo "## Highlights & Verification"
+    echo "- Full build: **126 Rust tests** (37 suites, incl. 14 security/concurrency regression tests in \`tests/review_hardening.rs\`) + **30 Minimal tests** + **Playwright E2E (3 flows)** green."
+    echo "- Security & hardening: mandatory TOTP MFA, strict \`ApiKey\` org binding across all endpoints and search, typed RBAC on reads/writes/exports, \`Cache-Control: no-store, private\`, production HSTS, configurable \`CORS_ALLOWED_ORIGINS\`/\`TRUSTED_HOSTS\`, cold-burst-safe atomic metering (\`ON CONFLICT DO NOTHING\` + \`FOR UPDATE\`), and transactional initial-org provisioning."
+    echo "- Performance & Ops: thin-LTO/stripped release binary, \`tokio::try_join!\` parallel queries, BuildKit-cached Chainguard distroless image (zero High/Critical CVEs), keyless Cosign signatures & CycloneDX SBOM attestations, and Cloud Run deploy hardening."
+    echo "- CI gates: \`cargo fmt\`, \`cargo clippy -D warnings\` (both profiles), \`cargo-audit\`, \`cargo-deny\`, \`OSV-Scanner\`, \`Gitleaks\`, \`Semgrep\`, \`Trivy\`, \`actionlint\`, \`zizmor\`, licensing audit, and 100% rustdoc audit."
     echo
-    echo "## Known limitations (honest list)"
-    echo "- See docs/known-limitations.md for the full list. No feature is announced beyond what its tests prove."
-    echo "- Licensed under the standard MIT License (see LICENSE and THIRD_PARTY_NOTICES.md)."
+    echo "## Known limitations"
+    echo "- See \`docs/known-limitations.md\` and \`CHANGELOG.md\` for full details."
 } > "$OUT/RELEASE-NOTES.md"
 
 cd "$OUT"
