@@ -52,11 +52,19 @@ impl inertia::Middleware for HandleInertiaRequests {
         #[cfg(not(feature = "pro"))]
         let active_tenant: Option<serde_json::Value> = None;
 
+        let locale = match user.as_ref() {
+            Some(user) => Some(crate::http::handlers::profile::locale_for(user).await),
+            None => None,
+        };
+
         Ok(props! {
             name => laravel::config().app.name.clone(),
             status => status,
             auth => auth,
             active_tenant => active_tenant,
+            if let Some(locale) = locale {
+                locale => locale,
+            }
         })
     }
 

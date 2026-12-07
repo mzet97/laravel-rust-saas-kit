@@ -43,7 +43,7 @@ export default function Index({ organizations, memberships, active_organization_
                         <>
                             <div className="w-full">
                                 <label className="sr-only" htmlFor="org-name">
-                                    Organization name
+                                    {t(locale, 'newOrganizationName')}
                                 </label>
                                 <input
                                     id="org-name"
@@ -55,7 +55,7 @@ export default function Index({ organizations, memberships, active_organization_
                                 {errors.name && <p className="mt-1 text-xs text-red-600">{errors.name}</p>}
                             </div>
                             <button className="shrink-0 rounded-lg bg-zinc-900 px-4 py-2 text-sm font-medium text-white dark:bg-white dark:text-zinc-900">
-                                Create
+                                {t(locale, 'create')}
                             </button>
                         </>
                     )}

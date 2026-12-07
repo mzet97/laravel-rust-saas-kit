@@ -41,6 +41,22 @@ test('landing, features and docs render', async ({ page }) => {
     await expect(page.getByText('Ship your SaaS in Rust')).toBeVisible();
     await expect(page.getByText('100% Open Source (MIT License)')).toBeVisible();
 
+    // Language selector switches the entire landing page cleanly without mixed copy.
+    await page.locator('#locale').selectOption('pt-BR');
+    await expect(
+        page.getByRole('heading', { name: 'Lance seu SaaS em Rust. Pare de reconstruir as fundações.' }),
+    ).toBeVisible();
+    await expect(page.getByRole('heading', { name: '100% Open Source (Licença MIT)' })).toBeVisible();
+    await expect(page.getByText('Ship your SaaS in Rust')).toHaveCount(0);
+
+    await page.locator('#locale').selectOption('es-ES');
+    await expect(
+        page.getByRole('heading', { name: 'Lanza tu SaaS en Rust. Deja de reconstruir los cimientos.' }),
+    ).toBeVisible();
+
+    await page.locator('#locale').selectOption('en-US');
+    await expect(page.getByText('Ship your SaaS in Rust')).toBeVisible();
+
     await page.goto(BASE + '/features');
     await expect(page.getByText('Every framework capability, mapped')).toBeVisible();
 

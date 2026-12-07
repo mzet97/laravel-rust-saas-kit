@@ -43,7 +43,7 @@ export default function Index({ projects, organization, locale = 'en-US' }: Prop
                         <>
                             <div className="w-full">
                                 <label className="sr-only" htmlFor="name">
-                                    Project name
+                                    {t(locale, 'newProjectName')}
                                 </label>
                                 <input
                                     id="name"
@@ -55,7 +55,7 @@ export default function Index({ projects, organization, locale = 'en-US' }: Prop
                                 {errors.name && <p className="mt-1 text-xs text-red-600">{errors.name}</p>}
                             </div>
                             <button className="shrink-0 rounded-lg bg-zinc-900 px-4 py-2 text-sm font-medium text-white dark:bg-white dark:text-zinc-900">
-                                Create
+                                {t(locale, 'create')}
                             </button>
                         </>
                     )}

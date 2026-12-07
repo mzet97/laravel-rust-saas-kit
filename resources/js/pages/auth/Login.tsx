@@ -1,7 +1,7 @@
 import { Form, Link } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 
-import { detectLocale, t, type Locale } from '../../i18n';
+import { detectLocale, locales, saveLocale, t, type Locale } from '../../i18n';
 
 export default function Login() {
     const [locale, setLocale] = useState<Locale>('en-US');
@@ -10,14 +10,33 @@ export default function Login() {
         setLocale(detectLocale());
     }, []);
 
+    const changeLocale = (next: Locale) => {
+        setLocale(next);
+        saveLocale(next);
+    };
+
     return (
         <div className="flex min-h-screen items-center justify-center px-6">
             <div className="w-full max-w-sm">
+                <div className="mb-6 flex justify-end">
+                    <select
+                        aria-label={t(locale, 'language')}
+                        value={locale}
+                        onChange={(e) => changeLocale(e.target.value as Locale)}
+                        className="rounded-md border border-zinc-300 bg-transparent px-2 py-1 text-xs dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
+                    >
+                        {locales.map((l) => (
+                            <option key={l.id} value={l.id} className="dark:bg-zinc-900 dark:text-zinc-100">
+                                {l.label}
+                            </option>
+                        ))}
+                    </select>
+                </div>
                 <h1 className="text-2xl font-semibold tracking-tight">{t(locale, 'logIn')}</h1>
                 <p className="mt-1 text-sm text-zinc-500">
                     {t(locale, 'newHere')}{' '}
                     <Link href="/register" className="underline">
-                        Create an account
+                        {t(locale, 'createAccount')}
                     </Link>
                 </p>
                 <Form method="post" action="/login" className="mt-6 space-y-4">
@@ -25,7 +44,7 @@ export default function Login() {
                         <>
                             <div>
                                 <label htmlFor="email" className="text-sm font-medium">
-                                    Email
+                                    {t(locale, 'email')}
                                 </label>
                                 <input
                                     id="email"
@@ -39,7 +58,7 @@ export default function Login() {
                             </div>
                             <div>
                                 <label htmlFor="password" className="text-sm font-medium">
-                                    Password
+                                    {t(locale, 'password')}
                                 </label>
                                 <input
                                     id="password"
@@ -57,7 +76,7 @@ export default function Login() {
                                 disabled={processing}
                                 className="w-full rounded-lg bg-zinc-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-50 dark:bg-white dark:text-zinc-900"
                             >
-                                Log in
+                                {t(locale, 'logIn')}
                             </button>
                         </>
                     )}

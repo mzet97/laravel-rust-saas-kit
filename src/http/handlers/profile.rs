@@ -29,7 +29,11 @@ pub struct UpdatePassword {
 
 /// Show.
 pub async fn show(user: Authenticated<User>) -> Page {
-    inertia::render("Profile", props! { "name" => &user.name, "email" => &user.email })
+    let locale = locale_for(&user).await;
+    inertia::render(
+        "Profile",
+        props! { "name" => &user.name, "email" => &user.email, locale },
+    )
 }
 
 /// Update.
@@ -96,6 +100,39 @@ pub async fn update_locale(
         "locale": preference.locale,
         "timezone": preference.timezone,
     })))
+}
+
+/// Web update locale.
+pub async fn web_update_locale(
+    user: Authenticated<User>,
+    Valid(input): Valid<UpdateLocale>,
+) -> laravel::Result<Redirect> {
+    if !UserPreference::is_supported_locale(&input.locale) {
+        laravel::abort!(422, "Unsupported locale.");
+    }
+
+    let existing = UserPreference::first_where(UserPreference::user_id.eq(user.id)).await?;
+    match existing {
+        Some(mut preference) => {
+            let timezone = input.timezone.clone().unwrap_or_else(|| preference.timezone.clone());
+            update!(preference {
+                locale: &input.locale,
+                timezone: &timezone,
+            })
+            .await?;
+        }
+        None => {
+            let timezone = input.timezone.clone().unwrap_or_else(|| "UTC".to_string());
+            laravel::model::create!(UserPreference {
+                user: &*user,
+                locale: &input.locale,
+                timezone: &timezone,
+            })
+            .await?;
+        }
+    }
+
+    Ok(Redirect::back())
 }
 
 /// Locale for.

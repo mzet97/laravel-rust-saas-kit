@@ -12,7 +12,7 @@ pub async fn show() -> Page {
         .demo_url
         .clone()
         .filter(|url| !url.trim().is_empty())
-        .unwrap_or_else(|| "https://nexus-service-owd2wt6pnq-uc.a.run.app/register".to_string());
+        .unwrap_or_else(|| "/register".to_string());
 
     inertia::render(
         "Welcome",

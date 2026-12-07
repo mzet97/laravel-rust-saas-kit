@@ -1,7 +1,7 @@
-import { Form } from '@inertiajs/react';
+import { Form, router } from '@inertiajs/react';
 import AppLayout from '../layouts/AppLayout';
 
-import { t, type Locale } from '../i18n';
+import { locales, saveLocale, t, type Locale } from '../i18n';
 
 interface Props {
     name: string;
@@ -10,42 +10,65 @@ interface Props {
 }
 
 export default function Profile({ name, email, locale = 'en-US' }: Props) {
+    const changeLocale = (next: Locale) => {
+        saveLocale(next);
+        router.post('/profile/locale', { locale: next }, { preserveScroll: true });
+    };
+
     return (
         <AppLayout>
             <div className="mx-auto max-w-xl px-6 py-10">
-                <h1 className="text-2xl font-semibold tracking-tight">{t(locale, 'profile')}</h1>
-                <p className="text-sm text-zinc-500">{t(locale, 'profileNote')}</p>
+                <h1 className="text-2xl font-semibold tracking-tight text-white">{t(locale, 'profile')}</h1>
+                <p className="text-sm text-zinc-400">{t(locale, 'profileNote')}</p>
+
+                <div className="mt-8">
+                    <label htmlFor="profile-locale" className="text-sm font-medium text-zinc-200">
+                        {t(locale, 'languagePreference')}
+                    </label>
+                    <select
+                        id="profile-locale"
+                        value={locale}
+                        onChange={(e) => changeLocale(e.target.value as Locale)}
+                        className="mt-1 w-full rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-2 text-sm text-zinc-100"
+                    >
+                        {locales.map((l) => (
+                            <option key={l.id} value={l.id} className="bg-zinc-900 text-zinc-100">
+                                {l.label}
+                            </option>
+                        ))}
+                    </select>
+                </div>
 
                 <Form method="post" action="/profile" className="mt-8 space-y-4">
                     {({ errors, processing }) => (
                         <>
                             <div>
-                                <label htmlFor="name" className="text-sm font-medium">
-                                    Name
+                                <label htmlFor="name" className="text-sm font-medium text-zinc-200">
+                                    {t(locale, 'name')}
                                 </label>
                                 <input
                                     id="name"
                                     name="name"
                                     defaultValue={name}
                                     required
-                                    className="mt-1 w-full rounded-lg border border-zinc-200 px-3 py-2 text-sm dark:border-zinc-800"
+                                    className="mt-1 w-full rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-2 text-sm text-zinc-100"
                                 />
-                                {errors.name && <p className="mt-1 text-xs text-red-600">{errors.name}</p>}
+                                {errors.name && <p className="mt-1 text-xs text-red-400">{errors.name}</p>}
                             </div>
                             <div>
-                                <label htmlFor="email" className="text-sm font-medium">
-                                    Email
+                                <label htmlFor="email" className="text-sm font-medium text-zinc-200">
+                                    {t(locale, 'email')}
                                 </label>
                                 <input
                                     id="email"
                                     value={email}
                                     disabled
-                                    className="mt-1 w-full rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-2 text-sm text-zinc-400 dark:border-zinc-800 dark:bg-zinc-900"
+                                    className="mt-1 w-full rounded-lg border border-zinc-800 bg-zinc-900/60 px-3 py-2 text-sm text-zinc-400"
                                 />
                             </div>
                             <button
                                 disabled={processing}
-                                className="rounded-lg bg-zinc-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-50 dark:bg-white dark:text-zinc-900"
+                                className="rounded-lg bg-white px-4 py-2 text-sm font-medium text-zinc-900 hover:bg-zinc-200 disabled:opacity-50"
                             >
                                 {t(locale, 'saveProfile')}
                             </button>
@@ -53,13 +76,13 @@ export default function Profile({ name, email, locale = 'en-US' }: Props) {
                     )}
                 </Form>
 
-                <h2 className="mt-12 font-medium">{t(locale, 'changePassword')}</h2>
+                <h2 className="mt-12 font-medium text-white">{t(locale, 'changePassword')}</h2>
                 <Form method="post" action="/profile/password" className="mt-4 space-y-4">
                     {({ errors, processing }) => (
                         <>
                             <div>
-                                <label htmlFor="current_password" className="text-sm font-medium">
-                                    Current password
+                                <label htmlFor="current_password" className="text-sm font-medium text-zinc-200">
+                                    {t(locale, 'currentPassword')}
                                 </label>
                                 <input
                                     id="current_password"
@@ -67,15 +90,15 @@ export default function Profile({ name, email, locale = 'en-US' }: Props) {
                                     type="password"
                                     required
                                     autoComplete="current-password"
-                                    className="mt-1 w-full rounded-lg border border-zinc-200 px-3 py-2 text-sm dark:border-zinc-800"
+                                    className="mt-1 w-full rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-2 text-sm text-zinc-100"
                                 />
                                 {errors.current_password && (
-                                    <p className="mt-1 text-xs text-red-600">{errors.current_password}</p>
+                                    <p className="mt-1 text-xs text-red-400">{errors.current_password}</p>
                                 )}
                             </div>
                             <div>
-                                <label htmlFor="password" className="text-sm font-medium">
-                                    New password
+                                <label htmlFor="password" className="text-sm font-medium text-zinc-200">
+                                    {t(locale, 'newPassword')}
                                 </label>
                                 <input
                                     id="password"
@@ -83,13 +106,13 @@ export default function Profile({ name, email, locale = 'en-US' }: Props) {
                                     type="password"
                                     required
                                     autoComplete="new-password"
-                                    className="mt-1 w-full rounded-lg border border-zinc-200 px-3 py-2 text-sm dark:border-zinc-800"
+                                    className="mt-1 w-full rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-2 text-sm text-zinc-100"
                                 />
-                                {errors.password && <p className="mt-1 text-xs text-red-600">{errors.password}</p>}
+                                {errors.password && <p className="mt-1 text-xs text-red-400">{errors.password}</p>}
                             </div>
                             <div>
-                                <label htmlFor="password_confirmation" className="text-sm font-medium">
-                                    Confirm new password
+                                <label htmlFor="password_confirmation" className="text-sm font-medium text-zinc-200">
+                                    {t(locale, 'confirmNewPassword')}
                                 </label>
                                 <input
                                     id="password_confirmation"
@@ -97,12 +120,12 @@ export default function Profile({ name, email, locale = 'en-US' }: Props) {
                                     type="password"
                                     required
                                     autoComplete="new-password"
-                                    className="mt-1 w-full rounded-lg border border-zinc-200 px-3 py-2 text-sm dark:border-zinc-800"
+                                    className="mt-1 w-full rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-2 text-sm text-zinc-100"
                                 />
                             </div>
                             <button
                                 disabled={processing}
-                                className="rounded-lg bg-zinc-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-50 dark:bg-white dark:text-zinc-900"
+                                className="rounded-lg bg-white px-4 py-2 text-sm font-medium text-zinc-900 hover:bg-zinc-200 disabled:opacity-50"
                             >
                                 {t(locale, 'updatePassword')}
                             </button>

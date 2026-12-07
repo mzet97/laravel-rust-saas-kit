@@ -1,7 +1,7 @@
 import { Form, Link } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 
-import { detectLocale, t, type Locale } from '../../i18n';
+import { detectLocale, locales, saveLocale, t, type Locale } from '../../i18n';
 
 export default function Register() {
     const [locale, setLocale] = useState<Locale>('en-US');
@@ -10,14 +10,33 @@ export default function Register() {
         setLocale(detectLocale());
     }, []);
 
+    const changeLocale = (next: Locale) => {
+        setLocale(next);
+        saveLocale(next);
+    };
+
     return (
         <div className="flex min-h-screen items-center justify-center px-6">
             <div className="w-full max-w-sm">
+                <div className="mb-6 flex justify-end">
+                    <select
+                        aria-label={t(locale, 'language')}
+                        value={locale}
+                        onChange={(e) => changeLocale(e.target.value as Locale)}
+                        className="rounded-md border border-zinc-300 bg-transparent px-2 py-1 text-xs dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
+                    >
+                        {locales.map((l) => (
+                            <option key={l.id} value={l.id} className="dark:bg-zinc-900 dark:text-zinc-100">
+                                {l.label}
+                            </option>
+                        ))}
+                    </select>
+                </div>
                 <h1 className="text-2xl font-semibold tracking-tight">{t(locale, 'createAccount')}</h1>
                 <p className="mt-1 text-sm text-zinc-500">
                     {t(locale, 'alreadyRegistered')}{' '}
                     <Link href="/login" className="underline">
-                        Log in
+                        {t(locale, 'logIn')}
                     </Link>
                 </p>
                 <Form method="post" action="/register" className="mt-6 space-y-4">
@@ -25,7 +44,7 @@ export default function Register() {
                         <>
                             <div>
                                 <label htmlFor="name" className="text-sm font-medium">
-                                    Name
+                                    {t(locale, 'name')}
                                 </label>
                                 <input
                                     id="name"
@@ -38,7 +57,7 @@ export default function Register() {
                             </div>
                             <div>
                                 <label htmlFor="email" className="text-sm font-medium">
-                                    Email
+                                    {t(locale, 'email')}
                                 </label>
                                 <input
                                     id="email"
@@ -52,7 +71,7 @@ export default function Register() {
                             </div>
                             <div>
                                 <label htmlFor="password" className="text-sm font-medium">
-                                    Password
+                                    {t(locale, 'password')}
                                 </label>
                                 <input
                                     id="password"
@@ -66,7 +85,7 @@ export default function Register() {
                             </div>
                             <div>
                                 <label htmlFor="password_confirmation" className="text-sm font-medium">
-                                    Confirm password
+                                    {t(locale, 'confirmPassword')}
                                 </label>
                                 <input
                                     id="password_confirmation"

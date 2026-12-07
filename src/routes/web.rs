@@ -55,6 +55,7 @@ pub fn routes(route: &mut Router) {
     route.get("/profile", profile::show);
     route.post("/profile", profile::update);
     route.post("/profile/password", profile::update_password);
+    route.post("/profile/locale", profile::web_update_locale);
     route.get("/projects", projects::index);
     route.post("/projects", projects::store);
     route.delete("/projects/{project}", projects::destroy);
