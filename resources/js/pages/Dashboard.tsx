@@ -3,7 +3,7 @@ import { Link, router } from '@inertiajs/react';
 import AppLayout from '../layouts/AppLayout';
 import { useEcho } from '@laravel/echo-react';
 
-import { plural, t, type Locale } from '../i18n';
+import { plural, t, type Locale, type MessageKey } from '../i18n';
 
 interface Project {
     id: number;
@@ -28,13 +28,13 @@ interface Props {
     locale?: Locale;
 }
 
-const TOUR: { key: keyof Checklist; label: string; href: string }[] = [
-    { key: 'has_project', label: 'Create your first project', href: '/projects' },
-    { key: 'has_member', label: 'Invite a teammate', href: '/organizations' },
-    { key: 'has_file', label: 'Upload a file (signed downloads)', href: '/files' },
-    { key: 'has_api_key', label: 'Create an API key (shown once)', href: '/settings/api-keys' },
-    { key: 'has_webhook', label: 'Register a webhook endpoint', href: '/settings/webhooks' },
-    { key: 'has_subscription', label: 'Start a subscription', href: '/billing' },
+const TOUR: { key: keyof Checklist; labelKey: MessageKey; href: string }[] = [
+    { key: 'has_project', labelKey: 'tourProject', href: '/projects' },
+    { key: 'has_member', labelKey: 'tourMember', href: '/organizations' },
+    { key: 'has_file', labelKey: 'tourFile', href: '/files' },
+    { key: 'has_api_key', labelKey: 'tourApiKey', href: '/settings/api-keys' },
+    { key: 'has_webhook', labelKey: 'tourWebhook', href: '/settings/webhooks' },
+    { key: 'has_subscription', labelKey: 'tourSubscription', href: '/billing' },
 ];
 
 export default function Dashboard({ name, projects, checklist, organization_id, locale = 'en-US' }: Props) {
@@ -49,32 +49,30 @@ export default function Dashboard({ name, projects, checklist, organization_id, 
                 <header className="flex items-center justify-between">
                     <div>
                         <h1 className="text-2xl font-semibold tracking-tight">{t(locale, 'dashboard')}</h1>
-                        <p className="text-sm text-zinc-500">
+                        <p className="text-sm text-zinc-400">
                             {t(locale, 'welcomeBack')}, {name}.
                         </p>
                     </div>
-                    <nav className="flex items-center gap-4 text-sm text-zinc-500">
-                        <Link href="/organizations" className="hover:underline">
-                            Organizations
+                    <nav className="flex items-center gap-4 text-sm text-zinc-400">
+                        <Link href="/organizations" className="hover:text-white hover:underline">
+                            {t(locale, 'organizations')}
                         </Link>
-                        <Link href="/ai" className="hover:underline">
-                            AI Playground
+                        <Link href="/ai" className="hover:text-white hover:underline">
+                            {t(locale, 'aiPlayground')}
                         </Link>
-                        <Link href="/profile" className="hover:underline">
-                            Profile
+                        <Link href="/profile" className="hover:text-white hover:underline">
+                            {t(locale, 'profile')}
                         </Link>
                     </nav>
                 </header>
 
                 {checklist && (
                     <section
-                        className="mt-8 rounded-xl border border-zinc-200 p-5 dark:border-zinc-800"
+                        className="mt-8 rounded-xl border border-zinc-800 bg-zinc-900/40 p-5"
                         aria-label="Guided tour"
                     >
-                        <h2 className="font-medium">Try the whole kit in 5 minutes</h2>
-                        <p className="mt-1 text-sm text-zinc-500">
-                            Every step runs against real data in your organization. Press Ctrl+K anywhere to search.
-                        </p>
+                        <h2 className="font-medium text-white">{t(locale, 'guidedTourTitle')}</h2>
+                        <p className="mt-1 text-sm text-zinc-400">{t(locale, 'guidedTourNote')}</p>
                         <ol className="mt-4 space-y-2">
                             {TOUR.map((step) => (
                                 <li key={step.key} className="flex items-center gap-3 text-sm">
@@ -82,17 +80,17 @@ export default function Dashboard({ name, projects, checklist, organization_id, 
                                         aria-hidden
                                         className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-xs ${
                                             checklist[step.key]
-                                                ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300'
-                                                : 'bg-zinc-100 text-zinc-400 dark:bg-zinc-900'
+                                                ? 'bg-emerald-950 text-emerald-300'
+                                                : 'bg-zinc-900 text-zinc-400'
                                         }`}
                                     >
                                         {checklist[step.key] ? '✓' : '·'}
                                     </span>
                                     {checklist[step.key] ? (
-                                        <span className="text-zinc-400 line-through">{step.label}</span>
+                                        <span className="text-zinc-400 line-through">{t(locale, step.labelKey)}</span>
                                     ) : (
                                         <Link href={step.href} className="hover:underline">
-                                            {step.label} →
+                                            {t(locale, step.labelKey)} →
                                         </Link>
                                     )}
                                 </li>
@@ -118,7 +116,7 @@ export default function Dashboard({ name, projects, checklist, organization_id, 
                         <p className="mt-4 rounded-xl border border-dashed border-zinc-200 p-8 text-center text-sm text-zinc-400 dark:border-zinc-800">
                             {t(locale, 'noProjects')}{' '}
                             <Link href="/projects" className="underline">
-                                Create one
+                                {t(locale, 'createOne')}
                             </Link>
                         </p>
                     ) : (

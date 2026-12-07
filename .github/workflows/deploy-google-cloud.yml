@@ -63,6 +63,7 @@ jobs:
             GCP_DEPLOYER_SERVICE_ACCOUNT: ${{ vars.GCP_DEPLOYER_SERVICE_ACCOUNT }}
             GCP_RUNTIME_SERVICE_ACCOUNT: saas-kit-run@${{ vars.GCP_PROJECT }}.iam.gserviceaccount.com
             CUSTOM_APP_URL: ${{ vars.APP_URL }}
+            CUSTOM_DEMO_URL: ${{ vars.DEMO_URL }}
             CUSTOM_TRUSTED_HOSTS: ${{ vars.TRUSTED_HOSTS }}
             CUSTOM_CORS_ORIGINS: ${{ vars.CORS_ALLOWED_ORIGINS }}
         steps:
@@ -194,6 +195,9 @@ jobs:
                   env_vars="^;^APP_ENV=production;APP_DEBUG=false;SERVER_HOST=0.0.0.0;SERVER_PORT=8080;TRUSTED_PROXIES=*;SESSION_DRIVER=database;SESSION_ENCRYPT=true;CACHE_STORE=database;QUEUE_CONNECTION=database;MAIL_MAILER=log"
                   if [[ -n "$effective_app_url" ]]; then
                     env_vars="${env_vars};APP_URL=${effective_app_url}"
+                  fi
+                  if [[ -n "$CUSTOM_DEMO_URL" ]]; then
+                    env_vars="${env_vars};DEMO_URL=${CUSTOM_DEMO_URL}"
                   fi
                   if [[ -n "$CUSTOM_TRUSTED_HOSTS" ]]; then
                     env_vars="${env_vars};TRUSTED_HOSTS=${CUSTOM_TRUSTED_HOSTS}"

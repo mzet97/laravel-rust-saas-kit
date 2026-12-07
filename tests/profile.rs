@@ -85,3 +85,38 @@ async fn locale_preference_persists_and_validates(app: Application) -> laravel::
 
     Ok(())
 }
+
+#[laravel::test]
+async fn web_locale_preference_persists_and_validates(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+
+    app.post("/profile/locale")
+        .from("/profile")
+        .acting_as(&user)
+        .with_session(serde_json::json!({"mfa.verified": true}))
+        .form([("locale", "pt-BR")])
+        .await
+        .assert_redirect();
+
+    let pref = app::models::UserPreference::first_where(app::models::UserPreference::user_id.eq(user.id)).await?;
+    assert_eq!(pref.unwrap().locale, "pt-BR");
+
+    app.get("/profile")
+        .acting_as(&user)
+        .with_session(serde_json::json!({"mfa.verified": true}))
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .component("Profile")
+        .equals("locale", "pt-BR");
+
+    app.post("/profile/locale")
+        .from("/profile")
+        .acting_as(&user)
+        .with_session(serde_json::json!({"mfa.verified": true}))
+        .form([("locale", "xx-YY")])
+        .await
+        .assert_unprocessable();
+
+    Ok(())
+}

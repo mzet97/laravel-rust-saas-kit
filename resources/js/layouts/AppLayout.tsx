@@ -1,7 +1,8 @@
-import { Form, Link, usePage } from '@inertiajs/react';
-import type { ReactNode } from 'react';
+import { Form, Link, router, usePage } from '@inertiajs/react';
+import { useEffect, useState, type ReactNode } from 'react';
 
 import CommandPalette from '../components/CommandPalette';
+import { locales, normalizeLocale, saveLocale, t, type Locale, type MessageKey } from '../i18n';
 
 interface SharedProps {
     auth?: {
@@ -13,27 +14,43 @@ interface SharedProps {
         name: string;
         role: string;
     } | null;
+    locale?: string | null;
 }
 
-const nav = [
-    { href: '/dashboard', label: 'Dashboard' },
-    { href: '/projects', label: 'Projects' },
-    { href: '/organizations', label: 'Organizations' },
-    { href: '/billing', label: 'Billing & Usage' },
-    { href: '/files', label: 'Files' },
-    { href: '/workflows', label: 'Workflows' },
-    { href: '/notifications', label: 'Notifications' },
-    { href: '/settings/api-keys', label: 'API Keys' },
-    { href: '/settings/webhooks', label: 'Webhooks' },
-    { href: '/ai', label: 'AI Playground' },
-    { href: '/profile', label: 'Profile' },
-    { href: '/admin', label: 'Platform Admin', adminOnly: true },
+const nav: { href: string; labelKey: MessageKey; adminOnly?: boolean }[] = [
+    { href: '/dashboard', labelKey: 'dashboard' },
+    { href: '/projects', labelKey: 'projects' },
+    { href: '/organizations', labelKey: 'organizations' },
+    { href: '/billing', labelKey: 'billingUsage' },
+    { href: '/files', labelKey: 'files' },
+    { href: '/workflows', labelKey: 'workflows' },
+    { href: '/notifications', labelKey: 'notifications' },
+    { href: '/settings/api-keys', labelKey: 'apiKeys' },
+    { href: '/settings/webhooks', labelKey: 'webhooks' },
+    { href: '/ai', labelKey: 'aiPlayground' },
+    { href: '/profile', labelKey: 'profile' },
+    { href: '/admin', labelKey: 'platformAdmin', adminOnly: true },
 ];
 
 export default function AppLayout({ children }: { children: ReactNode }) {
     const page = usePage();
     const { url } = page;
-    const { auth, active_tenant } = page.props as unknown as SharedProps;
+    const { auth, active_tenant, locale: sharedLocale } = page.props as unknown as SharedProps;
+    const [locale, setLocale] = useState<Locale>(() => normalizeLocale(sharedLocale) ?? 'en-US');
+
+    useEffect(() => {
+        const next = normalizeLocale(sharedLocale);
+        if (next) {
+            setLocale(next);
+            saveLocale(next);
+        }
+    }, [sharedLocale]);
+
+    const changeLocale = (next: Locale) => {
+        setLocale(next);
+        saveLocale(next);
+        router.post('/profile/locale', { locale: next }, { preserveScroll: true });
+    };
 
     const visibleNav = nav.filter((item) => !item.adminOnly || auth?.is_platform_admin);
 
@@ -82,17 +99,31 @@ export default function AppLayout({ children }: { children: ReactNode }) {
                                         : 'text-zinc-400 hover:bg-zinc-900 hover:text-zinc-100'
                                 }`}
                             >
-                                {item.label}
+                                {t(locale, item.labelKey)}
                             </Link>
                         );
                     })}
                 </nav>
 
-                <Form method="post" action="/logout" className="mt-6 border-t border-zinc-800 pt-4 px-2">
-                    <button className="text-sm text-zinc-400 transition hover:text-white hover:underline">
-                        Log out
-                    </button>
-                </Form>
+                <div className="mt-6 space-y-3 border-t border-zinc-800 px-2 pt-4">
+                    <select
+                        aria-label={t(locale, 'language')}
+                        value={locale}
+                        onChange={(e) => changeLocale(e.target.value as Locale)}
+                        className="w-full rounded-md border border-zinc-800 bg-zinc-900 px-2 py-1.5 text-xs text-zinc-200"
+                    >
+                        {locales.map((l) => (
+                            <option key={l.id} value={l.id} className="bg-zinc-900 text-zinc-100">
+                                {l.label}
+                            </option>
+                        ))}
+                    </select>
+                    <Form method="post" action="/logout">
+                        <button className="text-sm text-zinc-400 transition hover:text-white hover:underline">
+                            {t(locale, 'logOut')}
+                        </button>
+                    </Form>
+                </div>
             </aside>
 
             <div className="min-w-0 flex-1">
@@ -110,12 +141,24 @@ export default function AppLayout({ children }: { children: ReactNode }) {
                                     {active_tenant.name}
                                 </Link>
                             )}
+                            <select
+                                aria-label={t(locale, 'language')}
+                                value={locale}
+                                onChange={(e) => changeLocale(e.target.value as Locale)}
+                                className="rounded-md border border-zinc-800 bg-zinc-900 px-2 py-0.5 text-xs text-zinc-200"
+                            >
+                                {locales.map((l) => (
+                                    <option key={l.id} value={l.id} className="bg-zinc-900 text-zinc-100">
+                                        {l.label}
+                                    </option>
+                                ))}
+                            </select>
                             <button
                                 type="button"
                                 onClick={openPalette}
                                 className="rounded-md border border-zinc-800 bg-zinc-900 px-2 py-0.5 text-xs text-zinc-300"
                             >
-                                Search
+                                {t(locale, 'search')}
                             </button>
                         </div>
                     </div>
@@ -133,7 +176,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
                                             : 'border-zinc-800 text-zinc-400 hover:text-zinc-100'
                                     }`}
                                 >
-                                    {item.label}
+                                    {t(locale, item.labelKey)}
                                 </Link>
                             );
                         })}
