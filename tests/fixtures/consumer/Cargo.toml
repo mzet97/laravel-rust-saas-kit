@@ -1,0 +1,18 @@
+[package]
+name = "kit-host"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[lib]
+name = "example_host"
+
+[dependencies]
+laravel-rust = { version = "0.3", features = ["database-postgres"] }
+saas-kit = { package = "laravel-rust-saas-kit", path = "../../.." }
+
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false

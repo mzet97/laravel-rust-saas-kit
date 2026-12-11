@@ -4,6 +4,9 @@ All notable changes are documented here (Keep a Changelog format). Versions foll
 
 ## [Unreleased]
 
+### Added
+- Register kit routes, middleware and migrations with `SaaSKitProvider` and wire the host session guard with `configure_auth`. Package consumers opt into trusted proxies explicitly and supply their own UI assets.
+
 ### Changed
 - Upgrade Laravel Rust to 0.3.0. Migration names and schema operations are preserved. PostgreSQL records migrations by filename, so the transaction signature changes do not replay applied migrations.
 - Expired Inertia forms redirect back with a status message. Other CSRF mismatches return 403 with the token-mismatch header. Fallback routes handle GET and HEAD. API errors use JSON for 404 and 405.
