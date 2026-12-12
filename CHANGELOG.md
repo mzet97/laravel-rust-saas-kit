@@ -4,6 +4,9 @@ All notable changes are documented here (Keep a Changelog format). Versions foll
 
 ## [Unreleased]
 
+### Security
+- Require `serde_json 1.0.157` (fixes RUSTSEC-2026-0649, RUSTSEC-2026-0650 and RUSTSEC-2026-0659) and refresh four yanked lockfile entries (`ecdsa 0.17.1`; `serde`, `serde_core` and `serde_derive` 1.0.230`).
+
 ## [0.2.0] - 2026-12-07
 
 ### Changed
