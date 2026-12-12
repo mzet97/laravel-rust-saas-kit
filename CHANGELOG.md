@@ -4,6 +4,11 @@ All notable changes are documented here (Keep a Changelog format). Versions foll
 
 ## [Unreleased]
 
+### Changed
+- Upgrade Laravel Rust to 0.3.0. Migration names and schema operations are preserved. PostgreSQL records migrations by filename, so the transaction signature changes do not replay applied migrations.
+- Expired Inertia forms redirect back with a status message. Other CSRF mismatches return 403 with the token-mismatch header. Fallback routes handle GET and HEAD. API errors use JSON for 404 and 405.
+- PostgreSQL now uses tokio-postgres and rustls. Verify TLS on each staging target and compare the default 75-second server idle timeout with the upstream proxy timeout before rollout.
+
 ### Security
 - Require `serde_json 1.0.157` (fixes RUSTSEC-2026-0649, RUSTSEC-2026-0650 and RUSTSEC-2026-0659) and refresh four yanked lockfile entries (`ecdsa 0.17.1`; `serde`, `serde_core` and `serde_derive` 1.0.230`).
 
