@@ -8,3 +8,6 @@
 | T-004 | make:crud / make:workflow / make:integration / new / upgrade | — | — | PLANNED |
 | T-005 | Kit agent skills (billing, tenancy, SDD, security…) + prompt templates | — | — | PLANNED |
 | T-006 | Seed/demo data polish + troubleshooting guide | seeders exist (skeleton) | — | PLANNED |
+| T-007 | Preserve standalone boot | src/app.rs | AC-003 Full, Minimal and smoke | VERIFIED |
+| T-008 | Independent Cargo host | tests/fixtures/consumer/src | AC-004 composition.rs | VERIFIED |
+| T-009 | Populated upgrade | tests/fixtures/consumer/build-upgrade.sh | AC-005 upgrade.sh | VERIFIED |

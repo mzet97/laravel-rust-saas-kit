@@ -94,6 +94,29 @@ See [docs/architecture/framework-capability-matrix.md](docs/architecture/framewo
 
 ## Development & Verification
 
+### Compose the kit in another application
+
+With the kit as a Cargo dependency, register its provider on the host's application builder. The host registers the session guard. Boot fails if the kit user guard is missing:
+
+```rust
+use app::{SaaSKitProvider, configure_auth};
+use laravel::Application;
+
+let builder = Application::configure()
+    .with_providers(|providers| {
+        providers.add(SaaSKitProvider);
+    })
+    .with_auth(|auth, _| configure_auth(auth));
+```
+
+The provider registers the kit's normal routes, migrations, Inertia middleware and MFA. Add host-specific routes and migrations through another provider. Keep the kit dependency's `app` library name for framework discovery and give the host library a distinct name. Reserve the kit route paths and migration names. Run the host's `migrate` command once per deployment. Use the usual `app::configure()` entry point for the standalone profile. The host must copy and build the Inertia root template and React pages. Cargo updates do not deliver UI fixes.
+
+**Discovery:** Only the crate named `app` is discovered automatically. In the host provider call `config.discover(env!("CARGO_CRATE_NAME"), env)` in `config` and `app.discover(env!("CARGO_CRATE_NAME"))` in `register` for services, listeners, commands and schedules. Register other host features such as flags explicitly. See the [example host](tests/fixtures/consumer/src/lib.rs) and [ADR-015](docs/decisions/adr-015-host-discovery.md).
+
+**Proxies:** The package only configures trusted proxies when `TRUSTED_PROXIES` is set. Limit it to trusted addresses. The standalone entry point retains the Cloud Run default.
+
+### Run verification locally
+
 ```bash
 # Rust format, lint & test (Full + Minimal builds)
 cargo fmt --check
