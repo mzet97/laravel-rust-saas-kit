@@ -38,4 +38,4 @@ pub mod testing;
 /// Durable workflows.
 pub mod workflows;
 
-pub use app::{configure, create};
+pub use app::{SaaSKitProvider, configure, configure_auth, create};
