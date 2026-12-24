@@ -22,7 +22,7 @@ default = ["pro"]
 pro = []
 
 [dependencies]
-laravel-rust = { version = "0.3", features = ["database-postgres", "redis", "sqs", "opentelemetry", "s3", "ses"] }
+laravel-rust = { version = "0.4", features = ["database-postgres", "redis", "sqs", "opentelemetry", "s3", "ses"] }
 # The public session guard registry lives in the framework's HTTP crate.
 laravel_http = { package = "laravel-rust-http", version = "0.3", default-features = false }
 mimalloc = "0.1"
