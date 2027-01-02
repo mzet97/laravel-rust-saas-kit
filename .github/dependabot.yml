@@ -8,13 +8,13 @@ updates:
       groups:
           minor-and-patch:
               update-types:
-                  - "minor"
-                  - "patch"
+                  - 'minor'
+                  - 'patch'
       # 0.x minor releases of the framework are API-breaking (ADR-002):
       # keep them as individual, manually reviewed PRs.
       exclude-patterns:
-          - "laravel-rust"
-          - "laravel-rust-*"
+          - 'laravel-rust'
+          - 'laravel-rust-*'
 
     - package-ecosystem: npm
       directory: /
@@ -24,8 +24,8 @@ updates:
       groups:
           minor-and-patch:
               update-types:
-                  - "minor"
-                  - "patch"
+                  - 'minor'
+                  - 'patch'
 
     - package-ecosystem: docker
       directory: /
@@ -41,5 +41,5 @@ updates:
       groups:
           minor-and-patch:
               update-types:
-                  - "minor"
-                  - "patch"
+                  - 'minor'
+                  - 'patch'
