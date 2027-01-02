@@ -8,7 +8,7 @@ publish = false
 name = "example_host"
 
 [dependencies]
-laravel-rust = { version = "0.3", features = ["database-postgres"] }
+laravel-rust = { version = "0.7", features = ["database-postgres"] }
 saas-kit = { package = "laravel-rust-saas-kit", path = "../../.." }
 
 [profile.dev]
