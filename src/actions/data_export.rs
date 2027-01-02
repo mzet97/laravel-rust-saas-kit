@@ -77,6 +77,19 @@ pub async fn collect(user: &User) -> laravel::Result<Value> {
     #[cfg(feature = "pro")]
     add_organization_sets(&mut export, user, &member_of).await?;
 
+    #[cfg(feature = "developer-platform")]
+    {
+        use crate::models::developer::DeveloperAccount;
+        export["developer_accounts"] = json!(
+            DeveloperAccount::query()
+                .filter(DeveloperAccount::user_id.eq(user.id))
+                .filter(DeveloperAccount::organization_id.is_in(member_of))
+                .order_by(DeveloperAccount::id.asc())
+                .get()
+                .await?
+        );
+    }
+
     Ok(export)
 }
 

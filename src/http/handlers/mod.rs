@@ -22,6 +22,8 @@ pub mod cookie_consents;
 pub mod dashboard;
 /// Data exports.
 pub mod data_exports;
+#[cfg(feature = "developer-platform")]
+pub mod developer;
 /// E-mail changes.
 pub mod email_changes;
 #[cfg(feature = "pro")]

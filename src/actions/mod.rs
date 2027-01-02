@@ -9,6 +9,8 @@ pub mod billing;
 pub mod consents;
 /// Data export.
 pub mod data_export;
+#[cfg(feature = "developer-platform")]
+pub mod developer;
 #[cfg(feature = "pro")]
 /// Metering.
 pub mod metering;

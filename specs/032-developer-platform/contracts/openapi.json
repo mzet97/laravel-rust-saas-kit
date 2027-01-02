@@ -1,0 +1,1750 @@
+{
+    "openapi": "3.1.0",
+    "info": {
+        "title": "Kit Developer Platform",
+        "version": "1.0.0",
+        "description": "Application contracts for the optional developer-platform feature. Use the API version and installation coordinates returned by the authorization code exchange. Hosts register additional scopes, actions, event topics and extension points."
+    },
+    "paths": {
+        "/developer/authorize": {
+            "get": {
+                "operationId": "authorizeInstallation",
+                "summary": "Open the consent page in the manager's browser",
+                "description": "The CSRF-protected POST decision sends consent_id and decision=approve or deny. The exact registered callback receives state with code or error=access_denied.",
+                "security": [
+                    {
+                        "KitSession": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "response_type",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "const": "code"
+                        }
+                    },
+                    {
+                        "name": "client_id",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "minLength": 1
+                        }
+                    },
+                    {
+                        "name": "redirect_uri",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uri"
+                        }
+                    },
+                    {
+                        "name": "release_id",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "format": "int64",
+                            "minimum": 1
+                        }
+                    },
+                    {
+                        "name": "branch_id",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "format": "int64",
+                            "minimum": 1
+                        }
+                    },
+                    {
+                        "name": "scope",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "description": "One to 32 unique registered scopes, separated by single spaces.",
+                            "minLength": 1,
+                            "maxLength": 1024,
+                            "x-maxBytes": 1024
+                        }
+                    },
+                    {
+                        "name": "state",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 256,
+                            "pattern": "^[!-~]+$"
+                        }
+                    },
+                    {
+                        "name": "code_challenge",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9_-]{43}$"
+                        }
+                    },
+                    {
+                        "name": "code_challenge_method",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "const": "S256"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Developer/Consent page.",
+                        "content": {
+                            "text/html": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "description": "Inertia page on an Inertia visit."
+                                }
+                            }
+                        }
+                    },
+                    "302": {
+                        "description": "Browser sign-in required."
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/Error400"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error403"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error404"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/Error409"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Error422"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/OAuthThrottle"
+                    }
+                }
+            }
+        },
+        "/api/platform/oauth/token": {
+            "post": {
+                "operationId": "exchangeAuthorizationCode",
+                "summary": "Exchange an authorization code or rotate a refresh token",
+                "description": "Authenticate the confidential client using the client_id and client_secret body fields.",
+                "security": [],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/TokenRequest"
+                            }
+                        },
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "$ref": "#/components/schemas/TokenRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Scoped installation access token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/TokenResponse"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/OAuthError"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/OAuthThrottle"
+                    }
+                }
+            }
+        },
+        "/api/platform/oauth/revoke": {
+            "post": {
+                "operationId": "revokeAccessToken",
+                "summary": "Revoke a token belonging to the authenticated client",
+                "description": "Authenticate with client_id and client_secret in the request body.",
+                "security": [],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/RevocationRequest"
+                            }
+                        },
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "$ref": "#/components/schemas/RevocationRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Request accepted, including an unknown token or one belonging to a different client."
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/OAuthError"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/OAuthThrottle"
+                    }
+                }
+            }
+        },
+        "/api/platform/openapi.json": {
+            "get": {
+                "operationId": "getDescriptor",
+                "summary": "Read this OpenAPI contract",
+                "security": [],
+                "responses": {
+                    "200": {
+                        "description": "Public application API descriptor.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Descriptor"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/platform/{version}/organizations/{organization_id}/branches/{branch_id}/installations/{installation_id}": {
+            "parameters": [
+                {
+                    "$ref": "#/components/parameters/version"
+                },
+                {
+                    "$ref": "#/components/parameters/organization_id"
+                },
+                {
+                    "$ref": "#/components/parameters/branch_id"
+                },
+                {
+                    "$ref": "#/components/parameters/installation_id"
+                }
+            ],
+            "get": {
+                "operationId": "getInstallation",
+                "summary": "Read the installation",
+                "security": [
+                    {
+                        "InstallationOAuth": ["installation.read"]
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Read the installation.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "oneOf": [
+                                        {
+                                            "$ref": "#/components/schemas/InstallationV1"
+                                        },
+                                        {
+                                            "$ref": "#/components/schemas/InstallationV2"
+                                        }
+                                    ]
+                                },
+                                "examples": {
+                                    "v1": {
+                                        "value": {
+                                            "installation_id": 17,
+                                            "organization_id": 3,
+                                            "branch_id": 5,
+                                            "scopes": ["installation.read"],
+                                            "api_version": "v1"
+                                        }
+                                    },
+                                    "v2": {
+                                        "value": {
+                                            "installation_id": 17,
+                                            "organization_id": 3,
+                                            "branch_id": 5,
+                                            "scopes": ["installation.read"],
+                                            "api_version": "v2",
+                                            "app": {
+                                                "id": 8,
+                                                "kind": "service",
+                                                "environment": "development"
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error401"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error403"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error404"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/Error429"
+                    }
+                }
+            }
+        },
+        "/api/platform/{version}/organizations/{organization_id}/branches/{branch_id}/installations/{installation_id}/actions": {
+            "parameters": [
+                {
+                    "$ref": "#/components/parameters/version"
+                },
+                {
+                    "$ref": "#/components/parameters/organization_id"
+                },
+                {
+                    "$ref": "#/components/parameters/branch_id"
+                },
+                {
+                    "$ref": "#/components/parameters/installation_id"
+                }
+            ],
+            "get": {
+                "operationId": "listActions",
+                "summary": "List actions available under this grant",
+                "security": [
+                    {
+                        "InstallationOAuth": ["actions.invoke"]
+                    }
+                ],
+                "x-additional-scope": "Action-specific scope filters visible actions.",
+                "responses": {
+                    "200": {
+                        "description": "List actions available under this grant.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Actions"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error401"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error403"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error404"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/Error429"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "proposeAction",
+                "summary": "Propose an action for human approval",
+                "description": "Retry the same proposal with the original idempotency key to retrieve its current result.",
+                "security": [
+                    {
+                        "InstallationOAuth": ["actions.invoke"]
+                    }
+                ],
+                "x-additional-scope": "Required scope of the registered action.",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/Proposal"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Propose an action for human approval.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Action"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error401"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error403"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error404"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/Error409"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Error422"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/Error429"
+                    }
+                }
+            }
+        },
+        "/api/platform/{version}/organizations/{organization_id}/branches/{branch_id}/installations/{installation_id}/actions/{action_id}": {
+            "parameters": [
+                {
+                    "$ref": "#/components/parameters/version"
+                },
+                {
+                    "$ref": "#/components/parameters/organization_id"
+                },
+                {
+                    "$ref": "#/components/parameters/branch_id"
+                },
+                {
+                    "$ref": "#/components/parameters/installation_id"
+                },
+                {
+                    "$ref": "#/components/parameters/action_id"
+                }
+            ],
+            "get": {
+                "operationId": "getAction",
+                "summary": "Read the proposal status and output",
+                "security": [
+                    {
+                        "InstallationOAuth": ["actions.invoke"]
+                    }
+                ],
+                "x-additional-scope": "Required scope of the registered action.",
+                "responses": {
+                    "200": {
+                        "description": "Read the proposal status and output.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Action"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error401"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error403"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error404"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/Error429"
+                    }
+                }
+            }
+        },
+        "/api/platform/{version}/organizations/{organization_id}/branches/{branch_id}/installations/{installation_id}/extensions": {
+            "parameters": [
+                {
+                    "$ref": "#/components/parameters/version"
+                },
+                {
+                    "$ref": "#/components/parameters/organization_id"
+                },
+                {
+                    "$ref": "#/components/parameters/branch_id"
+                },
+                {
+                    "$ref": "#/components/parameters/installation_id"
+                }
+            ],
+            "get": {
+                "operationId": "listExtensions",
+                "summary": "List installation extensions",
+                "security": [
+                    {
+                        "InstallationOAuth": ["extensions.read"]
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "List installation extensions.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/Extension"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error401"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error403"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error404"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/Error429"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "createExtension",
+                "summary": "Register an installation extension",
+                "security": [
+                    {
+                        "InstallationOAuth": ["extensions.read", "extensions.write"]
+                    }
+                ],
+                "x-additional-scope": "Required scope of the registered extension point.",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ExtensionInput"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Register an installation extension.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Extension"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error401"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error403"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error404"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/Error409"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Error422"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/Error429"
+                    }
+                }
+            }
+        },
+        "/api/platform/{version}/organizations/{organization_id}/branches/{branch_id}/installations/{installation_id}/extensions/{id}": {
+            "parameters": [
+                {
+                    "$ref": "#/components/parameters/version"
+                },
+                {
+                    "$ref": "#/components/parameters/organization_id"
+                },
+                {
+                    "$ref": "#/components/parameters/branch_id"
+                },
+                {
+                    "$ref": "#/components/parameters/installation_id"
+                },
+                {
+                    "$ref": "#/components/parameters/id"
+                }
+            ],
+            "delete": {
+                "operationId": "deleteExtension",
+                "summary": "Remove an installation extension",
+                "security": [
+                    {
+                        "InstallationOAuth": ["extensions.read", "extensions.write"]
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Remove an installation extension.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Deleted"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error401"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error403"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error404"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/Error429"
+                    }
+                },
+                "x-additional-scope": "Required scope of the registered extension point."
+            }
+        },
+        "/api/platform/{version}/organizations/{organization_id}/branches/{branch_id}/installations/{installation_id}/launches": {
+            "parameters": [
+                {
+                    "$ref": "#/components/parameters/version"
+                },
+                {
+                    "$ref": "#/components/parameters/organization_id"
+                },
+                {
+                    "$ref": "#/components/parameters/branch_id"
+                },
+                {
+                    "$ref": "#/components/parameters/installation_id"
+                }
+            ],
+            "post": {
+                "operationId": "exchangeLaunchTicket",
+                "summary": "Redeem a single-use launch ticket",
+                "description": "The signed-in user opens GET /developer/extensions/{id}/launch. The sandboxed iframe on the separate HTTPS app origin receives the ticket in its URL fragment (#ticket=...). Within 60 seconds the app server exchanges it using the bound client and installation.",
+                "security": [
+                    {
+                        "InstallationOAuth": ["extensions.read"]
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/LaunchRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Redeem a single-use launch ticket.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Launch"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error401"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error403"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error404"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Error422"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/Error429"
+                    }
+                },
+                "x-additional-scope": "Required scope of the registered extension point."
+            }
+        },
+        "/api/platform/{version}/organizations/{organization_id}/branches/{branch_id}/installations/{installation_id}/webhooks": {
+            "parameters": [
+                {
+                    "$ref": "#/components/parameters/version"
+                },
+                {
+                    "$ref": "#/components/parameters/organization_id"
+                },
+                {
+                    "$ref": "#/components/parameters/branch_id"
+                },
+                {
+                    "$ref": "#/components/parameters/installation_id"
+                }
+            ],
+            "get": {
+                "operationId": "listWebhooks",
+                "summary": "List active subscriptions for this installation generation",
+                "security": [
+                    {
+                        "InstallationOAuth": ["events.manage"]
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "List active subscriptions for this installation generation.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/Subscription"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error401"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error403"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error404"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/Error429"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "createWebhook",
+                "summary": "Subscribe to a registered topic",
+                "security": [
+                    {
+                        "InstallationOAuth": ["events.manage"]
+                    }
+                ],
+                "x-additional-scope": "Read scope of the topic. action.completed requires events.read.",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SubscriptionInput"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Subscribe to a registered topic.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SubscriptionCreated"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "Cache-Control": {
+                                "schema": {
+                                    "type": "string"
+                                },
+                                "description": "no-store, private"
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error401"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error403"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error404"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/Error409"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Error422"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/Error429"
+                    }
+                }
+            }
+        },
+        "/api/platform/{version}/organizations/{organization_id}/branches/{branch_id}/installations/{installation_id}/webhooks/{id}": {
+            "parameters": [
+                {
+                    "$ref": "#/components/parameters/version"
+                },
+                {
+                    "$ref": "#/components/parameters/organization_id"
+                },
+                {
+                    "$ref": "#/components/parameters/branch_id"
+                },
+                {
+                    "$ref": "#/components/parameters/installation_id"
+                },
+                {
+                    "$ref": "#/components/parameters/id"
+                }
+            ],
+            "delete": {
+                "operationId": "deleteWebhook",
+                "summary": "Delete a subscription",
+                "security": [
+                    {
+                        "InstallationOAuth": ["events.manage"]
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Delete a subscription.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Deleted"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error401"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error403"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error404"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/Error429"
+                    }
+                }
+            }
+        },
+        "/api/platform/{version}/organizations/{organization_id}/branches/{branch_id}/installations/{installation_id}/deliveries": {
+            "parameters": [
+                {
+                    "$ref": "#/components/parameters/version"
+                },
+                {
+                    "$ref": "#/components/parameters/organization_id"
+                },
+                {
+                    "$ref": "#/components/parameters/branch_id"
+                },
+                {
+                    "$ref": "#/components/parameters/installation_id"
+                }
+            ],
+            "get": {
+                "operationId": "listDeliveries",
+                "summary": "Read the newest 50 delivery records",
+                "security": [
+                    {
+                        "InstallationOAuth": ["events.manage"]
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Read the newest 50 delivery records.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/Delivery"
+                                    },
+                                    "maxItems": 50
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error401"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error403"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error404"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/Error429"
+                    }
+                }
+            }
+        },
+        "/api/platform/{version}/organizations/{organization_id}/branches/{branch_id}/installations/{installation_id}/deliveries/{id}/attempts": {
+            "parameters": [
+                {
+                    "$ref": "#/components/parameters/version"
+                },
+                {
+                    "$ref": "#/components/parameters/organization_id"
+                },
+                {
+                    "$ref": "#/components/parameters/branch_id"
+                },
+                {
+                    "$ref": "#/components/parameters/installation_id"
+                },
+                {
+                    "$ref": "#/components/parameters/id"
+                }
+            ],
+            "get": {
+                "operationId": "listDeliveryAttempts",
+                "summary": "List attempts for one delivery in order",
+                "security": [
+                    {
+                        "InstallationOAuth": ["events.manage"]
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Attempt outcomes for a delivery in this installation generation.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/DeliveryAttempt"
+                                    },
+                                    "maxItems": 3
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error401"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error403"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error404"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/Error429"
+                    }
+                }
+            }
+        }
+    },
+    "webhooks": {
+        "installationEvent": {
+            "post": {
+                "operationId": "receiveInstallationEvent",
+                "summary": "Receive a signed installation event at the subscribed URL",
+                "description": "Verify HMAC-SHA256 of the ASCII timestamp, a period and the exact body bytes with the subscription secret. Check freshness and signed ID/topic against the headers. Deduplicate by organization, branch, topic and event ID.",
+                "parameters": [
+                    {
+                        "name": "X-Kit-Event-Id",
+                        "in": "header",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "minLength": 1
+                        }
+                    },
+                    {
+                        "name": "X-Kit-Event",
+                        "in": "header",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "minLength": 1
+                        }
+                    },
+                    {
+                        "name": "X-Kit-Signature",
+                        "in": "header",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^t=[0-9]+,v1=[0-9a-f]{64}$"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/Event"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "2XX": {
+                        "description": "Receiver acknowledged delivery."
+                    },
+                    "default": {
+                        "description": "Attempt failed. The platform records the result and applies its retry policy."
+                    }
+                }
+            }
+        }
+    },
+    "components": {
+        "securitySchemes": {
+            "InstallationOAuth": {
+                "type": "oauth2",
+                "description": "Confidential client using S256 PKCE and an opaque bearer access token.",
+                "flows": {
+                    "authorizationCode": {
+                        "authorizationUrl": "/developer/authorize",
+                        "tokenUrl": "/api/platform/oauth/token",
+                        "scopes": {
+                            "installation.read": "Read the bound installation.",
+                            "actions.invoke": "Propose and inspect authorized business actions.",
+                            "events.manage": "Manage installation subscriptions and inspect delivery attempts.",
+                            "events.read": "Receive the action.completed topic.",
+                            "extensions.read": "Read installation extensions and exchange launch tickets.",
+                            "extensions.write": "Manage installation extensions."
+                        }
+                    }
+                }
+            },
+            "KitSession": {
+                "type": "apiKey",
+                "in": "cookie",
+                "name": "laravel_rust_saas_kit_session",
+                "description": "Browser session. The cookie name depends on the deployment's session configuration."
+            }
+        },
+        "parameters": {
+            "version": {
+                "name": "version",
+                "in": "path",
+                "required": true,
+                "schema": {
+                    "type": "string",
+                    "enum": ["v1", "v2"]
+                }
+            },
+            "organization_id": {
+                "name": "organization_id",
+                "in": "path",
+                "required": true,
+                "schema": {
+                    "type": "integer",
+                    "format": "int64",
+                    "minimum": 1
+                }
+            },
+            "branch_id": {
+                "name": "branch_id",
+                "in": "path",
+                "required": true,
+                "schema": {
+                    "type": "integer",
+                    "format": "int64",
+                    "minimum": 1
+                }
+            },
+            "installation_id": {
+                "name": "installation_id",
+                "in": "path",
+                "required": true,
+                "schema": {
+                    "type": "integer",
+                    "format": "int64",
+                    "minimum": 1
+                }
+            },
+            "id": {
+                "name": "id",
+                "in": "path",
+                "required": true,
+                "schema": {
+                    "type": "integer",
+                    "format": "int64",
+                    "minimum": 1
+                }
+            },
+            "action_id": {
+                "name": "action_id",
+                "in": "path",
+                "required": true,
+                "schema": {
+                    "type": "integer",
+                    "format": "int64",
+                    "minimum": 1
+                }
+            }
+        },
+        "schemas": {
+            "TokenRequest": {
+                "oneOf": [
+                    {
+                        "$ref": "#/components/schemas/AuthorizationCodeRequest"
+                    },
+                    {
+                        "$ref": "#/components/schemas/RefreshRequest"
+                    }
+                ]
+            },
+            "TokenResponse": {
+                "type": "object",
+                "required": [
+                    "access_token",
+                    "token_type",
+                    "expires_in",
+                    "scope",
+                    "organization_id",
+                    "branch_id",
+                    "installation_id",
+                    "api_version",
+                    "refresh_token"
+                ],
+                "properties": {
+                    "access_token": {
+                        "type": "string",
+                        "minLength": 1
+                    },
+                    "token_type": {
+                        "type": "string",
+                        "const": "Bearer"
+                    },
+                    "expires_in": {
+                        "type": "integer",
+                        "const": 3600
+                    },
+                    "scope": {
+                        "type": "string",
+                        "description": "Case-sensitive scope names separated by spaces."
+                    },
+                    "organization_id": {
+                        "type": "integer",
+                        "format": "int64",
+                        "minimum": 1
+                    },
+                    "branch_id": {
+                        "type": "integer",
+                        "format": "int64",
+                        "minimum": 1
+                    },
+                    "installation_id": {
+                        "type": "integer",
+                        "format": "int64",
+                        "minimum": 1
+                    },
+                    "api_version": {
+                        "type": "string",
+                        "enum": ["v1", "v2"]
+                    },
+                    "refresh_token": {
+                        "type": "string",
+                        "description": "One-use credential for this confidential client. Replace on every renewal."
+                    }
+                }
+            },
+            "RevocationRequest": {
+                "type": "object",
+                "required": ["client_id", "client_secret", "token"],
+                "properties": {
+                    "client_id": {
+                        "type": "string",
+                        "minLength": 1
+                    },
+                    "client_secret": {
+                        "type": "string",
+                        "minLength": 1,
+                        "writeOnly": true
+                    },
+                    "token": {
+                        "type": "string",
+                        "minLength": 1,
+                        "writeOnly": true
+                    }
+                }
+            },
+            "InstallationV1": {
+                "type": "object",
+                "required": ["organization_id", "branch_id", "installation_id", "api_version", "scopes"],
+                "properties": {
+                    "organization_id": {
+                        "type": "integer",
+                        "format": "int64",
+                        "minimum": 1
+                    },
+                    "branch_id": {
+                        "type": "integer",
+                        "format": "int64",
+                        "minimum": 1
+                    },
+                    "installation_id": {
+                        "type": "integer",
+                        "format": "int64",
+                        "minimum": 1
+                    },
+                    "api_version": {
+                        "type": "string",
+                        "const": "v1"
+                    },
+                    "scopes": {
+                        "type": "array",
+                        "items": {
+                            "type": "string",
+                            "minLength": 1
+                        }
+                    }
+                }
+            },
+            "InstallationV2": {
+                "type": "object",
+                "required": ["organization_id", "branch_id", "installation_id", "api_version", "scopes", "app"],
+                "properties": {
+                    "organization_id": {
+                        "type": "integer",
+                        "format": "int64",
+                        "minimum": 1
+                    },
+                    "branch_id": {
+                        "type": "integer",
+                        "format": "int64",
+                        "minimum": 1
+                    },
+                    "installation_id": {
+                        "type": "integer",
+                        "format": "int64",
+                        "minimum": 1
+                    },
+                    "api_version": {
+                        "type": "string",
+                        "const": "v2"
+                    },
+                    "scopes": {
+                        "type": "array",
+                        "items": {
+                            "type": "string",
+                            "minLength": 1
+                        }
+                    },
+                    "app": {
+                        "type": "object",
+                        "required": ["id", "kind", "environment"],
+                        "properties": {
+                            "id": {
+                                "type": "integer",
+                                "format": "int64",
+                                "minimum": 1
+                            },
+                            "kind": {
+                                "type": "string",
+                                "enum": ["service", "agent"]
+                            },
+                            "environment": {
+                                "type": "string",
+                                "enum": ["development", "production"]
+                            }
+                        }
+                    }
+                }
+            },
+            "Actions": {
+                "type": "object",
+                "required": ["actions", "approval_required"],
+                "properties": {
+                    "actions": {
+                        "type": "array",
+                        "items": {
+                            "type": "string",
+                            "minLength": 1
+                        }
+                    },
+                    "approval_required": {
+                        "type": "boolean",
+                        "const": true
+                    }
+                }
+            },
+            "Proposal": {
+                "type": "object",
+                "required": ["action", "input", "idempotency_key"],
+                "properties": {
+                    "action": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 80
+                    },
+                    "input": {
+                        "type": "object",
+                        "description": "Host-defined action input.",
+                        "x-maxBytes": 8192
+                    },
+                    "idempotency_key": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100,
+                        "x-maxBytes": 100
+                    }
+                },
+                "allOf": [
+                    {
+                        "if": {
+                            "properties": {
+                                "action": {
+                                    "const": "installation.note"
+                                }
+                            }
+                        },
+                        "then": {
+                            "properties": {
+                                "input": {
+                                    "type": "object",
+                                    "required": ["text"],
+                                    "properties": {
+                                        "text": {
+                                            "type": "string",
+                                            "maxLength": 500,
+                                            "x-maxBytes": 500,
+                                            "description": "Up to 500 UTF-8 bytes."
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                ],
+                "examples": [
+                    {
+                        "action": "installation.note",
+                        "input": {
+                            "text": "Record the installation."
+                        },
+                        "idempotency_key": "note-42"
+                    }
+                ]
+            },
+            "Action": {
+                "type": "object",
+                "required": ["id", "action", "status", "output"],
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "format": "int64",
+                        "minimum": 1
+                    },
+                    "action": {
+                        "type": "string",
+                        "minLength": 1
+                    },
+                    "status": {
+                        "type": "string",
+                        "enum": ["pending", "denied", "completed"]
+                    },
+                    "output": {
+                        "type": ["object", "null"]
+                    }
+                }
+            },
+            "ExtensionInput": {
+                "type": "object",
+                "required": ["point", "label", "path"],
+                "properties": {
+                    "point": {
+                        "type": "string",
+                        "minLength": 1,
+                        "examples": ["installation.home"]
+                    },
+                    "label": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 80
+                    },
+                    "path": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 256,
+                        "pattern": "^/(?!/)(?!.*\\.\\.)[a-zA-Z0-9/._-]*$",
+                        "description": "Safe absolute path on the registered app origin.",
+                        "examples": ["/home"]
+                    }
+                }
+            },
+            "Extension": {
+                "allOf": [
+                    {
+                        "$ref": "#/components/schemas/ExtensionInput"
+                    },
+                    {
+                        "type": "object",
+                        "required": ["id", "installation_id", "generation"],
+                        "properties": {
+                            "id": {
+                                "type": "integer",
+                                "format": "int64",
+                                "minimum": 1
+                            },
+                            "installation_id": {
+                                "type": "integer",
+                                "format": "int64",
+                                "minimum": 1
+                            },
+                            "generation": {
+                                "type": "integer",
+                                "format": "int64",
+                                "minimum": 1
+                            }
+                        }
+                    }
+                ]
+            },
+            "Deleted": {
+                "type": "object",
+                "required": ["deleted"],
+                "properties": {
+                    "deleted": {
+                        "type": "integer",
+                        "const": 1
+                    }
+                }
+            },
+            "LaunchRequest": {
+                "type": "object",
+                "required": ["ticket"],
+                "properties": {
+                    "ticket": {
+                        "type": "string",
+                        "minLength": 64,
+                        "maxLength": 64,
+                        "writeOnly": true
+                    }
+                }
+            },
+            "Launch": {
+                "type": "object",
+                "required": ["point", "organization_id", "branch_id", "installation_id"],
+                "properties": {
+                    "point": {
+                        "type": "string",
+                        "minLength": 1
+                    },
+                    "organization_id": {
+                        "type": "integer",
+                        "format": "int64",
+                        "minimum": 1
+                    },
+                    "branch_id": {
+                        "type": "integer",
+                        "format": "int64",
+                        "minimum": 1
+                    },
+                    "installation_id": {
+                        "type": "integer",
+                        "format": "int64",
+                        "minimum": 1
+                    }
+                }
+            },
+            "SubscriptionInput": {
+                "type": "object",
+                "required": ["topic", "url"],
+                "properties": {
+                    "topic": {
+                        "type": "string",
+                        "minLength": 1,
+                        "examples": ["action.completed"]
+                    },
+                    "url": {
+                        "type": "string",
+                        "format": "uri",
+                        "description": "HTTPS receiver, or the configured exact IPv4 loopback webhook URL for development."
+                    }
+                }
+            },
+            "Subscription": {
+                "allOf": [
+                    {
+                        "$ref": "#/components/schemas/SubscriptionInput"
+                    },
+                    {
+                        "type": "object",
+                        "required": ["id"],
+                        "properties": {
+                            "id": {
+                                "type": "integer",
+                                "format": "int64",
+                                "minimum": 1
+                            }
+                        }
+                    }
+                ]
+            },
+            "SubscriptionCreated": {
+                "type": "object",
+                "required": ["id", "secret"],
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "format": "int64",
+                        "minimum": 1
+                    },
+                    "secret": {
+                        "type": "string",
+                        "minLength": 1,
+                        "description": "Shown only on creation. Store in the receiver."
+                    }
+                }
+            },
+            "Delivery": {
+                "type": "object",
+                "required": [
+                    "id",
+                    "subscription_id",
+                    "event_id",
+                    "topic",
+                    "status",
+                    "attempts",
+                    "response_code",
+                    "updated_at"
+                ],
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "format": "int64",
+                        "minimum": 1
+                    },
+                    "subscription_id": {
+                        "type": "integer",
+                        "format": "int64",
+                        "minimum": 1
+                    },
+                    "event_id": {
+                        "type": "string",
+                        "minLength": 1
+                    },
+                    "topic": {
+                        "type": "string",
+                        "minLength": 1
+                    },
+                    "status": {
+                        "type": "string"
+                    },
+                    "attempts": {
+                        "type": "integer",
+                        "minimum": 0
+                    },
+                    "response_code": {
+                        "type": ["integer", "null"]
+                    },
+                    "updated_at": {
+                        "type": "string"
+                    }
+                }
+            },
+            "Event": {
+                "type": "object",
+                "required": ["id", "topic", "organization_id", "branch_id", "data"],
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "minLength": 1
+                    },
+                    "topic": {
+                        "type": "string",
+                        "minLength": 1
+                    },
+                    "organization_id": {
+                        "type": "integer",
+                        "format": "int64",
+                        "minimum": 1
+                    },
+                    "branch_id": {
+                        "type": "integer",
+                        "format": "int64",
+                        "minimum": 1
+                    },
+                    "data": {
+                        "description": "Payload defined by the registered topic."
+                    }
+                }
+            },
+            "Descriptor": {
+                "type": "object",
+                "required": ["openapi", "info", "paths", "components"],
+                "properties": {
+                    "openapi": {
+                        "const": "3.1.0"
+                    },
+                    "info": {
+                        "type": "object"
+                    },
+                    "paths": {
+                        "type": "object"
+                    },
+                    "components": {
+                        "type": "object"
+                    }
+                }
+            },
+            "DeliveryAttempt": {
+                "type": "object",
+                "required": ["attempt", "status", "response_code", "created_at", "updated_at"],
+                "properties": {
+                    "attempt": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 3
+                    },
+                    "status": {
+                        "type": "string",
+                        "enum": ["sending", "interrupted", "delivered", "retrying", "failed", "cancelled"]
+                    },
+                    "response_code": {
+                        "type": ["integer", "null"]
+                    },
+                    "created_at": {
+                        "type": "string"
+                    },
+                    "updated_at": {
+                        "type": "string"
+                    }
+                }
+            },
+            "AuthorizationCodeRequest": {
+                "type": "object",
+                "required": ["grant_type", "code", "client_id", "client_secret", "redirect_uri", "code_verifier"],
+                "properties": {
+                    "grant_type": {
+                        "type": "string",
+                        "const": "authorization_code"
+                    },
+                    "code": {
+                        "type": "string",
+                        "minLength": 1,
+                        "writeOnly": true
+                    },
+                    "client_id": {
+                        "type": "string",
+                        "minLength": 1
+                    },
+                    "client_secret": {
+                        "type": "string",
+                        "minLength": 1,
+                        "writeOnly": true
+                    },
+                    "redirect_uri": {
+                        "type": "string",
+                        "format": "uri"
+                    },
+                    "code_verifier": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9._~-]{43,128}$",
+                        "writeOnly": true
+                    }
+                }
+            },
+            "RefreshRequest": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["client_id", "client_secret", "grant_type", "refresh_token"],
+                "properties": {
+                    "client_id": {
+                        "type": "string",
+                        "minLength": 1
+                    },
+                    "client_secret": {
+                        "type": "string",
+                        "minLength": 1,
+                        "writeOnly": true
+                    },
+                    "grant_type": {
+                        "const": "refresh_token"
+                    },
+                    "refresh_token": {
+                        "type": "string",
+                        "writeOnly": true
+                    }
+                }
+            }
+        },
+        "responses": {
+            "Error400": {
+                "description": "Invalid request or grant."
+            },
+            "Error401": {
+                "description": "Missing, expired, revoked or currently ineligible installation credential."
+            },
+            "Error403": {
+                "description": "The grant lacks a required permission."
+            },
+            "Error404": {
+                "description": "Unknown resource or mismatched route binding or API version."
+            },
+            "Error409": {
+                "description": "Request conflicts with current resource state."
+            },
+            "Error422": {
+                "description": "Invalid input."
+            },
+            "Error429": {
+                "description": "Request limit reached. The default installation window permits 60 requests per minute. A separate route throttle also applies."
+            },
+            "OAuthError": {
+                "description": "The confidential client request or its grant was rejected.",
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "type": "object",
+                            "required": ["error"],
+                            "properties": {
+                                "error": {
+                                    "type": "string",
+                                    "enum": [
+                                        "invalid_request",
+                                        "invalid_client",
+                                        "invalid_grant",
+                                        "unsupported_grant_type"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "OAuthThrottle": {
+                "description": "OAuth request budget exhausted. The browser and token routes have separate per-minute budgets."
+            }
+        }
+    }
+}

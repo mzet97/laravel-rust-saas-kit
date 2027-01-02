@@ -1,3 +1,6 @@
+#[cfg(feature = "developer-platform")]
+/// Deliver an installation webhook.
+pub mod app_delivery;
 #[cfg(feature = "pro")]
 /// Deliver webhook.
 pub mod deliver_webhook;

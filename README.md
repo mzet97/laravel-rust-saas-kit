@@ -13,6 +13,8 @@ A 100% open-source (MIT) SaaS starter kit built natively on [Laravel for Rust](h
 
 The entire project is **100% open source under the OSI-approved MIT License** — free for personal and commercial use with zero royalties, no revenue restrictions, and no DRM.
 
+The optional [Developer Platform](docs/developer-platform/README.md) adds an app dashboard, scoped installation grants, signed events and reviewed releases. Enable it explicitly with `--features developer-platform`. A [standalone example](examples/external-app/demo.mjs) exercises the public API on loopback.
+
 ## Quick Start
 
 Prerequisites: Rust 1.100+, Node 22/24, Docker.

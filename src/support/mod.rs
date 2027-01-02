@@ -9,6 +9,8 @@ pub mod authorization;
 #[cfg(feature = "pro")]
 pub mod billing;
 pub mod catalog;
+#[cfg(feature = "developer-platform")]
+pub mod developer;
 pub mod i18n;
 pub mod mfa;
 #[cfg(feature = "pro")]
