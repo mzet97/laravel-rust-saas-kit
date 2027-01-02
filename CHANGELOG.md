@@ -12,6 +12,7 @@ All notable changes are documented here (Keep a Changelog format). Versions foll
 - Expired Inertia forms redirect back with a status message. Other CSRF mismatches return 403 with the token-mismatch header. Fallback routes handle GET and HEAD. API errors use JSON for 404 and 405.
 - PostgreSQL now uses tokio-postgres and rustls. Verify TLS on each staging target and compare the default 75-second server idle timeout with the upstream proxy timeout before rollout.
 - Flashed status messages ("Profile updated.", "The page expired. Please try again.", a newly created API key or webhook secret) now show in a notice at the top of the app shell, with a copy button when the message carries a secret. Before, only the billing, API key, webhook and privacy pages rendered them, so every other page reloaded without a message.
+- Dependencies kept current by Dependabot: `@inertiajs/react` and `@inertiajs/vite` 3.12.0, TypeScript 7.1.2, `@playwright/test` 1.66.1, `laravel-vite-plugin` 3.2.2, nodemon 3.1.15, `@types/react` 19.3.4, `@laravel/echo-react` and `laravel-echo` 2.6.5, `@vitejs/plugin-react` 6.4.0, and `vite-plus` 1.12.0 with the Vite alias aligned on `@voidzero-dev/vite-plus-core` 8.4.5000. `npm audit` is clean again: `vite-plus` before 1.12.0, `ws` and the `minimatch` override at 11.0.10 (now 11.0.33) fell inside published security advisories.
 
 ## [0.3.0] - 2026-12-13
 
