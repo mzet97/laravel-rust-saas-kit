@@ -183,7 +183,7 @@ curl -fsS  "https://app.seudominio.com/api/health/ready"
 curl -fsSI "https://app.seudominio.com/login" | grep -iE 'strict-transport-security|content-security-policy|cache-control|cf-ray'
 ```
 
-## Verificação de staging para Laravel Rust 0.3.0
+## Verificação de staging para Laravel Rust 0.7.0
 
 Antes de promover cada revisão, compare o tempo de inatividade da conexão upstream do proxy com `SERVER_IDLE_TIMEOUT` (75 segundos por padrão). Configure o servidor acima do limite do proxy e teste uma nova requisição após o período ocioso. Verifique também os fluxos de eventos e WebSockets.
 

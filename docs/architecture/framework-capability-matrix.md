@@ -1,6 +1,6 @@
-# Framework Capability Matrix — laravel-rust 0.3.0
+# Framework Capability Matrix — laravel-rust 0.7.0
 
-Rechecked 2026-12-12 against crate `laravel-rust 0.3.0`, minimum Rust 1.100. Docs source: crate-bundled `docs/` (via `.agents/skills/writing-laravel-rust-apps/scripts/docs-path.sh`). Enabled features include `database-postgres`, `redis`, `sqs`, `s3`, `ses` and `opentelemetry`. A feature enabled in Cargo.toml never counts as Implemented.
+Rechecked 2027-01-02 against crate `laravel-rust 0.7.0`, minimum Rust 1.100. Docs source: crate-bundled `docs/` at tag `v0.7.0` of `laravel/rust-framework` and the crate-bundled `docs/` (via `.agents/skills/writing-laravel-rust-apps/scripts/docs-path.sh`). Enabled features include `database-postgres`, `redis`, `sqs`, `s3`, `ses` and `opentelemetry`. A feature enabled in Cargo.toml never counts as Implemented.
 
 States: Implemented / Verified / Optional / Not applicable / Blocked by framework / Planned.
 
@@ -28,7 +28,7 @@ States: Implemented / Verified / Optional / Not applicable / Blocked by framewor
 | Console / Process / Lottery / Time / Str / Errors / Numeric | `console.md`, `processes.md`, `lottery.md`, `time.md`, `strings.md`, `errors.md` | Core/CLI | Planned |
 | Testing | `testing.md` (`#[laravel::test]`, subsystem fakes) | QA | Verified (skeleton tests) |
 | OpenTelemetry | `tracing.md`; `opentelemetry` Cargo feature (enabled) | Observability | Optional (M4) |
-| MFA TOTP / API keys / Webhook signing / Money type | No dedicated MFA guide in 0.3.0 docs index | Identity/API/Webhooks/Billing | App implements MFA with `totp-rs` 6.0.0; API keys and webhook signing use application modules; money is fixed-precision |
+| MFA TOTP / API keys / Webhook signing / Money type | No dedicated MFA guide in the 0.7.0 docs index | Identity/API/Webhooks/Billing | App implements MFA with `totp-rs` 6.0.0; API keys and webhook signing use application modules; money is fixed-precision |
 
 Limitations: 0.x is beta; breaking changes possible before 1.0. Migrations are forward-only. Every API above must pass a minimal compile proof in its milestone before definitive implementation.
 
