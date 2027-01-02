@@ -18,6 +18,7 @@ interface SharedProps {
         role: string;
     } | null;
     locale?: string | null;
+    developer_platform?: boolean;
 }
 
 const nav: { href: string; labelKey: MessageKey; adminOnly?: boolean; exact?: boolean }[] = [
@@ -29,6 +30,7 @@ const nav: { href: string; labelKey: MessageKey; adminOnly?: boolean; exact?: bo
     { href: '/workflows', labelKey: 'workflows' },
     { href: '/notifications', labelKey: 'notifications' },
     { href: '/settings/api-keys', labelKey: 'apiKeys' },
+    { href: '/developer', labelKey: 'developerPlatform' },
     { href: '/settings/webhooks', labelKey: 'webhooks' },
     { href: '/ai', labelKey: 'aiPlayground' },
     { href: '/profile/privacy', labelKey: 'privacy' },
@@ -39,7 +41,7 @@ const nav: { href: string; labelKey: MessageKey; adminOnly?: boolean; exact?: bo
 export default function AppLayout({ children }: { children: ReactNode }) {
     const page = usePage();
     const { url } = page;
-    const { auth, active_tenant, locale: sharedLocale } = page.props as unknown as SharedProps;
+    const { auth, active_tenant, developer_platform, locale: sharedLocale } = page.props as unknown as SharedProps;
     const [locale, setLocale] = useState<Locale>(() => normalizeLocale(sharedLocale) ?? 'en-US');
 
     useEffect(() => {
@@ -60,7 +62,14 @@ export default function AppLayout({ children }: { children: ReactNode }) {
     // other destinations are hidden instead of bouncing back with a redirect.
     const deletionPending = Boolean(auth?.deletion_requested_at);
     const home = deletionPending ? '/profile/privacy' : '/dashboard';
-    const visibleNav = deletionPending ? [] : nav.filter((item) => !item.adminOnly || auth?.is_platform_admin);
+    const visibleNav = deletionPending
+        ? []
+        : nav.filter((item) => {
+              if (item.href === '/developer') {
+                  return developer_platform === true;
+              }
+              return !item.adminOnly || auth?.is_platform_admin;
+          });
     const isActive = (href: string, exact?: boolean) =>
         exact ? url === href || url.startsWith(`${href}?`) : url.startsWith(href);
 

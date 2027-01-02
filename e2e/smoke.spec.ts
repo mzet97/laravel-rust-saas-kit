@@ -112,6 +112,9 @@ test('register, dashboard and project creation flow', async ({ page }) => {
 
     await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
 
+    // Registration completes MFA, but the owner has not verified their email yet.
+    await expect(page.locator('a[href="/developer"]')).toHaveCount(0);
+
     await page.goto(BASE + '/projects');
     await page.getByPlaceholder('New project name').fill('E2E Project');
     await page.getByRole('button', { name: 'Create' }).click();

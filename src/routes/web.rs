@@ -16,6 +16,8 @@ use crate::http::middleware::throttle_mfa;
 
 /// Routes.
 pub fn routes(route: &mut Router) {
+    #[cfg(feature = "developer-platform")]
+    crate::http::handlers::developer::web(route);
     route.get("/", welcome::show);
     route.get("/features", showcase::features_page);
     route.get("/docs", showcase::docs_index);

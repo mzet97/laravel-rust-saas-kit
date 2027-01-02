@@ -29,6 +29,8 @@ pub const ERASED_WITH_ACCOUNT: &[&str] = &[
     "notification_preferences",
     "app_notifications",
     "api_keys",
+    "developer_accounts",
+    "app_consent_requests",
     "ai_conversations",
     "organization_memberships",
     "data_exports",

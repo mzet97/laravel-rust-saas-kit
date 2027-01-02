@@ -13,12 +13,17 @@ use crate::routes;
 
 laravel::db::migrations!(fn kit_migrations = "database/migrations");
 
+#[cfg(feature = "developer-platform")]
+laravel::db::migrations!(fn developer_migrations = "database/migrations/developer");
+
 /// Registers the kit's routes, migrations and web middleware.
 pub struct SaaSKitProvider;
 
 impl ServiceProvider for SaaSKitProvider {
     fn register(&self, app: &mut Registrar) {
         app.migrations().add(kit_migrations());
+        #[cfg(feature = "developer-platform")]
+        app.migrations().add(developer_migrations());
         app.errors().render(|_: &TokenMismatch, request, _| {
             request.header("X-Inertia").map(|_| {
                 Redirect::back()

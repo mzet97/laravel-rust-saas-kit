@@ -20,6 +20,8 @@ default = ["pro"]
 # Optional composition switch for full SaaS modules (tenancy, billing, workflows, admin, AI...).
 # Both minimal (--no-default-features) and full builds are 100% open source under the MIT License.
 pro = []
+# Optional public app contracts. The host must enable them explicitly.
+developer-platform = ["pro"]
 
 [dependencies]
 laravel-rust = { version = "0.7", features = ["database-postgres", "redis", "sqs", "opentelemetry", "s3", "ses"] }

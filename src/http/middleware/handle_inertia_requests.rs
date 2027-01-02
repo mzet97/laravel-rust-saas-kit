@@ -22,10 +22,10 @@ impl inertia::Middleware for HandleInertiaRequests {
         });
 
         #[cfg(feature = "pro")]
-        let active_tenant = if let Some(user) = user.as_ref() {
+        let context = if let Some(user) = user.as_ref() {
             let selected =
                 session.and_then(|s| s.get::<i64>(crate::http::handlers::organizations::ACTIVE_ORGANIZATION_KEY));
-            let context = match selected {
+            match selected {
                 Some(org_id) => crate::support::tenancy::TenantContext::for_user(user, org_id).await?,
                 None => {
                     if let Some(membership) = crate::models::OrganizationMembership::first_where(
@@ -38,17 +38,27 @@ impl inertia::Middleware for HandleInertiaRequests {
                         None
                     }
                 }
-            };
-            context.map(|ctx| {
-                json!({
-                    "id": ctx.organization.id,
-                    "name": ctx.organization.name,
-                    "role": ctx.role,
-                })
-            })
+            }
         } else {
             None
         };
+
+        #[cfg(feature = "developer-platform")]
+        let developer_platform = user
+            .as_ref()
+            .zip(context.as_ref())
+            .is_some_and(|(user, ctx)| crate::actions::developer::can_manage(user, ctx));
+        #[cfg(not(feature = "developer-platform"))]
+        let developer_platform = false;
+
+        #[cfg(feature = "pro")]
+        let active_tenant = context.map(|ctx| {
+            json!({
+                "id": ctx.organization.id,
+                "name": ctx.organization.name,
+                "role": ctx.role,
+            })
+        });
 
         #[cfg(not(feature = "pro"))]
         let active_tenant: Option<serde_json::Value> = None;
@@ -62,6 +72,7 @@ impl inertia::Middleware for HandleInertiaRequests {
             name => laravel::config().app.name.clone(),
             status => status,
             auth => auth,
+            developer_platform,
             active_tenant => active_tenant,
             cookie_consent => crate::http::handlers::cookie_consents::shared(request),
             if let Some(locale) = locale {

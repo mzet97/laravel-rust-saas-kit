@@ -2,11 +2,19 @@
 mod ai;
 #[cfg(feature = "pro")]
 mod api_key;
+#[cfg(feature = "developer-platform")]
+pub mod app_event;
+#[cfg(feature = "developer-platform")]
+pub mod app_market;
 #[cfg(feature = "pro")]
 mod app_notification;
+#[cfg(feature = "developer-platform")]
+pub mod app_oauth;
 mod audit_log;
 mod consent_record;
 mod data_export;
+#[cfg(feature = "developer-platform")]
+pub mod developer;
 #[cfg(feature = "pro")]
 mod incoming_webhook_event;
 #[cfg(feature = "pro")]

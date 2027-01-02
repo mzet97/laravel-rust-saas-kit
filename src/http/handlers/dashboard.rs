@@ -50,10 +50,18 @@ pub async fn show(user: Authenticated<User>, session: Session) -> laravel::Resul
         "has_subscription": subscription_count > 0,
     });
 
-    Ok(inertia::render(
+    let page = inertia::render(
         "Dashboard",
         props! { "name" => &user.name, projects, checklist, "organization_id" => tenant.organization.id, "locale" => crate::http::handlers::profile::locale_for(&user).await },
-    ))
+    );
+    // Shared props run before this handler provisions a first organization. A read fallback
+    // for a stale selection must never grant access to the developer dashboard.
+    #[cfg(feature = "developer-platform")]
+    let page = page.with(
+        "developer_platform",
+        active.is_none_or(|id| id == org_id) && crate::actions::developer::can_manage(&user, &tenant),
+    );
+    Ok(page)
 }
 
 #[laravel::auth::page(home)]
