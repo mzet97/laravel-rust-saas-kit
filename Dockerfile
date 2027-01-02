@@ -28,7 +28,7 @@ RUN --mount=type=cache,target=/usr/local/cargo/registry \
     && mkdir -p /out \
     && cp /app/target/release/laravel-rust-saas-kit /out/app
 
-FROM cgr.dev/chainguard/glibc-dynamic:latest@sha256:919b768a3ae235c639044797d63c217ccc268d0e4555d706610cd7cc76980db9 AS runtime
+FROM cgr.dev/chainguard/glibc-dynamic:latest@sha256:a6de5304f0918018c49bb04bc21f39e6ca8495b5dca2db3a4afe2ae85b466763 AS runtime
 WORKDIR /app
 COPY --from=builder /out/app /usr/local/bin/app
 COPY --from=builder /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/
