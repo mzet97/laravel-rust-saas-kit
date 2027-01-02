@@ -15,7 +15,7 @@ The entire project is **100% open source under the OSI-approved MIT License** â€
 
 ## Quick Start
 
-Prerequisites: Rust 1.99+, Node 22/24, Docker.
+Prerequisites: Rust 1.100+, Node 22/24, Docker.
 
 ```bash
 # 1. Start local services

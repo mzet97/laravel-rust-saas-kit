@@ -8,6 +8,7 @@ All notable changes are documented here (Keep a Changelog format). Versions foll
 - Register the kit's routes, migrations and web middleware with `SaaSKitProvider`, and its session guard with `configure_auth`, so the kit can be a Cargo dependency of another application. The application keeps registering the guard and fails to boot without it, package consumers opt into trusted proxies explicitly, and they supply their own UI assets. The kit keeps the `app` library name, which Laravel for Rust discovers on its own, so a consuming application must use another library name (ADR-016).
 
 ### Changed
+- Bump `mimalloc` to 3.7.3. Version 3 of the crate is now maintained upstream in the mimalloc repository (Microsoft) and succeeds the 0.1 series; the global allocator keeps the same API. This raises the minimum Rust toolchain to 1.100.
 - Upgrade Laravel Rust to 0.3.0. Migration names and schema operations are preserved, and PostgreSQL records migrations by filename, so the transaction signature changes do not replay applied migrations. Migration `000030` replaces the single-column `jobs.queue` index with `(queue, id)`, the index Laravel Rust 0.3.0 creates on fresh installs.
 - Expired Inertia forms redirect back with a status message. Other CSRF mismatches return 403 with the token-mismatch header. Fallback routes handle GET and HEAD. API errors use JSON for 404 and 405.
 - PostgreSQL now uses tokio-postgres and rustls. Verify TLS on each staging target and compare the default 75-second server idle timeout with the upstream proxy timeout before rollout.

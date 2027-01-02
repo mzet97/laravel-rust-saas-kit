@@ -1,6 +1,6 @@
 # Framework Capability Matrix — laravel-rust 0.3.0
 
-Rechecked 2026-12-12 against crate `laravel-rust 0.3.0`, minimum Rust 1.99. Docs source: crate-bundled `docs/` (via `.agents/skills/writing-laravel-rust-apps/scripts/docs-path.sh`). Enabled features include `database-postgres`, `redis`, `sqs`, `s3`, `ses` and `opentelemetry`. A feature enabled in Cargo.toml never counts as Implemented.
+Rechecked 2026-12-12 against crate `laravel-rust 0.3.0`, minimum Rust 1.100. Docs source: crate-bundled `docs/` (via `.agents/skills/writing-laravel-rust-apps/scripts/docs-path.sh`). Enabled features include `database-postgres`, `redis`, `sqs`, `s3`, `ses` and `opentelemetry`. A feature enabled in Cargo.toml never counts as Implemented.
 
 States: Implemented / Verified / Optional / Not applicable / Blocked by framework / Planned.
 
