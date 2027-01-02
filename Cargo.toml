@@ -2,7 +2,7 @@
 name = "laravel-rust-saas-kit"
 version = "0.3.0"
 edition = "2024"
-rust-version = "1.99"
+rust-version = "1.100"
 description = "Open-source (MIT) SaaS starter kit on Laravel for Rust: auth, mandatory MFA, organizations and typed RBAC, Stripe/Asaas billing, durable workflows, usage metering, files, webhooks, AI gateway and platform admin."
 license = "MIT"
 repository = "https://github.com/mzet97/laravel-rust-saas-kit"
@@ -25,7 +25,7 @@ pro = []
 laravel-rust = { version = "0.3", features = ["database-postgres", "redis", "sqs", "opentelemetry", "s3", "ses"] }
 # The public session guard registry lives in the framework's HTTP crate.
 laravel_http = { package = "laravel-rust-http", version = "0.3", default-features = false }
-mimalloc = "0.1"
+mimalloc = "3.7"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1.0.157"
 sha2 = "0.11"
